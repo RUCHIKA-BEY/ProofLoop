@@ -158,7 +158,7 @@ export async function renderMyComplaint(root, id) {
       ${panelHead('Confirm or dispute resolution', '', 'Your decision is logged append-only')}
       <form id="mc-verify-form" class="stack">
         <div class="field"><label for="mc-reason">Reason if disputing</label><select id="mc-reason"><option value="">Choose a dispute reason…</option>${reasonOptions}</select></div>
-        <div class="field"><label for="mc-note">Details <span class="optional">Optional</span></label><textarea id="mc-note" rows="2" maxlength="500"></textarea></div>
+        <div class="field"><label for="mc-note">Details <span class="optional">Optional</span></label><textarea id="mc-note" rows="2" maxlength="500" placeholder="Optional details about what you see at the site (photo attachment for challenges is not supported yet)"></textarea></div>
         <div class="row-actions">
           ${canConfirm ? '<button class="btn btn-primary" type="submit" value="Appears Resolved">Yes, it appears resolved</button>' : ''}
           <button class="btn btn-secondary" type="submit" value="Still Present">No, still present (dispute &amp; reopen)</button>

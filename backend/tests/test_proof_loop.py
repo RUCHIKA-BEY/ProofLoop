@@ -434,6 +434,48 @@ def test_resident_account_dispute_still_works(api, staff):
     assert public(api, cid)["status"] == "Disputed"
 
 
+def test_duplicate_challenge_prevented_per_round_but_later_round_challengeable(api, staff):
+    receipt = report(api)
+    cid, claim = receipt["id"], receipt["claim"]
+    start_in_progress(api, staff, cid)
+    close_round(api, staff, cid)
+
+    # First challenge moves Marked Resolved -> Disputed.
+    first = api.post(
+        f"{API}/complaints/{cid}/citizen-responses",
+        json={"claim": claim, "response": "Still Present", "reasonCode": "incorrect_repair", "note": "Round 1 issue"},
+    ).json()
+    assert first["changed"] is True and first["status"] == "Disputed" and first["roundNumber"] == 1
+
+    # Repeated challenge on the SAME already-Disputed closure does not overwrite or create a second active dispute.
+    dup = api.post(
+        f"{API}/complaints/{cid}/citizen-responses",
+        json={"claim": claim, "response": "Still Present", "reasonCode": "wrong_location", "note": "Duplicate click"},
+    ).json()
+    assert dup["changed"] is False and dup["status"] == "Disputed"
+    round1_events = api.get(f"{API}/staff/complaints/{cid}", headers=staff["ravi"]).json()["resolutionRounds"][0]["events"]
+    dispute_events = [e for e in round1_events if e["eventType"] == "citizen_disputed"]
+    assert len(dispute_events) == 1 and dispute_events[0]["reasonCode"] == "incorrect_repair"
+
+    # Supervisor upholds -> Reopened -> Round 2 closure -> Verified Resolved -> citizen CAN challenge Round 2.
+    act(api, staff["ravi"], f"/complaints/{cid}/dispute-decision",
+        {"decision": "uphold", "reason": "Confirmed defect", "expectedStatus": "Disputed"})
+    upload_repair(api, staff["asha"], cid, JPEG + b"\x02\x03")
+    move(api, staff["asha"], cid, "Marked Resolved", "Reopened", "Round 2 fix")
+    respond(api, cid, claim, "Appears Resolved")
+    assert public(api, cid)["status"] == "Verified Resolved"
+
+    # Right to Challenge on Round 2 after Verified Resolved succeeds and keeps full hash chain valid.
+    second = api.post(
+        f"{API}/complaints/{cid}/citizen-responses",
+        json={"claim": claim, "response": "Still Present", "reasonCode": "issue_returned", "note": "Returned in Round 2"},
+    ).json()
+    assert second["changed"] is True and second["status"] == "Disputed" and second["roundNumber"] == 2
+    assert second["disputeReasonCode"] == "issue_returned"
+    verify = api.get(f"{API}/complaints/{cid}/verify").json()
+    assert verify["verified"] is True
+
+
 def test_staff_cannot_upload_repair_evidence_to_unauthorised_complaint(api, staff):
     cid = report(api)["id"]
     assign(api, staff["ravi"], cid, dept="roads")

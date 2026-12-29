@@ -125,7 +125,7 @@ async function renderDashboard(root, zone, ward) {
       </tbody></table></div>`, 'panel-flush mt') : ''}
     ${contestedList && contestedList.items.length ? panel(`${panelHead('Contested closures awaiting supervisor decision', `<span class="pill pill-red">${contestedList.total}</span>`, 'Human review required')}
       <div class="table-wrap"><table class="data-table"><caption class="sr-only">Contested closures</caption><thead><tr><th scope="col">Complaint</th><th scope="col">Status</th><th scope="col">Area</th><th scope="col">Age</th></tr></thead><tbody>
-      ${contestedList.items.map(c => `<tr><td><a href="#/issue/${esc(c.id)}">${esc(c.title)}</a><small class="code-inline">${esc(c.id)}</small></td><td>${statusPill(c.status)}</td><td>${esc(c.area)}</td><td>${c.ageDays} d</td></tr>`).join('')}
+      ${contestedList.items.map(c => `<tr><td><a href="#/issue/${esc(c.id)}">${esc(c.title)}</a><small class="code-inline">${esc(c.id)}</small></td><td>${statusPill(c.status)}${c.integrityFlagged ? ' <span class="pill pill-red">Flagged for human inspection</span>' : ''}</td><td>${esc(c.area)}</td><td>${c.ageDays} d</td></tr>`).join('')}
       </tbody></table></div>`, 'panel-flush mt') : ''}
     ${d.unverifiedWard ? notice(`<strong>${d.unverifiedWard.total}</strong> ${d.unverifiedWard.total === 1 ? 'complaint has' : 'complaints have'} no verified ward (${d.unverifiedWard.open} open). No official ward boundary file is loaded, so wards are not set automatically. <a href="#/official/supervisor/unverified">Set wards</a>.`, 'info', 'alert') : ''}
     ${list ? panel(`${panelHead('Unresolved complaints in this ward', `<span class="pill">${list.total}</span>`)}

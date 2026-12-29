@@ -170,8 +170,13 @@ export async function renderServerCase(root, id) {
       </form>` : pending(r.status === 'Disputed' ? 'This closure is contested. Use the supervisor dispute decision panel below.' : 'No status change is available to you at this stage.')}
       ${can(r, 'decide_dispute') ? `<form id="dispute-decision-form" class="stack mt">
         <h3>Decide contested dispute</h3>
+        ${(() => {
+          const activeRound = [...(r.resolutionRounds || [])].reverse().find(rd => rd.disputeReasonCode);
+          return activeRound ? `<p class="micro"><strong>Active challenge (Round ${esc(activeRound.roundNumber)}):</strong> ${esc(activeRound.disputeReasonCode.replace(/_/g, ' '))}${activeRound.disputedAt ? ` · ${fmtDateTime(activeRound.disputedAt)}` : ''}${activeRound.disputeNote ? ` — “${esc(activeRound.disputeNote)}”` : ''}</p>` : '';
+        })()}
         ${field('dispute-decision', 'Decision', '<select id="dispute-decision" required><option value="uphold">Uphold dispute → Reopened (send back for rework)</option><option value="reject">Reject dispute → Marked Resolved (awaiting verification, history kept)</option></select>')}
         ${field('dispute-reason', 'Reason <span class="optional">Public · preserved with the round</span>', '<textarea id="dispute-reason" rows="2" maxlength="500" required placeholder="Explain the supervisor decision"></textarea>')}
+        <p class="micro">Note: A third “escalate” decision state is deferred and not enabled; choose uphold or reject.</p>
         <div class="row-actions"><button type="submit" class="btn btn-primary">${icon('scale')}<span>Record decision</span></button></div>
       </form>` : (r.status === 'Disputed' ? notice('<strong>Contested closure:</strong> requires review by a different supervisor or administrator. The officer who claimed closure cannot decide their own dispute.', 'warn', 'alert', 'mt') : '')}
       ${can(r, 'provisional_close') ? `<form id="provisional-close-form" class="stack mt">
@@ -243,7 +248,7 @@ export async function renderServerCase(root, id) {
     ${adminPanel}`;
 
   root.innerHTML = workspaceShell({title, body: `
-    ${heading({eyebrow: `${esc(r.id)} · ${esc(r.category)}`, title: esc(title), lead: `${esc(r.area)} · ${esc(department)}`, actions: `<a class="btn btn-secondary" href="#/official/map">${icon('pin')}<span>View on map</span></a>`})}
+    ${heading({eyebrow: `${esc(r.id)} · ${esc(r.category)}`, title: esc(title), lead: `${esc(r.area)} · ${esc(department)}`, actions: `<a class="btn btn-secondary" href="#/verify/${esc(r.id)}">${icon('shield')}<span>Resolution receipt</span></a><a class="btn btn-ghost" href="#/official/map">${icon('pin')}<span>View on map</span></a>`})}
     <div class="state-strip ${solved.className}">
       <span class="state-symbol" aria-hidden="true">${categoryIcon(r.category)}</span>
       <div class="state-text"><p class="state-label"><strong>${esc(solved.label)}</strong></p><p class="state-sub">${statusPill(r.status)} ${verificationPill(r.verification)}</p></div>
@@ -296,6 +301,8 @@ export async function renderServerCase(root, id) {
           <div id="staff-access-log"><p class="micro">${r.evidence ? 'Loading…' : 'No evidence, so no access.'}</p></div>
           <h3 class="mt">Audit trail</h3>
           <div id="case-audit">${btn('Show audit trail', 'id="case-load-audit"', 'ghost', 'btn-sm')} <span class="micro">Supervisors and admins.</span></div>
+          <h3 class="mt">Hash-chained lifecycle ledger</h3>
+          <div id="case-chain-events">${btn('Verify hash chain', 'id="case-load-chain"', 'ghost', 'btn-sm')} <a class="inline-link micro" href="#/verify/${esc(r.id)}">Open full receipt</a></div>
         </section>
       </div>
       <aside class="stack side-col">${aside}</aside>
@@ -527,6 +534,19 @@ function wire(root, http, r, latest) {
       slot.innerHTML = entries.length
         ? `<ol class="history-list">${entries.map(a => `<li><div class="tl-head"><strong>${esc(a.action.replace(/_/g, ' '))}</strong><time datetime="${esc(a.at)}">${fmtDateTime(a.at)}</time></div><p class="micro">${esc(a.actorType === 'staff' ? `${a.actorName || ''} (${a.actor || ''})` : a.actorType)}</p></li>`).join('')}</ol>`
         : '<p class="micro">No audit entries yet.</p>';
+    } catch (err) { fail(err, slot); }
+  });
+  $('case-load-chain')?.addEventListener('click', async () => {
+    const slot = $('case-chain-events');
+    try {
+      const res = await http.verifyComplaintReceipt(r.id);
+      if (!slot.isConnected) return;
+      if (!res) { slot.innerHTML = '<p class="micro">No chain found.</p>'; return; }
+      const badge = res.verified
+        ? pill(`Chain verified (${res.verifiedEvents} events)`, 'green', 'check')
+        : pill(`Chain not verified (${res.chainStatus})`, 'red', 'alert');
+      const items = (res.events || []).map(ev => `<li><div class="tl-head"><strong>#${esc(ev.seq)} · ${esc(ev.eventType.replace(/_/g, ' '))}</strong><time datetime="${esc(ev.timestamp)}">${fmtDateTime(ev.timestamp)}</time></div><p class="micro">${esc(ev.actorRole)}${ev.roundNumber != null ? ` · Round ${esc(ev.roundNumber)}` : ''} · <code>${esc(String(ev.hash || '').slice(0, 12))}…</code></p></li>`).join('');
+      slot.innerHTML = `<p>${badge} <a class="inline-link micro" href="#/verify/${esc(r.id)}">Open full receipt</a></p>${items ? `<ol class="history-list mt">${items}</ol>` : ''}`;
     } catch (err) { fail(err, slot); }
   });
 }
