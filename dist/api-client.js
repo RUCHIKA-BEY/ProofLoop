@@ -121,6 +121,16 @@ export function createApiClient({baseUrl, fetchImpl = globalThis.fetch, timeoutM
       }
     },
 
+    /** GET /complaints/{id}/verify. Public cryptographic hash-chain verification (null on 404). */
+    async verifyComplaintReceipt(id) {
+      try {
+        return toReceiptVerification(await request('GET', `/complaints/${encodeURIComponent(id)}/verify`));
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 404 && err.code === 'not_found') return null;
+        throw err;
+      }
+    },
+
     /**
      * POST /complaints/{id}/evidence as multipart/form-data. The upload token goes in the
      * Authorization header, never the URL. Safe to repeat: the server returns the existing record
@@ -1148,4 +1158,68 @@ export function toRepairAssessment(a) {
 function toRepairAssessments(d) {
   if (!d || typeof d !== 'object' || !Array.isArray(d.assessments)) throw new ApiError('The CivicLens server sent repair assessments this app could not read.', {code: 'malformed_response'});
   return {ai: toAiStatus(d.ai), assessments: d.assessments.map(toRepairAssessment).filter(Boolean)};
+}
+
+// ---------- Hash-chained Resolution Receipt verification (Task 2) ----------
+
+const CHAIN_STATUSES = ['verified', 'verified_from_boundary', 'tampered', 'legacy_unhashed'];
+const RECEIPT_ROLES = ['citizen', 'staff', 'neighbour', 'inspector', 'system'];
+const SAFE_META_KEYS = [
+  'fromStatus', 'toStatus', 'fromVerification', 'toVerification', 'departmentCode', 'reassigned',
+  'hasAssignee', 'evidenceId', 'evidenceIds', 'evidenceRole', 'mediaType', 'evidenceSha256',
+  'verificationLevel', 'decision', 'reopen', 'silenceMeansUnconfirmed', 'unhashedEventCount',
+  'status', 'notice'
+];
+
+export function toReceiptVerification(d) {
+  if (!d || typeof d !== 'object' || typeof d.complaintId !== 'string' || !PUBLIC_ID.test(d.complaintId) || !CHAIN_STATUSES.includes(d.chainStatus) || !Array.isArray(d.events)) {
+    throw new ApiError('The CivicLens server sent a verification receipt this app could not read.', {code: 'malformed_response'});
+  }
+  const fail = d.failure && typeof d.failure === 'object' ? {
+    eventId: typeof d.failure.eventId === 'string' ? d.failure.eventId : null,
+    seq: Number.isInteger(d.failure.seq) ? d.failure.seq : null,
+    reason: String(d.failure.reason ?? ''),
+    expectedPrevHash: typeof d.failure.expectedPrevHash === 'string' ? d.failure.expectedPrevHash : null,
+    storedHash: typeof d.failure.storedHash === 'string' ? d.failure.storedHash : null,
+    recomputedHash: typeof d.failure.recomputedHash === 'string' ? d.failure.recomputedHash : null
+  } : null;
+  const events = d.events.filter(e => e && Number.isInteger(e.seq) && typeof e.eventId === 'string').map(e => {
+    const metadata = {};
+    if (e.metadata && typeof e.metadata === 'object') {
+      for (const k of SAFE_META_KEYS) {
+        if (e.metadata[k] !== undefined && e.metadata[k] !== null) metadata[k] = e.metadata[k];
+      }
+    }
+    return {
+      seq: e.seq,
+      eventId: e.eventId,
+      eventType: String(e.eventType ?? ''),
+      storedEventType: String(e.storedEventType ?? e.eventType ?? ''),
+      actorRole: RECEIPT_ROLES.includes(e.actorRole) ? e.actorRole : 'system',
+      roundNumber: Number.isInteger(e.roundNumber) ? e.roundNumber : null,
+      reasonCode: typeof e.reasonCode === 'string' ? e.reasonCode : null,
+      timestamp: e.timestamp ?? null,
+      previousHash: typeof e.previousHash === 'string' ? e.previousHash : null,
+      hash: String(e.hash ?? ''),
+      metadata
+    };
+  });
+  return {
+    complaintId: d.complaintId,
+    verified: d.verified === true,
+    chainStatus: d.chainStatus,
+    hashAlgorithm: String(d.hashAlgorithm ?? 'SHA-256'),
+    hashVersion: Number(d.hashVersion) || 1,
+    verifiedAt: d.verifiedAt ?? null,
+    status: String(d.status ?? ''),
+    verification: String(d.verification ?? ''),
+    verifiedEvents: Number(d.verifiedEvents) || 0,
+    totalEvents: Number(d.totalEvents) || 0,
+    legacyUnverifiedEvents: Number(d.legacyUnverifiedEvents) || 0,
+    legacyHistoryPresent: d.legacyHistoryPresent === true,
+    legacyNotice: typeof d.legacyNotice === 'string' ? d.legacyNotice : null,
+    claim: String(d.claim ?? ''),
+    failure: fail,
+    events
+  };
 }

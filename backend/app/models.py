@@ -1048,3 +1048,50 @@ class PublicComplaintList(BaseModel):
     limit: int
     offset: int
     facets: CommunityFacets
+
+
+# ---------- Hash-chained Resolution Receipt verification (Task 2) ----------
+
+class LedgerEventOut(BaseModel):
+    """Public allowlisted representation of one verified event in the append-only hash chain.
+    Never exposes names, emails, phone numbers, GPS, raw notes, staff usernames or private URLs."""
+    seq: int
+    eventId: str
+    eventType: str
+    storedEventType: str
+    actorRole: str
+    roundNumber: int | None = None
+    reasonCode: str | None = None
+    timestamp: str
+    previousHash: str | None = None
+    hash: str
+    metadata: dict = Field(default_factory=dict)
+
+
+class VerificationFailureOut(BaseModel):
+    eventId: str | None = None
+    seq: int | None = None
+    reason: str
+    expectedPrevHash: str | None = None
+    storedHash: str | None = None
+    recomputedHash: str | None = None
+
+
+class ResolutionReceiptVerification(BaseModel):
+    """Public cryptographic verification response for GET /api/v1/complaints/{id}/verify."""
+    complaintId: str
+    verified: bool
+    chainStatus: Literal["verified", "verified_from_boundary", "tampered", "legacy_unhashed"]
+    hashAlgorithm: Literal["SHA-256"] = "SHA-256"
+    hashVersion: int = 1
+    verifiedAt: str
+    status: str
+    verification: str
+    verifiedEvents: int
+    totalEvents: int
+    legacyUnverifiedEvents: int = 0
+    legacyHistoryPresent: bool = False
+    legacyNotice: str | None = None
+    claim: str
+    failure: VerificationFailureOut | None = None
+    events: list[LedgerEventOut] = Field(default_factory=list)

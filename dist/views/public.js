@@ -314,6 +314,7 @@ export function trackResult(r, signedIn, { canRespond = false } = {}) {
     ${log ? `<h3 class="mt">Verification history</h3><ol class="timeline">${log}</ol>` : ''}
     <footer class="track-foot">
       ${signedIn ? `<a class="btn btn-secondary" href="#/issue/${esc(r.id)}">Open in your workspace</a>` : ''}
+      <a class="btn btn-secondary" href="#/verify/${esc(r.id)}" id="track-verify-receipt">${icon('shield')}<span>Resolution receipt</span></a>
       <a class="btn btn-ghost" href="#/camera">${icon('camera')}<span>Report a new issue</span></a>
     </footer>
   </article>`;

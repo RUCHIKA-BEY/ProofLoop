@@ -33,6 +33,7 @@ from .claims import hash_claim_code, hash_upload_token, new_claim_code, new_publ
 from . import duplicates as dup
 from . import geo
 from . import lifecycle as lc
+from . import ledger
 from . import wards as wd
 from .lifecycle import RuleViolation
 
@@ -1372,6 +1373,66 @@ CREATE TRIGGER resolution_events_no_truncate BEFORE TRUNCATE ON resolution_event
 
 CONFIRMATION_WINDOW = timedelta(days=7)
 
+# Task 2: append-only SHA-256 hash chain on the existing resolution_events table (no parallel ledger).
+# Pre-existing Task 1 rows keep hash_version=NULL honestly — hashes are never backfilled onto old history.
+PROOF_LOOP_HASH_CHAIN_SQLITE = """
+CREATE TABLE resolution_events_new (
+    pk              INTEGER PRIMARY KEY,
+    event_id        TEXT NOT NULL UNIQUE,
+    complaint_pk    INTEGER NOT NULL REFERENCES complaints(pk),
+    round_pk        INTEGER REFERENCES resolution_rounds(pk),
+    event_type      TEXT NOT NULL CHECK (event_type IN (
+                        'submitted', 'assigned', 'evidence_added', 'status_changed',
+                        'closure_claimed', 'citizen_confirmed', 'citizen_cannot_confirm',
+                        'citizen_disputed', 'dispute_upheld', 'dispute_rejected',
+                        'provisionally_closed_unverified', 'reopened', 'verified',
+                        'neighbourhood_confirmation', 'inspection_recorded',
+                        'legacy_history_boundary')),
+    actor_type      TEXT NOT NULL CHECK (actor_type IN ('staff', 'citizen', 'neighbour', 'inspector', 'system')),
+    actor_staff_pk  INTEGER REFERENCES staff_accounts(pk),
+    reason_code     TEXT CHECK (reason_code IS NULL OR reason_code IN (
+                        'still_unresolved', 'incorrect_repair', 'wrong_location',
+                        'issue_returned', 'insufficient_evidence')),
+    note            TEXT NOT NULL DEFAULT '',
+    details         TEXT NOT NULL DEFAULT '{}',
+    created_at      TEXT NOT NULL,
+    seq             INTEGER CHECK (seq IS NULL OR seq >= 1),
+    prev_hash       TEXT CHECK (prev_hash IS NULL OR length(prev_hash) = 64),
+    event_hash      TEXT CHECK (event_hash IS NULL OR length(event_hash) = 64),
+    hash_version    INTEGER,
+    payload_json    TEXT
+);
+INSERT INTO resolution_events_new (pk, event_id, complaint_pk, round_pk, event_type, actor_type,
+    actor_staff_pk, reason_code, note, details, created_at)
+SELECT pk, event_id, complaint_pk, round_pk, event_type, actor_type,
+    actor_staff_pk, reason_code, note, details, created_at
+FROM resolution_events;
+DROP TABLE resolution_events;
+ALTER TABLE resolution_events_new RENAME TO resolution_events;
+CREATE INDEX resolution_events_by_complaint ON resolution_events (complaint_pk, pk);
+CREATE INDEX resolution_events_by_round ON resolution_events (round_pk, pk);
+CREATE UNIQUE INDEX resolution_events_chain_seq ON resolution_events (complaint_pk, seq) WHERE seq IS NOT NULL;
+CREATE TRIGGER resolution_events_no_update BEFORE UPDATE ON resolution_events BEGIN SELECT RAISE(ABORT, 'resolution_events is append-only'); END;
+CREATE TRIGGER resolution_events_no_delete BEFORE DELETE ON resolution_events BEGIN SELECT RAISE(ABORT, 'resolution_events is append-only'); END;
+"""
+
+PROOF_LOOP_HASH_CHAIN_POSTGRES = """
+ALTER TABLE resolution_events DROP CONSTRAINT IF EXISTS resolution_events_event_type_check;
+ALTER TABLE resolution_events ADD CONSTRAINT resolution_events_event_type_check CHECK (event_type IN (
+    'submitted', 'assigned', 'evidence_added', 'status_changed',
+    'closure_claimed', 'citizen_confirmed', 'citizen_cannot_confirm',
+    'citizen_disputed', 'dispute_upheld', 'dispute_rejected',
+    'provisionally_closed_unverified', 'reopened', 'verified',
+    'neighbourhood_confirmation', 'inspection_recorded',
+    'legacy_history_boundary'));
+ALTER TABLE resolution_events ADD COLUMN IF NOT EXISTS seq INTEGER CHECK (seq IS NULL OR seq >= 1);
+ALTER TABLE resolution_events ADD COLUMN IF NOT EXISTS prev_hash TEXT CHECK (prev_hash IS NULL OR length(prev_hash) = 64);
+ALTER TABLE resolution_events ADD COLUMN IF NOT EXISTS event_hash TEXT CHECK (event_hash IS NULL OR length(event_hash) = 64);
+ALTER TABLE resolution_events ADD COLUMN IF NOT EXISTS hash_version INTEGER;
+ALTER TABLE resolution_events ADD COLUMN IF NOT EXISTS payload_json TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS resolution_events_chain_seq ON resolution_events (complaint_pk, seq) WHERE seq IS NOT NULL;
+"""
+
 FEATURES: tuple[Feature, ...] = (
     Feature("duplicate_detection", DUPLICATE_DETECTION_SQLITE, DUPLICATE_DETECTION_POSTGRES, adopt_if="complaint_merges"),
     Feature("resident_accounts", RESIDENT_ACCOUNTS_SQLITE, RESIDENT_ACCOUNTS_POSTGRES),
@@ -1379,6 +1440,7 @@ FEATURES: tuple[Feature, ...] = (
     Feature("ai_analysis", AI_ANALYSIS_SQLITE, AI_ANALYSIS_POSTGRES, adopt_if="ai_inferences"),
     Feature("repair_evidence_geotagging", REPAIR_EVIDENCE_GEOTAGGING_SQLITE, REPAIR_EVIDENCE_GEOTAGGING_POSTGRES),
     Feature("proof_loop_rounds", PROOF_LOOP_ROUNDS_SQLITE, PROOF_LOOP_ROUNDS_POSTGRES),
+    Feature("proof_loop_hash_chain", PROOF_LOOP_HASH_CHAIN_SQLITE, PROOF_LOOP_HASH_CHAIN_POSTGRES),
 )
 
 TABLES = ("staff_accounts", "departments", "staff_departments", "resident_accounts", "zones", "wards", "staff_geographic_scope",
@@ -1494,6 +1556,7 @@ class ComplaintStore:
         self._new_id = id_factory
         self.upload_token_ttl = upload_token_ttl
         self._has_wards = False
+        self._has_ledger = False
 
     @property
     def backend(self) -> str:
@@ -1575,13 +1638,18 @@ class ComplaintStore:
                 for _ in range(MAX_ID_ATTEMPTS):
                     public_id = self._new_id()
                     try:
-                        with conn.transaction():  # one transaction: commit on success, roll back on any error
+                        with conn.transaction(immediate=True):  # one transaction: commit on success, roll back on any error
                             complaint_pk = conn.insert(insert_sql, (public_id, *row.values()))
                             conn.execute(
                                 "INSERT INTO complaint_timeline (complaint_pk, status, text, date) VALUES (?, ?, ?, ?)",
                                 (complaint_pk, INITIAL_STATUS, "Report received by the Namma CivicLens API.", now),
                             )
                             self._initial_ward(conn, complaint_pk, gps["lat"], gps["lng"], now)
+                            if self._ledger_enabled(conn):
+                                self._resolution_event(
+                                    conn, complaint_pk, None, "submitted", "citizen", None, now,
+                                    details={"toStatus": INITIAL_STATUS, "mediaType": data["mediaType"]},
+                                )
                             if idempotency:
                                 conn.execute(
                                     "INSERT INTO idempotency_keys (scope, key_hash, fingerprint, complaint_pk, created_at) VALUES (?, ?, ?, ?, ?)",
@@ -1726,7 +1794,9 @@ class ComplaintStore:
         try:
             with closing(self._connect()) as conn:
                 try:
-                    with conn.transaction():
+                    with conn.transaction(immediate=True):
+                        # Lock the complaint row first so concurrent evidence/lifecycle writes serialize on the hash chain.
+                        conn.execute("SELECT pk FROM complaints WHERE pk = ?" + self.db.for_update, (complaint_pk,)).fetchone()
                         conn.execute(
                             "INSERT INTO evidence (evidence_id, complaint_pk, role, storage_key, media_type, content_type, "
                             "byte_size, sha256, captured_at, uploaded_at, storage_backend) VALUES (?, ?, 'original', ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -1736,6 +1806,12 @@ class ComplaintStore:
                         )
                         conn.execute("UPDATE complaints SET credentials_used_at = COALESCE(credentials_used_at, ?) WHERE pk = ?",
                                      (meta["uploadedAt"], complaint_pk))
+                        if self._ledger_enabled(conn):
+                            self._resolution_event(
+                                conn, complaint_pk, None, "evidence_added", "citizen", None, meta["uploadedAt"],
+                                details={"evidenceId": meta["evidenceId"], "evidenceRole": "original",
+                                         "mediaType": meta["mediaType"], "evidenceSha256": meta["sha256"]},
+                            )
                 except INTEGRITY_ERRORS:
                     existing = conn.execute("SELECT * FROM evidence WHERE complaint_pk = ? AND role = 'original'", (complaint_pk,)).fetchone()
                     if existing is None:
@@ -2503,18 +2579,115 @@ class ComplaintStore:
                 return r["actor_staff_pk"]
         return None
 
-    @staticmethod
-    def _resolution_event(conn, complaint_pk: int, round_pk: int | None, event_type: str, actor_type: str,
-                          actor_staff_pk: int | None, now: str, *, reason_code: str | None = None,
-                          note: str = "", details: dict | None = None) -> str:
+    @classmethod
+    def _insert_chained_event(cls, conn, complaint_pk: int, public_id: str, round_pk: int | None,
+                              round_number: int | None, event_type: str, actor_type: str,
+                              actor_staff_pk: int | None, now: str, *, seq: int, prev_hash: str | None,
+                              reason_code: str | None = None, note: str = "", details: dict | None = None) -> tuple[str, str]:
         event_id = "re_" + secrets.token_urlsafe(12)
+        clean_note = note[:500]
+        details_dict = details or {}
+        details_json = json.dumps(details_dict, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+        payload_json, event_hash = ledger.seal_event(
+            event_id=event_id,
+            complaint_id=public_id,
+            seq=seq,
+            prev_hash=prev_hash,
+            event_type=event_type,
+            actor_role=actor_type,
+            round_number=round_number,
+            reason_code=reason_code,
+            note=clean_note,
+            details_json=details_json,
+            details_dict=details_dict,
+            created_at=now,
+        )
         conn.execute(
             "INSERT INTO resolution_events (event_id, complaint_pk, round_pk, event_type, actor_type, actor_staff_pk, "
-            "reason_code, note, details, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (event_id, complaint_pk, round_pk, event_type, actor_type, actor_staff_pk, reason_code, note[:500],
-             json.dumps(details or {}, sort_keys=True, ensure_ascii=False, separators=(",", ":")), now),
+            "reason_code, note, details, created_at, seq, prev_hash, event_hash, hash_version, payload_json) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (event_id, complaint_pk, round_pk, event_type, actor_type, actor_staff_pk, reason_code, clean_note,
+             details_json, now, seq, prev_hash, event_hash, ledger.HASH_VERSION, payload_json),
+        )
+        return event_id, event_hash
+
+    @classmethod
+    def _resolution_event(cls, conn, complaint_pk: int, round_pk: int | None, event_type: str, actor_type: str,
+                          actor_staff_pk: int | None, now: str, *, reason_code: str | None = None,
+                          note: str = "", details: dict | None = None) -> str:
+        """Append a SHA-256 hash-chained event inside the caller's locked transaction.
+
+        Caller MUST already hold the complaint write lock (SQLite BEGIN IMMEDIATE or PostgreSQL
+        SELECT ... FOR UPDATE on complaints) so concurrent operations strictly serialize seq/prev_hash.
+        For pre-hash-chain complaints with no hashed events yet, an honest `legacy_history_boundary`
+        genesis event is inserted first instead of fabricating hashes for earlier unhashed history.
+        """
+        public_id = conn.execute("SELECT public_id FROM complaints WHERE pk = ?", (complaint_pk,)).fetchone()[0]
+        head = conn.execute(
+            "SELECT seq, event_hash FROM resolution_events "
+            "WHERE complaint_pk = ? AND hash_version IS NOT NULL ORDER BY seq DESC LIMIT 1",
+            (complaint_pk,),
+        ).fetchone()
+        if head is None:
+            if event_type != "submitted":
+                unhashed_count = int(conn.execute(
+                    "SELECT COUNT(*) FROM resolution_events WHERE complaint_pk = ? AND hash_version IS NULL",
+                    (complaint_pk,),
+                ).fetchone()[0])
+                _, boundary_hash = cls._insert_chained_event(
+                    conn, complaint_pk, public_id, None, None,
+                    "legacy_history_boundary", "system", None, now,
+                    seq=1, prev_hash=None,
+                    details={"unhashedEventCount": unhashed_count, "notice": ledger.LEGACY_NOTICE_TEXT},
+                )
+                seq, prev_hash = 2, boundary_hash
+            else:
+                seq, prev_hash = 1, None
+        else:
+            seq, prev_hash = int(head["seq"]) + 1, head["event_hash"]
+
+        round_number = None
+        if round_pk is not None:
+            rrow = conn.execute("SELECT round_number FROM resolution_rounds WHERE pk = ?", (round_pk,)).fetchone()
+            round_number = int(rrow["round_number"]) if rrow is not None else None
+        event_id, _ = cls._insert_chained_event(
+            conn, complaint_pk, public_id, round_pk, round_number,
+            event_type, actor_type, actor_staff_pk, now,
+            seq=seq, prev_hash=prev_hash,
+            reason_code=reason_code, note=note, details=details,
         )
         return event_id
+
+    def verify_complaint_chain(self, public_id: str) -> dict | None:
+        """Public cryptographic verification of a complaint's append-only hash chain (read-only)."""
+        try:
+            with closing(self._connect()) as conn:
+                crow = conn.execute(
+                    "SELECT pk, public_id, status, verification FROM complaints WHERE public_id = ?",
+                    (public_id,),
+                ).fetchone()
+                if crow is None:
+                    return None
+                rows = conn.execute(
+                    "SELECT e.event_id, e.event_type, e.actor_type, e.reason_code, e.note, e.details, "
+                    "e.created_at, e.seq, e.prev_hash, e.event_hash, e.hash_version, e.payload_json, "
+                    "r.round_number "
+                    "FROM resolution_events e "
+                    "LEFT JOIN resolution_rounds r ON r.pk = e.round_pk "
+                    "WHERE e.complaint_pk = ? "
+                    "ORDER BY CASE WHEN e.hash_version IS NULL THEN 0 ELSE 1 END, COALESCE(e.seq, 0), e.pk",
+                    (crow["pk"],),
+                ).fetchall()
+                row_dicts = [dict(r) for r in rows]
+                return ledger.verify_event_chain(
+                    complaint_id=crow["public_id"],
+                    rows=row_dicts,
+                    verified_at=utc_now(),
+                    current_status=crow["status"],
+                    current_verification=crow["verification"],
+                )
+        except DB_ERRORS as exc:
+            raise StoreError("Resolution receipt verification could not be read") from exc
 
     @classmethod
     def _open_resolution_round(cls, conn, case: dict, actor: dict, explanation: str, now: str,
@@ -2717,13 +2890,14 @@ class ComplaintStore:
             raise StoreError(f"{what} failed") from exc
 
     def _change_status(self, conn, case: dict, actor: dict | None, to: str, text: str, now: str, client_ip: str | None,
-                       reason: str = "", repair_rows: list | None = None) -> None:
+                       reason: str = "", repair_rows: list | None = None, record_event: bool = True) -> None:
         """Apply an already validated status change: status, public timeline, verification round, audit."""
+        prev_status = case["status"]
         new_verification = lc.verification_after_status(case, to)
         fields = {"status": to} | ({"verification": new_verification} if new_verification else {})
         self._touch(conn, case["pk"], now, **fields)
         self._timeline(conn, case["pk"], to, text, "status_change", actor, now)
-        details = {"from": case["status"], "to": to, "explanation": reason}
+        details = {"from": prev_status, "to": to, "explanation": reason}
         if to == "Marked Resolved":
             rows = repair_rows if repair_rows is not None else self._repair_evidence_rows(conn, case["pk"])
             if actor is None:
@@ -2741,11 +2915,18 @@ class ComplaintStore:
                 self._verification_entry(conn, case["pk"], now, type_="state", from_=case["verification"], to=case["verification"],
                                          response=None, by="staff", actor_label="Civic team",
                                          note=f"Round {round_number}: repair evidence submitted (not forensically verified); awaiting citizen verification.")
-        elif new_verification:
-            self._verification_entry(conn, case["pk"], now, type_="state", from_=case["verification"], to=new_verification,
-                                     response=None, by="staff", actor_label="Civic team",
-                                     note="Marked resolved again; awaiting citizen verification.")
-            details |= {"verificationFrom": case["verification"], "verificationTo": new_verification}
+        else:
+            if record_event:
+                self._resolution_event(
+                    conn, case["pk"], None, "status_changed", "staff" if actor else "system",
+                    actor["pk"] if actor else None, now, note=reason,
+                    details={"fromStatus": prev_status, "toStatus": to},
+                )
+            if new_verification:
+                self._verification_entry(conn, case["pk"], now, type_="state", from_=case["verification"], to=new_verification,
+                                         response=None, by="staff", actor_label="Civic team",
+                                         note="Marked resolved again; awaiting citizen verification.")
+                details |= {"verificationFrom": case["verification"], "verificationTo": new_verification}
         self._audit(conn, case["pk"], actor, "status_changed", details, client_ip, now)
         case.update(status=to, verification=new_verification or case["verification"])
 
@@ -2983,6 +3164,11 @@ class ComplaintStore:
         self._audit(conn, case["pk"], actor, "reassigned" if reassign else "assigned",
                     {"from": before, "to": {"department": department["code"], "assignee": assignee["username"] if assignee else None},
                      "reason": reason.strip()}, client_ip, now)
+        self._resolution_event(
+            conn, case["pk"], None, "assigned", "staff", actor["pk"], now,
+            note=reason.strip(),
+            details={"departmentCode": department["code"], "reassigned": reassign, "hasAssignee": assignee is not None},
+        )
         case.update(departmentPk=department["pk"], department=department["name"], assignedStaffPk=assignee["pk"] if assignee else None)
         # Public text names the department only; individual staff are never named publicly. When the
         # assignment also moves the status, the status change carries the text (one public entry, not two).
@@ -3046,7 +3232,7 @@ class ComplaintStore:
                 rnd = self._current_round(conn, case["pk"])
                 self._resolution_event(conn, case["pk"], rnd["pk"] if rnd else None, "reopened", "staff", actor["pk"], now,
                                        note=note.strip(), details={"fromStatus": case["status"], "toStatus": "Reopened"})
-                self._change_status(conn, case, actor, "Reopened", note.strip(), now, client_ip, note.strip())
+                self._change_status(conn, case, actor, "Reopened", note.strip(), now, client_ip, note.strip(), record_event=False)
         self._mutate("Reinspection request", run)
 
     def decide_dispute(self, public_id: str, staff_pk: int, decision: str, reason: str, expected_status: str | None,
@@ -3178,6 +3364,10 @@ class ComplaintStore:
                         details={"fromStatus": case["status"], "toStatus": target_status, "verificationLevel": level},
                     )
                     if new_status == "Verified Resolved":
+                        self._resolution_event(
+                            conn, case["pk"], rnd["pk"] if rnd else None, "verified", "system", None, now,
+                            details={"fromStatus": case["status"], "toStatus": "Verified Resolved", "verificationLevel": level},
+                        )
                         self._timeline(
                             conn, case["pk"], "Verified Resolved",
                             "Repair confirmed by complainant (submitted repair evidence + complainant confirmation; forensic and neighbourhood checks pending).",
@@ -3322,6 +3512,11 @@ class ComplaintStore:
             self._touch(conn, case["pk"], now)
             self._audit(conn, case["pk"], actor, "repair_evidence_added",
                         {"workOrderId": work_order_id, "evidenceId": meta["evidenceId"], "sha256": meta["sha256"]}, client_ip, now)
+            self._resolution_event(
+                conn, case["pk"], None, "evidence_added", "staff", actor["pk"], now,
+                details={"evidenceId": meta["evidenceId"], "evidenceRole": "repair",
+                         "mediaType": meta["mediaType"], "evidenceSha256": meta["sha256"]},
+            )
             return _evidence_dict(conn.execute("SELECT * FROM evidence WHERE pk = ?", (evidence_pk,)).fetchone())
         return self._mutate("Repair evidence", run)
 
@@ -3346,6 +3541,11 @@ class ComplaintStore:
             self._touch(conn, case["pk"], now)
             self._audit(conn, case["pk"], actor, "repair_evidence_added",
                         {"evidenceId": meta["evidenceId"], "sha256": meta["sha256"]}, client_ip, now)
+            self._resolution_event(
+                conn, case["pk"], None, "evidence_added", "staff", actor["pk"], now,
+                details={"evidenceId": meta["evidenceId"], "evidenceRole": "repair",
+                         "mediaType": meta["mediaType"], "evidenceSha256": meta["sha256"]},
+            )
             return _evidence_dict(conn.execute("SELECT * FROM evidence WHERE pk = ?", (evidence_pk,)).fetchone())
         return self._mutate("Repair evidence", run)
 
@@ -3621,6 +3821,14 @@ class ComplaintStore:
             return None
         row = conn.execute(self._WARD_JOIN + " WHERE w.pk = ?", (ward_pk,)).fetchone()
         return self._ward_dict(row) if row else None
+
+    def _ledger_enabled(self, conn) -> bool:
+        """True once the proof_loop_rounds/resolution_events table exists (same pattern as _wards_enabled)."""
+        if not self._has_ledger:
+            sql = ("SELECT to_regclass('resolution_events') IS NOT NULL" if self.db.backend == "postgres"
+                   else "SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'resolution_events')")
+            self._has_ledger = bool(conn.execute(sql).fetchone()[0])
+        return self._has_ledger
 
     def _wards_enabled(self, conn) -> bool:
         """True once the ward_zone_operations tables exist. A store opened on an older schema (before

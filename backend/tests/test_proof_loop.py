@@ -284,7 +284,7 @@ def test_verified_resolved_can_still_be_disputed_if_issue_returns(api, staff):
                        json={"claim": claim, "response": "Still Present", "reasonCode": "issue_returned"}).json()
     assert dispute["status"] == "Disputed" and dispute["verification"] == "Disputed"
     events = [e["eventType"] for e in api.get(f"{API}/staff/complaints/{cid}", headers=staff["ravi"]).json()["resolutionRounds"][0]["events"]]
-    assert events == ["closure_claimed", "citizen_confirmed", "citizen_disputed"]
+    assert events == ["closure_claimed", "citizen_confirmed", "verified", "citizen_disputed"]
 
 
 def test_level_2_round_waits_for_additional_witnesses_on_complainant_confirmation():

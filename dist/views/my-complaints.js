@@ -171,7 +171,7 @@ export async function renderMyComplaint(root, id) {
     ? `<section class="panel">${panelHead('Resolution rounds', '', 'Earlier rounds are preserved')}<ol class="history-list">${[...c.resolutionRounds].reverse().map(rd => `<li><div class="tl-head"><strong>Round ${esc(rd.roundNumber)} · ${esc(rd.outcome.replace(/_/g, ' '))}</strong><time datetime="${esc(rd.claimedAt || '')}">${fmtDateTime(rd.claimedAt)}</time></div><p class="micro">Submitted repair evidence: ${esc(rd.repairEvidenceCount)}${rd.disputeReasonCode ? ` · Dispute: ${esc(rd.disputeReasonCode.replace(/_/g, ' '))}` : ''}${rd.supervisorDecision ? ` · Supervisor: ${esc(rd.supervisorDecision)}${rd.supervisorReason ? ` — ${esc(rd.supervisorReason)}` : ''}` : ''}</p></li>`).join('')}</ol></section>` : '';
   slot.innerHTML = `
     ${heading({eyebrow: `${esc(c.id)} · ${esc(c.category)}`, title: esc(c.title), lead: `${esc(placeLabel(c.area))} · reported ${c.created ? esc(fmtDate(c.created)) : 'on an unrecorded date'}`,
-      actions: `<a class="btn btn-ghost" href="#/track/${esc(c.id)}">${icon('search')}<span>Public tracking page</span></a>`})}
+      actions: `<a class="btn btn-secondary" href="#/verify/${esc(c.id)}">${icon('shield')}<span>Resolution receipt</span></a><a class="btn btn-ghost" href="#/track/${esc(c.id)}">${icon('search')}<span>Public tracking page</span></a>`})}
     <div class="detail-layout">
       <div class="stack">
         ${witnessSummaryPanel(c.witnessSummary)}

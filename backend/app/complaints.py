@@ -17,7 +17,7 @@ from .claims import verify_claim_code
 from .errors import ApiProblem
 from .lifecycle import STATUSES as LIFECYCLE_STATUSES
 from .models import (CATEGORIES, CitizenResponseIn, CitizenResponseOut, ComplaintCreate, ComplaintReceipt, PublicComplaint, PublicComplaintList,
-                     UploadTokenRequest, UploadTokenResponse)
+                     ResolutionReceiptVerification, UploadTokenRequest, UploadTokenResponse)
 from .ratelimit import client_ip, enforce
 from .resident_auth import optional_resident
 from .store import ComplaintStore, IdempotencyCompleted, IdempotencyConflict, iso
@@ -118,6 +118,22 @@ def get_public_complaint(public_id: str, request: Request, response: Response) -
         raise HTTPException(status_code=404, detail=NOT_FOUND)
     response.headers["Cache-Control"] = "no-store"
     return {**record, "publicEvidence": store.public_evidence(public_id), **store.public_proof_view(public_id)}
+
+
+@router.get("/{public_id}/verify", response_model=ResolutionReceiptVerification)
+def verify_complaint_receipt(public_id: str, request: Request, response: Response) -> dict:
+    """Public cryptographic verification of a complaint's append-only lifecycle event hash chain.
+    Rate-limited per IP and per complaint. Returns only strictly allowlisted non-PII fields.
+    Verifies recorded history integrity; does not by itself prove physical repair."""
+    enforce(request, "verify_per_ip", "ip")
+    if not PUBLIC_ID_PATTERN.fullmatch(public_id):
+        raise HTTPException(status_code=404, detail=NOT_FOUND)
+    enforce(request, "verify_per_complaint", public_id)
+    result = _store(request).verify_complaint_chain(public_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail=NOT_FOUND)
+    response.headers["Cache-Control"] = "no-store"
+    return result
 
 
 @router.post("/{public_id}/upload-token", response_model=UploadTokenResponse)

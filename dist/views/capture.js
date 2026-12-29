@@ -1114,7 +1114,7 @@ export async function renderReceipt(root, id) {
           <p class="eyebrow">Public reference · share freely</p>
           <h2 id="ref-title">Complaint ID</h2>
           <p class="code-value">${esc(r.id)}</p>
-          <div class="row-actions">${btn(icon('copy') + '<span>Copy ID</span>', `data-copy="${esc(r.id)}"`, 'secondary')}<a class="btn btn-primary" href="#/track/${esc(r.id)}">${icon('search')}<span>Track this issue</span></a></div>
+          <div class="row-actions">${btn(icon('copy') + '<span>Copy ID</span>', `data-copy="${esc(r.id)}"`, 'secondary')}<a class="btn btn-primary" href="#/track/${esc(r.id)}">${icon('search')}<span>Track this issue</span></a><a class="btn btn-ghost" href="#/verify/${esc(r.id)}">${icon('shield')}<span>Resolution receipt</span></a></div>
         </section>
         <section class="card private-card" aria-labelledby="claim-title">
           <p class="eyebrow">Private claim code · keep secret</p>
@@ -1231,7 +1231,7 @@ async function renderServerReceipt(root, {receipt: r, evidenceKept, following = 
           <p class="eyebrow">Public reference · share freely</p>
           <h2 id="ref-title">Complaint ID</h2>
           <p class="code-value">${esc(r.id)}</p>
-          <div class="row-actions">${btn(icon('copy') + '<span>Copy ID</span>', `data-copy="${esc(r.id)}"`, 'secondary')}<a class="btn btn-primary" href="#/track/${esc(r.id)}">${icon('search')}<span>Track this issue</span></a></div>
+          <div class="row-actions">${btn(icon('copy') + '<span>Copy ID</span>', `data-copy="${esc(r.id)}"`, 'secondary')}<a class="btn btn-primary" href="#/track/${esc(r.id)}">${icon('search')}<span>Track this issue</span></a><a class="btn btn-ghost" href="#/verify/${esc(r.id)}">${icon('shield')}<span>Resolution receipt</span></a></div>
         </section>
         <section class="card private-card" aria-labelledby="claim-title">
           <p class="eyebrow">Private claim code · keep secret</p>
