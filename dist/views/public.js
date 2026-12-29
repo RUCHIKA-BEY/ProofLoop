@@ -1,6 +1,6 @@
 // Public screens: the three-choice entry, public tracking and demonstration sign-in.
 import { api, esc, DEMO_PASSWORD, disputeReasons } from '../services.js';
-import { icon, btn, statusPill, verificationPill, witnessSummaryPanel, resolutionState, heading, notice, publicTopbar, fmtDate, fmtDateTime, toast, panel, logo, categoryIcon, openLightbox } from '../ui.js';
+import { icon, btn, statusPill, verificationPill, witnessSummaryPanel, citizenIntegrityPanel, resolutionState, heading, notice, publicTopbar, fmtDate, fmtDateTime, toast, panel, logo, categoryIcon, openLightbox } from '../ui.js';
 import { figure, objectURL } from './issue.js';
 import { setSession, viewer } from '../state.js';
 import { navigate, takeResidentDestination } from '../router.js';
@@ -131,6 +131,7 @@ async function renderServerTrack(root, id) {
     slot.innerHTML = (record.mergedInto ? notice(`This report was merged into <a class="inline-link code-inline" href="#/track/${esc(record.mergedInto)}">${esc(record.mergedInto)}</a>, another report of the same issue. Follow that complaint for updates; this record and its history are kept.`, 'info', 'alert', 'mt') : '')
       + trackResult(record, false, { canRespond })
       + witnessSummaryPanel(record.witnessSummary)
+      + citizenIntegrityPanel(record.evidenceIntegrity)
       + (canRespond ? verifyForm(record) : '')
       + `<p class="mt"><a class="btn btn-secondary" href="#/notifications/follow/${esc(record.id)}" id="track-notify">${icon('bell')}<span>Get notified about this report</span></a> <span class="micro">Needs the private claim code from the receipt.</span></p>`
       + publicEvidencePanel(record)

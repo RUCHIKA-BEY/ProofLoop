@@ -58,13 +58,13 @@ def complaints(request: Request, response: Response, staff: dict = Depends(curre
                wards: str | None = Query(None, max_length=2000), category: str | None = Query(None, max_length=60),
                status: str | None = Query(None, pattern=UNRESOLVED), minAgeDays: int | None = Query(None, ge=0, le=3650),
                maxAgeDays: int | None = Query(None, ge=0, le=3650), unverifiedWard: bool = False,
-               contested: bool = False,
+               contested: bool = False, flagged: bool = False,
                limit: int = Query(50, ge=1, le=STAFF_LIST_MAX), offset: int = Query(0, ge=0)) -> dict:
     if category is not None and category not in CATEGORIES:
         raise ApiProblem(422, "invalid_category", "Choose a valid category.")
     _no_store(response)
     return _store(request).supervisor_complaints(staff["pk"], _ward_list(wards), category, status, minAgeDays, maxAgeDays,
-                                                 unverifiedWard, limit, offset, contested=contested)
+                                                 unverifiedWard, limit, offset, contested=contested, flagged=flagged)
 
 
 @router.get("/supervisor/staff", response_model=list[AssignableStaff])

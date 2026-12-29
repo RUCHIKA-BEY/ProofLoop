@@ -5,7 +5,7 @@
 // never reach this page (the server decides ownership from the session). Public tracking (#/track) and
 // community issues (GET /complaints) are separate screens with separate data.
 import {esc, disputeReasons} from '../services.js';
-import {icon, categoryIcon, resolutionState, workspaceShell, heading, link, statusPill, verificationPill, witnessSummaryPanel, notice, empty, panel, panelHead, fmtDate, fmtDateTime} from '../ui.js';
+import {icon, categoryIcon, resolutionState, workspaceShell, heading, link, statusPill, verificationPill, witnessSummaryPanel, citizenIntegrityPanel, notice, empty, panel, panelHead, fmtDate, fmtDateTime} from '../ui.js';
 import {addCleanup, setSession} from '../state.js';
 import {navigate} from '../router.js';
 import {ApiError} from '../api-client.js';
@@ -175,6 +175,7 @@ export async function renderMyComplaint(root, id) {
     <div class="detail-layout">
       <div class="stack">
         ${witnessSummaryPanel(c.witnessSummary)}
+        ${citizenIntegrityPanel(c.evidenceIntegrity)}
         ${responseForm}
         ${rounds}
         <section class="panel evidence-panel" aria-labelledby="mc-evidence-title">

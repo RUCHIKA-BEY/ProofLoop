@@ -23,9 +23,10 @@ from .errors import ApiProblem
 from .evidence import UploadSettings, receive_upload
 from .evidence_storage import EvidenceStorage
 from .duplicates import DEFAULT_RADIUS_M, DEFAULT_WINDOW_DAYS, MAX_RADIUS_M, MAX_WINDOW_DAYS
-from .models import (AssignmentIn, AuditEntry, DepartmentOut, DisputeDecisionIn, DuplicateCandidates, MergeIn, NoteIn,
-                     ProvisionalCloseIn, PublicUpdateIn, ReasonIn, ReinspectionIn, RepairEvidenceReceipt, StaffCase,
-                     TransitionIn, WorkOrderChangeIn, WorkOrderIn, WorkOrderList)
+from .models import (AssignmentIn, AuditEntry, CaseIntegrityReport, DepartmentOut, DisputeDecisionIn, DuplicateCandidates,
+                     IntegrityAcknowledgeIn, IntegrityAssessmentOut, MergeIn, NoteIn, ProvisionalCloseIn, PublicUpdateIn,
+                     ReasonIn, ReinspectionIn, RepairEvidenceReceipt, StaffCase, TransitionIn, WorkOrderChangeIn,
+                     WorkOrderIn, WorkOrderList)
 from .quota import EvidenceQuota
 from .ratelimit import client_ip, enforce
 from .staff_api import stream_evidence
@@ -289,6 +290,22 @@ async def _upload_repair(request: Request, response: Response, staff: dict, back
             await run_in_threadpool(storage.delete, key)  # no file without a row, and no row without a file
             raise
         reservation.commit(pending.size)
+        # Task 3: run deterministic preliminary integrity checks synchronously (never blocks upload on unexpected errors).
+        try:
+            target_cid = public_id
+            if target_cid is None:
+                ctx = await run_in_threadpool(store.work_order_context, work_order_id, staff["pk"])
+                target_cid = ctx["complaintId"]
+            await run_in_threadpool(
+                store.run_integrity_assessment,
+                target_cid,
+                row["evidenceId"],
+                request.app.state.evidence_storages,
+                actor_staff_pk=staff["pk"],
+                client_ip=_ip(request),
+            )
+        except Exception:
+            pass
         # After the response: AI analysis of the repair photo and a before/after suggestion (app/ai/service.py).
         background.add_task(request.app.state.ai.repair_evidence_added, row["evidenceId"])
         return {
@@ -329,6 +346,49 @@ def audit_trail(public_id: str, request: Request, response: Response, staff: dic
 def departments(request: Request, response: Response, staff: dict = Depends(current_staff)) -> list[dict]:
     response.headers["Cache-Control"] = "no-store"
     return _store(request).list_departments()
+
+
+@router.get("/complaints/{public_id}/integrity", response_model=CaseIntegrityReport)
+def integrity_report(public_id: str, request: Request, response: Response, staff: dict = Depends(current_staff)) -> dict:
+    """Staff/supervisor view of all immutable evidence integrity assessments and acknowledgements."""
+    _check_id(public_id)
+    report = _store(request).get_integrity_report(public_id, staff["pk"])
+    if report is None:
+        raise ApiProblem(404, "not_found", NOT_FOUND)
+    response.headers["Cache-Control"] = "no-store"
+    return report
+
+
+@router.post("/complaints/{public_id}/evidence/{evidence_id}/integrity/reassess", status_code=201, response_model=IntegrityAssessmentOut)
+async def reassess_integrity(public_id: str, evidence_id: str, request: Request, response: Response,
+                             staff: dict = Depends(current_staff)) -> dict:
+    """Re-run preliminary integrity checks on an existing repair evidence item. Creates a new immutable
+    assessment record and hash-chained lifecycle event without modifying prior assessments."""
+    _check_id(public_id)
+    if not EVIDENCE_ID.fullmatch(evidence_id):
+        raise ApiProblem(404, "evidence_not_found", "No such repair evidence.")
+    result = await run_in_threadpool(
+        _store(request).run_integrity_assessment,
+        public_id,
+        evidence_id,
+        request.app.state.evidence_storages,
+        actor_staff_pk=staff["pk"],
+        client_ip=_ip(request),
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return result
+
+
+@router.post("/complaints/{public_id}/integrity/acknowledge", response_model=CaseIntegrityReport)
+def acknowledge_integrity(public_id: str, payload: IntegrityAcknowledgeIn, request: Request, response: Response,
+                          staff: dict = Depends(current_staff)) -> dict:
+    """Supervisor+ explicit acknowledgement of a flagged human-inspection assessment (append-only + hash-chained)."""
+    _check_id(public_id)
+    report = _store(request).acknowledge_integrity_flag(
+        public_id, staff["pk"], payload.assessmentId, payload.note, _ip(request)
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return report
 
 
 @router.get("/complaints/{public_id}/repair-evidence/{evidence_id}")

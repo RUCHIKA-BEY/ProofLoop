@@ -138,6 +138,70 @@ class PublicResolutionRound(BaseModel):
     decidedAt: str | None = None
 
 
+class CitizenIntegritySummary(BaseModel):
+    """Strictly citizen/public-safe summary: no score, weights, GPS, EXIF, or duplicate match IDs."""
+    outcome: Literal["passes_preliminary_checks", "request_better_evidence", "flagged_for_human_inspection", "not_assessed_video"]
+    label: str
+    explanation: str
+    reasons: list[str] = Field(default_factory=list)
+
+
+class IntegrityCheckOut(BaseModel):
+    id: str
+    name: str
+    availability: Literal["available", "not_available"]
+    status: Literal["pass", "warning", "fail", "not_available"]
+    originalWeight: float
+    effectiveWeight: float
+    score: float | None = None
+    weightedContribution: float = 0.0
+    measurement: dict | None = None
+    explanation: str
+    failureReason: str | None = None
+
+
+class IntegrityAcknowledgementOut(BaseModel):
+    ackId: str
+    assessmentId: str
+    evidenceId: str
+    roundNumber: int | None = None
+    acknowledgedBy: "StaffRef"
+    note: str
+    acknowledgedAt: str
+
+
+class IntegrityAssessmentOut(BaseModel):
+    """Full staff/supervisor assessment view. Never returned to citizens or public endpoints."""
+    assessmentId: str
+    complaintId: str
+    evidenceId: str
+    roundNumber: int | None = None
+    eventId: str | None = None
+    algorithmVersion: str
+    outcome: Literal["passes_preliminary_checks", "request_better_evidence", "flagged_for_human_inspection", "not_assessed_video"]
+    label: str
+    overallScore: float | None = None
+    disclaimer: str
+    checks: list[IntegrityCheckOut] = Field(default_factory=list)
+    thresholds: dict = Field(default_factory=dict)
+    inspectionFlags: list[str] = Field(default_factory=list)
+    hasInspectionFlag: bool = False
+    acknowledged: bool = False
+    assessedAt: str
+
+
+class IntegrityAcknowledgeIn(_Strict):
+    assessmentId: Annotated[str, Field(min_length=4, max_length=64)]
+    note: Annotated[str, Field(min_length=1, max_length=500)]
+
+
+class CaseIntegrityReport(BaseModel):
+    complaintId: str
+    assessments: list[IntegrityAssessmentOut] = Field(default_factory=list)
+    acknowledgements: list[IntegrityAcknowledgementOut] = Field(default_factory=list)
+    unacknowledgedFlags: list[IntegrityAssessmentOut] = Field(default_factory=list)
+
+
 class PublicComplaint(BaseModel):
     """Public tracking projection: the same allowlist as api.publicRecord() in dist/services.js.
     No claim code or hash, owner, precise GPS, storage keys, description, original evidence photos or
@@ -155,6 +219,7 @@ class PublicComplaint(BaseModel):
     publicEvidence: list[PublicEvidenceSummary] = Field(default_factory=list)
     witnessSummary: WitnessSummary = Field(default_factory=WitnessSummary)
     resolutionRounds: list[PublicResolutionRound] = Field(default_factory=list)
+    integritySummary: CitizenIntegritySummary | None = None
     # Public ID of the complaint this report was merged into as a duplicate (schema 8), else null.
     mergedInto: str | None = None
 
@@ -727,6 +792,7 @@ class SupervisorComplaint(BaseModel):
     priority: str | None
     dueAt: str | None
     overdue: bool
+    integrityFlagged: bool = False
     ward: WardRef | None
     wardAssignmentStatus: str
     assignee: StaffRef | None
@@ -777,6 +843,7 @@ class ClosureSummary(BaseModel):
     disputed: int = 0
     reopened: int = 0
     provisionallyClosedUnverified: int = 0
+    flaggedEvidence: int = 0
 
 
 class SupervisorDashboard(BaseModel):
@@ -828,6 +895,9 @@ class StaffCase(StaffComplaint):
     repairEvidence: list[StaffEvidenceSummary] = Field(default_factory=list)
     witnessSummary: WitnessSummary = Field(default_factory=WitnessSummary)
     resolutionRounds: list[StaffResolutionRound] = Field(default_factory=list)
+    integrityAssessments: list[IntegrityAssessmentOut] = Field(default_factory=list)
+    integrityAcknowledgements: list[IntegrityAcknowledgementOut] = Field(default_factory=list)
+    unacknowledgedFlags: list[IntegrityAssessmentOut] = Field(default_factory=list)
     version: int
     merges: list[MergeOut] = []
     assignment: AssignmentOut
@@ -939,6 +1009,7 @@ class ResidentComplaint(BaseModel):
     evidence: list[OwnerEvidence] = []
     witnessSummary: WitnessSummary = Field(default_factory=WitnessSummary)
     resolutionRounds: list[PublicResolutionRound] = Field(default_factory=list)
+    integritySummary: CitizenIntegritySummary | None = None
 
 
 class ResidentComplaintList(BaseModel):

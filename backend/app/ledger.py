@@ -61,6 +61,8 @@ EVENT_TYPES = (
     "verified",
     "neighbourhood_confirmation",
     "inspection_recorded",
+    "evidence_integrity_checked",
+    "integrity_flag_acknowledged",
     "legacy_history_boundary",
 )
 
@@ -91,6 +93,10 @@ PUBLIC_METADATA_KEYS = (
     "unhashedEventCount",
     "status",
     "notice",
+    "assessmentId",
+    "algorithmVersion",
+    "outcome",
+    "ackId",
 )
 
 # Keys that must NEVER be placed in public metadata even if accidentally passed.

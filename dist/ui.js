@@ -71,6 +71,26 @@ export function witnessSummaryPanel(summary) {
     <p class="micro mt">${summary.threeWitnessVerified ? 'All required witnesses verified for this level.' : 'Not three-witness verified. Forensic photo checks and independent neighbourhood corroboration are not implemented in this prototype.'}</p>
   </section>`;
 }
+
+/** Citizen/public-safe summary of preliminary evidence checks: NEVER displays scores, weights, GPS, or duplicate IDs. */
+export function citizenIntegrityPanel(summary) {
+  if (!summary) return '';
+  const meta = {
+    passes_preliminary_checks: ['green', 'check', 'Passes preliminary checks'],
+    request_better_evidence: ['coral', 'alert', 'Request better evidence'],
+    flagged_for_human_inspection: ['red', 'alert', 'Flagged for human inspection'],
+    not_assessed_video: ['neutral', 'video', 'Not assessed — video evidence']
+  };
+  const [tone, ic, fallbackLabel] = meta[summary.outcome] || ['neutral', 'alert', summary.label || 'Preliminary checks'];
+  const reasons = Array.isArray(summary.reasons) && summary.reasons.length
+    ? `<ul class="mt">${summary.reasons.map(r => `<li class="micro">${esc(r)}</li>`).join('')}</ul>`
+    : '';
+  return `<section class="panel mt" aria-label="Preliminary evidence checks" data-integrity-outcome="${esc(summary.outcome)}">
+    ${panelHead('Submitted repair evidence checks', pill(summary.label || fallbackLabel, tone, ic), 'Preliminary checks')}
+    <p class="micro">${esc(summary.explanation || '')}</p>
+    ${reasons}
+  </section>`;
+}
 export function priorityPill(band) {
   const map = {High: ['coral', 'flag'], Medium: ['navy', 'flag'], Low: ['neutral', 'flag']};
   const [tone, ic] = map[band] || ['neutral', 'clock'];
