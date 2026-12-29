@@ -1010,7 +1010,6 @@ export function toPublicRecord(d) {
   return {
     id: d.id, category: String(d.category ?? ''), area: String(d.area ?? ''), status: String(d.status ?? ''),
     verification: String(d.verification ?? ''), department: String(d.department ?? ''), updated: d.updated ?? null,
-    mergedInto: publicIdOrNull(d.mergedInto),
     timeline: d.timeline.map(t => ({status: String(t?.status ?? ''), text: String(t?.text ?? ''), date: t?.date ?? null})),
     mergedInto: publicIdOrNull(d.mergedInto),
     verificationLog: toVerificationLog(d.verificationLog),

@@ -253,7 +253,8 @@ export async function uploadEvidence(id, options = {}) {
 export async function respondToResolution(id, claim, response, options = {}) {
   const config = await settings(options);
   if (config.mode !== 'backend') throw new ApiError('Responses to a resolution are sent to the CivicLens server, which is not configured.', {code: 'not_configured'});
-  return client(config, options).submitCitizenResponse(id, claim, response);
+  const {reasonCode = null, note = ''} = options;
+  return client(config, options).submitCitizenResponse(id, claim, response, {reasonCode, note});
 }
 
 export async function trackPublic(id, options = {}) {

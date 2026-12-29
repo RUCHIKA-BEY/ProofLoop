@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, Response
 
+from .auth import _DUMMY_HASH
 from .claims import verify_claim_code
 from .errors import ApiProblem
 from .lifecycle import STATUSES as LIFECYCLE_STATUSES
@@ -153,8 +154,9 @@ def citizen_response(public_id: str, payload: CitizenResponseIn, request: Reques
     enforce(request, "citizen_response_per_complaint", public_id)
     store = _store(request)
     record = store.get(public_id)
-    if record is None or not verify_claim_code(payload.claim, record["claimHash"]):
-        # One message for both cases, so the endpoint cannot be used to discover which IDs exist.
+    valid = verify_claim_code(payload.claim, record["claimHash"] if record is not None else _DUMMY_HASH)
+    if record is None or not valid:
+        # One message and one scrypt check for both cases, so the endpoint cannot be used to discover which IDs exist.
         raise ApiProblem(401, "unauthorized", "The complaint ID and claim code do not match.")
     response.headers["Cache-Control"] = "no-store"
     return store.citizen_response(
