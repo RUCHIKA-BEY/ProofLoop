@@ -111,10 +111,10 @@ export async function renderOverview(root) {
           </div>
         </div>
       </div>` : '';
-    const open = records.filter(r => r.status !== 'Marked Resolved');
+    const open = records.filter(r => !['Marked Resolved', 'Verified Resolved', 'Provisionally Closed-Unverified'].includes(r.status));
     const needsReview = records.filter(r => ['Submitted', 'Under Review'].includes(r.status));
-    const disputed = records.filter(r => ['Disputed', 'Reinspection Required'].includes(r.verification));
-    const resolved = records.filter(r => r.status === 'Marked Resolved');
+    const disputed = records.filter(r => ['Disputed', 'Reopened'].includes(r.status) || ['Disputed', 'Reinspection Required'].includes(r.verification));
+    const resolved = records.filter(r => ['Marked Resolved', 'Verified Resolved'].includes(r.status));
     const ranked = sortRecords(records.map(r => ({...r, priority: r.priority ?? assessPriority(r)})), 'priority').slice(0, 6);
     mount(root, 'Overview', `
       ${heading({eyebrow: 'City operations', title: 'Operational overview', lead: 'Cases needing review, disputed repairs and the next actions for your teams.', actions: link(icon('pin') + '<span>Open city map</span>', '#/official/map', 'secondary')})}
@@ -140,9 +140,9 @@ export async function renderOverview(root) {
   } else {
     const account = await isServerResident(v);
     const mine = records.filter(r => r.mine);
-    const open = mine.filter(r => r.status !== 'Marked Resolved').length;
-    const resolved = mine.filter(r => r.status === 'Marked Resolved').length;
-    const challenged = mine.filter(r => ['Disputed', 'Reinspection Required'].includes(r.verification)).length;
+    const open = mine.filter(r => !['Marked Resolved', 'Verified Resolved', 'Provisionally Closed-Unverified'].includes(r.status)).length;
+    const resolved = mine.filter(r => ['Marked Resolved', 'Verified Resolved'].includes(r.status)).length;
+    const challenged = mine.filter(r => ['Disputed', 'Reopened'].includes(r.status) || ['Disputed', 'Reinspection Required'].includes(r.verification)).length;
     mount(root, 'Overview', `
       ${heading({eyebrow: 'Your neighbourhood', title: `Hello, ${esc(v.name || 'neighbour')}`, lead: 'Your reports, what has changed, and where your neighbours are reporting.', actions: link(icon('camera') + '<span>Report an issue</span>', '#/camera', 'primary')})}
       ${account ? notice(`Signed in as <strong>${esc(v.email)}</strong>. Complaints you submitted while signed in, and anonymous reports you claimed with their claim code, come from your resident account on the CivicLens server.`, 'info', 'user') : ''}

@@ -4,8 +4,8 @@
 // blob URL that lives only on this page; there is no public or signed link. Other residents' complaints
 // never reach this page (the server decides ownership from the session). Public tracking (#/track) and
 // community issues (GET /complaints) are separate screens with separate data.
-import {esc} from '../services.js';
-import {icon, categoryIcon, resolutionState, workspaceShell, heading, link, statusPill, verificationPill, notice, empty, panel, panelHead, fmtDate, fmtDateTime} from '../ui.js';
+import {esc, disputeReasons} from '../services.js';
+import {icon, categoryIcon, resolutionState, workspaceShell, heading, link, statusPill, verificationPill, witnessSummaryPanel, notice, empty, panel, panelHead, fmtDate, fmtDateTime} from '../ui.js';
 import {addCleanup, setSession} from '../state.js';
 import {navigate} from '../router.js';
 import {ApiError} from '../api-client.js';
@@ -151,11 +151,32 @@ export async function renderMyComplaint(root, id) {
       <div class="evidence-empty mc-evidence-slot">${icon(e.mediaType === 'video' ? 'video' : 'image')}<span>Loading…</span></div>
       <p class="micro">${e.capturedAt ? `Captured ${fmtDateTime(e.capturedAt)} · ` : ''}Uploaded ${fmtDateTime(e.uploadedAt)}</p>
     </figure>`).join('');
+  const canRespond = ['Marked Resolved', 'Verified Resolved', 'Provisionally Closed-Unverified'].includes(c.status);
+  const canConfirm = ['Marked Resolved', 'Provisionally Closed-Unverified'].includes(c.status);
+  const reasonOptions = disputeReasons.map(x => `<option value="${esc(x.code)}">${esc(x.label)}</option>`).join('');
+  const responseForm = canRespond ? `<section class="panel" id="mc-verify-panel">
+      ${panelHead('Confirm or dispute resolution', '', 'Your decision is logged append-only')}
+      <form id="mc-verify-form" class="stack">
+        <div class="field"><label for="mc-reason">Reason if disputing</label><select id="mc-reason"><option value="">Choose a dispute reason…</option>${reasonOptions}</select></div>
+        <div class="field"><label for="mc-note">Details <span class="optional">Optional</span></label><textarea id="mc-note" rows="2" maxlength="500"></textarea></div>
+        <div class="row-actions">
+          ${canConfirm ? '<button class="btn btn-primary" type="submit" value="Appears Resolved">Yes, it appears resolved</button>' : ''}
+          <button class="btn btn-secondary" type="submit" value="Still Present">No, still present (dispute &amp; reopen)</button>
+          <button class="btn btn-ghost" type="submit" value="Cannot Confirm">Cannot confirm</button>
+        </div>
+        <div id="mc-verify-status" role="status" aria-live="polite"></div>
+      </form>
+    </section>` : '';
+  const rounds = (c.resolutionRounds || []).length
+    ? `<section class="panel">${panelHead('Resolution rounds', '', 'Earlier rounds are preserved')}<ol class="history-list">${[...c.resolutionRounds].reverse().map(rd => `<li><div class="tl-head"><strong>Round ${esc(rd.roundNumber)} · ${esc(rd.outcome.replace(/_/g, ' '))}</strong><time datetime="${esc(rd.claimedAt || '')}">${fmtDateTime(rd.claimedAt)}</time></div><p class="micro">Submitted repair evidence: ${esc(rd.repairEvidenceCount)}${rd.disputeReasonCode ? ` · Dispute: ${esc(rd.disputeReasonCode.replace(/_/g, ' '))}` : ''}${rd.supervisorDecision ? ` · Supervisor: ${esc(rd.supervisorDecision)}${rd.supervisorReason ? ` — ${esc(rd.supervisorReason)}` : ''}` : ''}</p></li>`).join('')}</ol></section>` : '';
   slot.innerHTML = `
     ${heading({eyebrow: `${esc(c.id)} · ${esc(c.category)}`, title: esc(c.title), lead: `${esc(placeLabel(c.area))} · reported ${c.created ? esc(fmtDate(c.created)) : 'on an unrecorded date'}`,
       actions: `<a class="btn btn-ghost" href="#/track/${esc(c.id)}">${icon('search')}<span>Public tracking page</span></a>`})}
     <div class="detail-layout">
       <div class="stack">
+        ${witnessSummaryPanel(c.witnessSummary)}
+        ${responseForm}
+        ${rounds}
         <section class="panel evidence-panel" aria-labelledby="mc-evidence-title">
           ${panelHead(`<span id="mc-evidence-title">Your evidence</span>`, `<span class="pill">${esc(evidenceSummary(c))}</span>`, 'Private to you and the civic team')}
           ${c.evidence.length ? `<div class="mc-evidence-grid">${figures}</div>` : empty('No evidence uploaded', 'This complaint has no photo or video on the server. If the upload failed, retry it from the receipt on the device you reported from.')}
@@ -179,6 +200,28 @@ export async function renderMyComplaint(root, id) {
         </section>
       </aside>
     </div>`;
+  slot.querySelector('#mc-verify-form')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const response = e.submitter?.value;
+    const reasonCode = slot.querySelector('#mc-reason')?.value || '';
+    const note = slot.querySelector('#mc-note')?.value.trim() || '';
+    const statusSlot = slot.querySelector('#mc-verify-status');
+    if (!response) return;
+    if (response === 'Still Present' && !reasonCode) {
+      statusSlot.innerHTML = notice('Select a dispute reason before reopening this closure.', 'error', 'alert');
+      return;
+    }
+    e.target.querySelectorAll('button').forEach(b => { b.disabled = true; });
+    try {
+      const options = response === 'Still Present' ? {reasonCode, note} : (note ? {note} : {});
+      await http.submitResidentCitizenResponse(residentSession.get().token, c.id, response, options);
+      renderMyComplaint(root, id);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) return sessionEnded();
+      e.target.querySelectorAll('button').forEach(b => { b.disabled = false; });
+      statusSlot.innerHTML = notice(esc(err instanceof ApiError ? err.message : 'Your response could not be recorded.'), 'error', 'alert');
+    }
+  });
   for (const fig of slot.querySelectorAll('[data-evidence]')) {
     const holder = fig.querySelector('.mc-evidence-slot');
     try {

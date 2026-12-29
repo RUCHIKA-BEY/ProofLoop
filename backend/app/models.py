@@ -108,10 +108,40 @@ class PublicEvidenceSummary(BaseModel):
     uploadedAt: str
 
 
+class WitnessSummary(BaseModel):
+    """Honest status of the three-witness checks. Task 1 implements evidence-presence validation only."""
+    verificationLevel: Literal[1, 2, 3] = 1
+    repairEvidence: Literal["none", "submitted_unverified"] = "none"
+    citizenConfirmation: Literal["pending", "confirmed", "disputed", "unconfirmed"] = "pending"
+    neighbourhoodVerification: Literal["not_implemented"] = "not_implemented"
+    threeWitnessVerified: bool = False
+    closureState: Literal[
+        "open", "awaiting_verification", "verified_resolved",
+        "disputed", "reopened", "provisionally_closed_unverified",
+    ] = "open"
+    label: str = "Submitted / In progress"
+
+
+class PublicResolutionRound(BaseModel):
+    """Public-safe summary of one resolution round: no staff names, evidence IDs, or personal data."""
+    roundNumber: int
+    verificationLevel: Literal[1, 2, 3]
+    outcome: str
+    claimedAt: str
+    confirmationWindowEndsAt: str | None = None
+    repairEvidenceCount: int
+    citizenResponse: str | None = None
+    disputeReasonCode: str | None = None
+    disputedAt: str | None = None
+    supervisorDecision: Literal["uphold", "reject"] | None = None
+    supervisorReason: str | None = None
+    decidedAt: str | None = None
+
+
 class PublicComplaint(BaseModel):
     """Public tracking projection: the same allowlist as api.publicRecord() in dist/services.js.
-    No claim code or hash, owner, precise GPS, storage keys, description or internal fields.
-    Only public-safe media descriptors are included; file access is checked separately."""
+    No claim code or hash, owner, precise GPS, storage keys, description, original evidence photos or
+    internal fields. Only public-safe repair media descriptors are included; file access is checked separately."""
 
     id: str
     category: str
@@ -123,6 +153,8 @@ class PublicComplaint(BaseModel):
     timeline: list[TimelineEntry]
     verificationLog: list[VerificationEntry]
     publicEvidence: list[PublicEvidenceSummary] = Field(default_factory=list)
+    witnessSummary: WitnessSummary = Field(default_factory=WitnessSummary)
+    resolutionRounds: list[PublicResolutionRound] = Field(default_factory=list)
     # Public ID of the complaint this report was merged into as a duplicate (schema 8), else null.
     mergedInto: str | None = None
 
@@ -365,7 +397,14 @@ class ReadAllResult(BaseModel):
 # Inputs are strict (unknown fields refused, lengths capped). Outputs are explicit allowlists: the
 # public projection (PublicComplaint above) is unchanged and never includes any of these fields.
 
-Status = Literal["Submitted", "Under Review", "Assigned", "In Progress", "Under Construction", "Work Completed", "Verification In Progress", "On Hold", "Marked Resolved"]
+Status = Literal[
+    "Submitted", "Under Review", "Assigned", "In Progress", "Under Construction",
+    "Work Completed", "Verification In Progress", "On Hold", "Reopened",
+    "Marked Resolved", "Verified Resolved", "Disputed", "Provisionally Closed-Unverified",
+]
+DisputeReasonCode = Literal[
+    "still_unresolved", "incorrect_repair", "wrong_location", "issue_returned", "insufficient_evidence",
+]
 WorkOrderStatus = Literal["Open", "In Progress", "Completed", "Cancelled"]
 DepartmentCode = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9-]{1,31}$")]
 Username = Annotated[str, Field(pattern=r"^[a-z0-9._-]{3,64}$")]
@@ -399,6 +438,17 @@ class ReinspectionIn(_Strict):
     expectedStatus: Status
 
 
+class DisputeDecisionIn(_Strict):
+    decision: Literal["uphold", "reject"]
+    reason: Annotated[str, Field(min_length=1, max_length=500)]
+    expectedStatus: Status
+
+
+class ProvisionalCloseIn(_Strict):
+    reason: Annotated[str, Field(min_length=1, max_length=500)]
+    expectedStatus: Status
+
+
 class WorkOrderIn(_Strict):
     team: Annotated[str, Field(min_length=1, max_length=120)]
     description: Annotated[str, Field(max_length=1000)] = ""
@@ -422,11 +472,22 @@ class WorkOrderChangeIn(_Strict):
 class CitizenResponseIn(_Strict):
     claim: Annotated[str, Field(min_length=1, max_length=100)]
     response: Literal["Appears Resolved", "Still Present", "Cannot Confirm"]
+    reasonCode: DisputeReasonCode | None = None
+    note: Annotated[str, Field(max_length=500)] = ""
+
+
+class ResidentCitizenResponseIn(_Strict):
+    response: Literal["Appears Resolved", "Still Present", "Cannot Confirm"]
+    reasonCode: DisputeReasonCode | None = None
+    note: Annotated[str, Field(max_length=500)] = ""
 
 
 class CitizenResponseOut(BaseModel):
     verification: str
+    status: str
     changed: bool
+    roundNumber: int | None = None
+    disputeReasonCode: str | None = None
 
 
 class DepartmentOut(BaseModel):
@@ -710,6 +771,14 @@ class StatusCount(BaseModel):
     count: int
 
 
+class ClosureSummary(BaseModel):
+    markedResolvedAwaitingVerification: int = 0
+    verifiedResolved: int = 0
+    disputed: int = 0
+    reopened: int = 0
+    provisionallyClosedUnverified: int = 0
+
+
 class SupervisorDashboard(BaseModel):
     level: Literal["city", "zone", "ward"]
     cityWide: bool
@@ -718,6 +787,7 @@ class SupervisorDashboard(BaseModel):
     today: str
     totals: Counts
     unverifiedWard: Counts | None
+    closureSummary: ClosureSummary = Field(default_factory=ClosureSummary)
     byStatus: list[StatusCount]
     byCategory: list[CategoryCounts]
     byZone: list[ZoneCounts]
@@ -731,9 +801,33 @@ class AssignableStaff(BaseModel):
     departments: list[str]
 
 
+class ResolutionEventOut(BaseModel):
+    eventId: str
+    eventType: str
+    actorType: str
+    actor: StaffRef | None = None
+    reasonCode: str | None = None
+    note: str = ""
+    details: dict = Field(default_factory=dict)
+    createdAt: str
+
+
+class StaffResolutionRound(PublicResolutionRound):
+    roundId: str
+    claimedBy: StaffRef
+    claimExplanation: str = ""
+    evidenceIds: list[str] = Field(default_factory=list)
+    disputeNote: str = ""
+    supervisorDecidedBy: StaffRef | None = None
+    neighbourhoodConfirmations: int = 0
+    events: list[ResolutionEventOut] = Field(default_factory=list)
+
+
 class StaffCase(StaffComplaint):
     """StaffComplaint plus management data. Internal notes and staff names appear only here."""
     repairEvidence: list[StaffEvidenceSummary] = Field(default_factory=list)
+    witnessSummary: WitnessSummary = Field(default_factory=WitnessSummary)
+    resolutionRounds: list[StaffResolutionRound] = Field(default_factory=list)
     version: int
     merges: list[MergeOut] = []
     assignment: AssignmentOut
@@ -843,6 +937,8 @@ class ResidentComplaint(BaseModel):
     timeline: list[TimelineEntry]
     verificationLog: list[VerificationEntry]
     evidence: list[OwnerEvidence] = []
+    witnessSummary: WitnessSummary = Field(default_factory=WitnessSummary)
+    resolutionRounds: list[PublicResolutionRound] = Field(default_factory=list)
 
 
 class ResidentComplaintList(BaseModel):

@@ -1,10 +1,10 @@
 // Public screens: the three-choice entry, public tracking and demonstration sign-in.
-import {api, esc, DEMO_PASSWORD} from '../services.js';
-import {icon, btn, statusPill, verificationPill, heading, notice, publicTopbar, fmtDate, fmtDateTime, toast, panel, logo, categoryIcon, openLightbox} from '../ui.js';
+import {api, esc, DEMO_PASSWORD, disputeReasons} from '../services.js';
+import {icon, btn, statusPill, verificationPill, witnessSummaryPanel, resolutionState, heading, notice, publicTopbar, fmtDate, fmtDateTime, toast, panel, logo, categoryIcon, openLightbox} from '../ui.js';
 import {figure, objectURL} from './issue.js';
 import {setSession, viewer} from '../state.js';
 import {navigate, takeResidentDestination} from '../router.js';
-import {reportMode, trackPublic, respondToResolution} from '../report-gateway.js';
+import {reportMode, trackPublic} from '../report-gateway.js';
 import {staffSession} from '../staff-session.js';
 import {residentSession} from '../resident-session.js';
 import {serverClient} from '../server-records.js';
@@ -127,9 +127,11 @@ async function renderServerTrack(root, id) {
       ? `<strong>${esc(id)}</strong> is a sample report. Samples exist only in local demo mode and are not stored on the CivicLens server, which starts empty.`
       : `No complaint with the ID <strong>${esc(id)}</strong> was found on the CivicLens server. Check the ID for typos. Reports saved in local mode stay on the device that created them and are not on the server.`, 'warn', 'alert', 'mt');
   } else {
+    const canRespond = ['Marked Resolved', 'Verified Resolved', 'Provisionally Closed-Unverified'].includes(record.status) && !record.mergedInto;
     slot.innerHTML = (record.mergedInto ? notice(`This report was merged into <a class="inline-link code-inline" href="#/track/${esc(record.mergedInto)}">${esc(record.mergedInto)}</a>, another report of the same issue. Follow that complaint for updates; this record and its history are kept.`, 'info', 'alert', 'mt') : '')
       + trackResult(record, false)
-      + (record.status === 'Marked Resolved' && !record.mergedInto ? verifyForm(record) : '')
+      + witnessSummaryPanel(record.witnessSummary)
+      + (canRespond ? verifyForm(record) : '')
       + `<p class="mt"><a class="btn btn-secondary" href="#/notifications/follow/${esc(record.id)}" id="track-notify">${icon('bell')}<span>Get notified about this report</span></a> <span class="micro">Needs the private claim code from the receipt.</span></p>`
       + publicEvidencePanel(record)
       + ownerEvidence(record);
@@ -211,14 +213,25 @@ function wireOwnerEvidence(root, r) {
 // private claim code from the receipt. The code is sent once in the request body; it is never
 // stored in this browser or put in the address bar.
 function verifyForm(r) {
+  const canConfirm = ['Marked Resolved', 'Provisionally Closed-Unverified'].includes(r.status);
+  const intro = r.status === 'Verified Resolved'
+    ? 'This closure was marked verified resolved (Level 1). If the issue returned or was not actually fixed, dispute it below to reopen the case.'
+    : r.status === 'Provisionally Closed-Unverified'
+      ? 'This case was provisionally closed without citizen confirmation (silence is not verification). Confirm or dispute it below.'
+      : 'The civic team marked this complaint resolved (claimed, awaiting verification). If you reported it, confirm or dispute the repair. Your answer is shown publicly as “Citizen”, without your name.';
+  const reasonOptions = disputeReasons.map(x => `<option value="${esc(x.code)}">${esc(x.label)}</option>`).join('');
   return `<form class="panel mt" id="verify-form" autocomplete="off">
       <h2>Is the issue fixed?</h2>
-      <p class="micro">The civic team marked this complaint resolved. If you reported it, tell them whether the problem is really gone. Your answer is shown publicly as “Citizen”, without your name.</p>
+      <p class="micro">${intro}</p>
       <div class="field"><label for="verify-claim">Private claim code from your receipt</label>
         <input id="verify-claim" name="claim" type="password" autocomplete="off" spellcheck="false" maxlength="100" required></div>
+      <div class="field"><label for="verify-reason">Reason if disputing <span class="optional">Required when selecting “No, it is still there”</span></label>
+        <select id="verify-reason" name="reasonCode"><option value="">Choose a dispute reason…</option>${reasonOptions}</select></div>
+      <div class="field"><label for="verify-note">Details <span class="optional">Optional</span></label>
+        <textarea id="verify-note" name="note" rows="2" maxlength="500" placeholder="Optional details about what you see at the site"></textarea></div>
       <div class="row-actions">
-        <button class="btn btn-primary" type="submit" value="Appears Resolved">Yes, it appears resolved</button>
-        <button class="btn btn-secondary" type="submit" value="Still Present">No, it is still there</button>
+        ${canConfirm ? '<button class="btn btn-primary" type="submit" value="Appears Resolved">Yes, it appears resolved</button>' : ''}
+        <button class="btn btn-secondary" type="submit" value="Still Present">No, it is still there (dispute &amp; reopen)</button>
         <button class="btn btn-ghost" type="submit" value="Cannot Confirm">I cannot confirm</button>
       </div>
       <div id="verify-outcome" role="status" aria-live="polite"></div>
@@ -232,15 +245,23 @@ function wireVerifyForm(root, r) {
     e.preventDefault();
     const response = e.submitter?.value;
     const claim = form.querySelector('#verify-claim').value.trim();
+    const reasonCode = form.querySelector('#verify-reason')?.value || '';
+    const note = form.querySelector('#verify-note')?.value.trim() || '';
     const outcome = form.querySelector('#verify-outcome');
     if (!response || !claim) return;
+    if (response === 'Still Present' && !reasonCode) {
+      outcome.innerHTML = notice('Select a dispute reason before reopening this closure.', 'error', 'alert', 'mt');
+      form.querySelector('#verify-reason')?.focus();
+      return;
+    }
     form.querySelectorAll('button').forEach(b => { b.disabled = true; });
     try {
-      const result = await respondToResolution(r.id, claim, response);
+      const options = response === 'Still Present' ? {reasonCode, note} : (note ? {note} : {});
+      const result = await (await serverClient()).submitCitizenResponse(r.id, claim, response, options);
       form.querySelector('#verify-claim').value = '';
       outcome.innerHTML = notice(result.changed
-        ? `Thank you. Verification is now <strong>${esc(result.verification)}</strong>.`
-        : 'Thank you. Your response was recorded.', 'success', 'check', 'mt');
+        ? `Thank you. Status is now <strong>${esc(result.status || r.status)}</strong> and verification is <strong>${esc(result.verification)}</strong>.`
+        : 'Thank you. Your response was recorded without changing the closure state.', 'success', 'check', 'mt');
       setTimeout(() => { if (form.isConnected) renderTrack(root, r.id); }, 1500);
     } catch (err) {
       form.querySelectorAll('button').forEach(b => { b.disabled = false; });
@@ -250,20 +271,29 @@ function wireVerifyForm(root, r) {
 }
 
 function trackResult(r, signedIn) {
+  const state_ = resolutionState(r);
   const timeline = [...r.timeline].reverse().map(t => `<li><div class="tl-head"><strong>${esc(t.status)}</strong><time datetime="${esc(t.date)}">${fmtDateTime(t.date)}</time></div><p>${esc(t.text)}</p></li>`).join('');
   const log = (r.verificationLog || []).slice().reverse().map(e => `<li><div class="tl-head"><strong>${EVENT_LABEL[e.type] || 'Verification'}${e.response ? `: ${esc(e.response)}` : ''}</strong><time datetime="${esc(e.date)}">${fmtDateTime(e.date)}</time></div><p>${e.to ? `Now: ${esc(e.to)}.` : ''} ${e.note ? esc(e.note) : ''}</p></li>`).join('');
+  const rounds = (r.resolutionRounds || []).length
+    ? `<h3 class="mt">Resolution rounds</h3><ol class="history-list">${[...r.resolutionRounds].reverse().map(rd => `<li>
+        <div class="tl-head"><strong>Round ${esc(rd.roundNumber)} · ${esc(rd.outcome.replace(/_/g, ' '))}</strong><time datetime="${esc(rd.claimedAt || '')}">${fmtDateTime(rd.claimedAt)}</time></div>
+        <p class="micro">Submitted repair evidence items: ${esc(rd.repairEvidenceCount)} (not forensically verified)${rd.citizenResponse ? ` · Citizen: ${esc(rd.citizenResponse)}` : ''}${rd.disputeReasonCode ? ` · Dispute reason: ${esc(rd.disputeReasonCode.replace(/_/g, ' '))}` : ''}</p>
+        ${rd.supervisorDecision ? `<p class="micro">Supervisor decision: ${esc(rd.supervisorDecision === 'uphold' ? 'Dispute upheld (reopened)' : 'Dispute rejected (returned to awaiting verification)')}${rd.supervisorReason ? ` — ${esc(rd.supervisorReason)}` : ''}</p>` : ''}
+      </li>`).join('')}</ol>` : '';
   return `<article class="track-result panel" aria-labelledby="track-result-title">
     <header class="track-head">
       <div><p class="eyebrow">Public ID</p><h2 id="track-result-title" class="code-inline">${esc(r.id)}</h2></div>
       <div class="pill-row">${statusPill(r.status)}${verificationPill(r.verification)}</div>
     </header>
+    <p class="micro"><strong>Closure state:</strong> ${esc(r.witnessSummary?.label || state_.label)}</p>
     <dl class="meta-list two-col">
       <div><dt>Category</dt><dd>${esc(r.category)}</dd></div>
       <div><dt>Neighbourhood</dt><dd>${esc(r.area)}</dd></div>
       <div><dt>Responsible department</dt><dd>${esc(r.department)}</dd></div>
       <div><dt>Last updated</dt><dd>${fmtDate(r.updated)}</dd></div>
     </dl>
-    ${notice('<strong>Two separate checks.</strong> The civic team’s lifecycle status is reported by the administration. Verification shows whether community members or inspections confirmed, disputed or requested a recheck of the repair.', 'info', 'eye')}
+    ${notice('<strong>Submitted, marked resolved, and verified resolved are separate states.</strong> A dispute moves the complaint out of closure into <em>Disputed</em> for supervisor review. Silence after the confirmation window is <em>Unconfirmed</em> — never verified resolution.', 'info', 'eye')}
+    ${rounds}
     <h3 class="mt">Public timeline</h3>
     ${timeline ? `<ol class="timeline">${timeline}</ol>` : '<p class="micro">No public updates yet.</p>'}
     ${log ? `<h3 class="mt">Verification history</h3><ol class="timeline">${log}</ol>` : ''}
@@ -422,19 +452,16 @@ export {logo, panel, btn};
 
 
 function publicEvidencePanel(r) {
-  const evidence = r.publicEvidence || [];
-  const makeFigure = phase => {
-    const e = evidence.filter(e => e.phase === phase).at(-1);
-    const title = phase === 'before' ? 'Before · reported issue' : 'After · repair evidence';
-    return `<figure class="evidence-figure" data-public-phase="${phase}"><figcaption>${title}</figcaption>
-      <div class="evidence-empty">${icon(phase === 'before' ? 'camera' : 'check')}
-        ${e ? `<p>${phase === 'after' ? 'Latest repair photo' : 'Evidence shared by the reporter'}</p>${btn(icon('eye') + '<span>View evidence</span>', `data-public-evidence="${esc(e.evidenceId)}"`, 'secondary', 'btn-sm')}`
-          : `<p>${phase === 'before' ? 'Original evidence was not shared publicly.' : r.status === 'Marked Resolved' ? 'No repair photo has been uploaded yet.' : 'Repair evidence is published when the case is marked resolved.'}</p>`}
-      </div></figure>`;
-  };
-  return `<section class="panel mt" id="public-evidence"><h2>Before and after</h2><p class="micro">Compare the reported issue with the completed repair. Original evidence is public only when the reporter chose to share it.</p>
-    <div class="evidence-pair">${makeFigure('before')}${makeFigure('after')}</div>
-    ${evidence.filter(e => e.phase === 'after').length > 1 ? `<details class="mt"><summary>Earlier repair photos</summary><div class="row-actions">${evidence.filter(e => e.phase === 'after').slice(0, -1).reverse().map(e => btn('Repair · ' + fmtDateTime(e.uploadedAt), `data-public-evidence="${esc(e.evidenceId)}"`, 'ghost', 'btn-sm')).join('')}</div></details>` : ''}
+  const evidence = (r.publicEvidence || []).filter(e => e.phase === 'after');
+  const latest = evidence.at(-1);
+  const closedVisible = ['Marked Resolved', 'Verified Resolved', 'Provisionally Closed-Unverified'].includes(r.status);
+  return `<section class="panel mt" id="public-evidence"><h2>Submitted repair evidence</h2><p class="micro">Original complaint photos, exact GPS coordinates, and personal data are never published in the public view. Repair photos shown here are submitted repair evidence (not forensically verified).</p>
+    <div class="evidence-pair"><figure class="evidence-figure" data-public-phase="after"><figcaption>After · submitted repair evidence</figcaption>
+      <div class="evidence-empty">${icon('check')}
+        ${latest ? `<p>Latest submitted repair photo</p>${btn(icon('eye') + '<span>View evidence</span>', `data-public-evidence="${esc(latest.evidenceId)}"`, 'secondary', 'btn-sm')}`
+          : `<p>${closedVisible ? 'No repair photo is available.' : 'Repair evidence is visible publicly only while the case is marked resolved, verified, or provisionally closed.'}</p>`}
+      </div></figure></div>
+    ${evidence.length > 1 ? `<details class="mt"><summary>Earlier repair photos</summary><div class="row-actions">${evidence.slice(0, -1).reverse().map(e => btn('Repair · ' + fmtDateTime(e.uploadedAt), `data-public-evidence="${esc(e.evidenceId)}"`, 'ghost', 'btn-sm')).join('')}</div></details>` : ''}
     <div data-public-evidence-error role="status" aria-live="polite"></div></section>`;
 }
 

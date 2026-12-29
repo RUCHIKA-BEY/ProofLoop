@@ -12,6 +12,7 @@ from app import wards as wd
 from app.store import ComplaintStore
 from tests.test_cases_api import API, act, cli, login, report  # noqa: F401  (fixtures below reuse org/make_api)
 from tests.test_cases_api import api, make_api, org, staff  # noqa: F401
+from tests.test_evidence import JPEG
 from tests.test_residents import bearer, resident_token
 
 HOME = (13.100712, 77.596334)  # the GPS in tests.test_complaints.payload
@@ -294,6 +295,8 @@ def test_dashboard_numbers_equal_database_counts(ops):
     # ids[0]: resolved (pending verification); ids[1]: overdue allocation; ids[3]: merged duplicate of ids[4].
     act(api, staff["meera"], "/supervisor/allocations", {"complaints": [ids[0]], "department": "roads", "assignee": "asha", "reason": "r"})
     act(api, staff["meera"], f"/complaints/{ids[0]}/transitions", {"to": "In Progress", "expectedStatus": "Assigned"})
+    up = api.post(f"{API}/staff/complaints/{ids[0]}/repair-evidence", files={"file": ("repair.jpg", JPEG, "image/jpeg")}, headers=staff["meera"])
+    assert up.status_code == 201, up.text
     act(api, staff["meera"], f"/complaints/{ids[0]}/transitions", {"to": "Marked Resolved", "expectedStatus": "In Progress", "explanation": "Patched"})
     act(api, staff["meera"], "/supervisor/allocations", {"complaints": [ids[1]], "department": "roads", "assignee": "asha", "dueAt": "2025-06-01", "reason": "r"})
     act(api, staff["meera"], f"/complaints/{ids[3]}/merge", {"canonical": ids[4], "reason": "Same streetlight pole"})

@@ -4,7 +4,7 @@
 // The server decides what each person may do (allowedActions); this page only offers those actions and
 // re-reads the case after every change. Private evidence opens on request because every view is logged.
 import {esc, assessPriority} from '../services.js';
-import {icon, categoryIcon, resolutionState, workspaceShell, heading, btn, statusPill, verificationPill, priorityPill, notice, panel, panelHead, toast, fmtDate, fmtDateTime, openLightbox, empty, pill, coords} from '../ui.js';
+import {icon, categoryIcon, resolutionState, workspaceShell, heading, btn, statusPill, verificationPill, witnessSummaryPanel, priorityPill, notice, panel, panelHead, toast, fmtDate, fmtDateTime, openLightbox, empty, pill, coords} from '../ui.js';
 import {inspectJpegFile} from '../exif.js';
 import {distanceM} from '../address-service.js';
 import {renderStampedPhoto, evidenceRef} from '../photo-stamp.js';
@@ -120,6 +120,25 @@ export async function renderServerCase(root, id) {
     : figure({title: 'After · repair evidence', url: null, emptyGeo: 'No GPS metadata supplied for the repair', emptyText: 'No repair evidence yet'});
 
   const transitions = r.allowedActions.filter(a => a.action === 'transition');
+  const hasRepairPhoto = repairs.length > 0;
+  const staffRole = staffSession.get()?.staff?.role || '';
+  const canAttemptResolveWithoutEvidence = !hasRepairPhoto
+    && !transitions.some(t => t.to === 'Marked Resolved')
+    && (staffRole === 'admin'
+      ? !['Marked Resolved', 'Verified Resolved', 'Disputed', 'Provisionally Closed-Unverified'].includes(r.status)
+      : ['In Progress', 'Under Construction', 'Work Completed', 'Verification In Progress', 'On Hold', 'Reopened'].includes(r.status));
+  const statusOptions = [
+    ...transitions.map(t => `<option value="${esc(t.to)}">${esc(t.label || t.to)} → ${esc(t.to)}</option>`),
+    ...(canAttemptResolveWithoutEvidence ? ['<option value="Marked Resolved">Mark resolved → Marked Resolved (requires repair photo)</option>'] : [])
+  ];
+  const roundsHistory = (r.resolutionRounds || []).length
+    ? `<ol class="history-list">${[...r.resolutionRounds].reverse().map(rd => `<li>
+        <div class="tl-head"><strong>Round ${esc(rd.roundNumber)} · ${esc(rd.outcome.replace(/_/g, ' '))}</strong><time datetime="${esc(rd.claimedAt || '')}">${fmtDateTime(rd.claimedAt)}</time></div>
+        <p class="micro">Claimed by ${esc(rd.claimedBy?.displayName || 'Staff')} (${esc(rd.claimedBy?.username || '')}) · Level ${esc(rd.verificationLevel)} · Frozen evidence IDs: ${rd.evidenceIds.length ? rd.evidenceIds.map(id => `<code>${esc(id)}</code>`).join(', ') : 'none'}</p>
+        ${rd.disputeReasonCode ? `<p class="micro">Disputed ${fmtDateTime(rd.disputedAt)} · Reason: <strong>${esc(rd.disputeReasonCode.replace(/_/g, ' '))}</strong>${rd.disputeNote ? ` — ${esc(rd.disputeNote)}` : ''}</p>` : ''}
+        ${rd.supervisorDecision ? `<p class="micro">Supervisor decision (${esc(rd.supervisorDecidedBy?.username || 'supervisor')}): <strong>${esc(rd.supervisorDecision)}</strong> — ${esc(rd.supervisorReason || '')}</p>` : ''}
+      </li>`).join('')}</ol>`
+    : '<p class="micro">No closure rounds claimed yet.</p>';
   const orders = r.workOrders.map(w => `<tr data-work-order="${esc(w.id)}">
       <td>${esc(w.team)}${w.description ? `<small>${esc(w.description)}</small>` : ''}</td>
       <td>${esc(w.status)}${w.overdue ? ' <span class="pill pill-red">Overdue</span>' : ''}<small>${w.dueAt ? `Target ${fmtDate(w.dueAt)}` : 'No target date'}</small></td>
@@ -144,11 +163,23 @@ export async function renderServerCase(root, id) {
         ${field('case-ward-reason', 'How the ward was confirmed', '<input id="case-ward-reason" required maxlength="500" placeholder="For example: GPS point checked against the ward map">')}
         <div class="row-actions"><button type="submit" class="btn btn-secondary">${icon('pin')}<span>Save ward</span></button></div>
       </form>` : ''}
-      ${transitions.length ? `<form id="case-form" class="stack" novalidate>
-        ${field('case-status', 'Lifecycle status', `<select id="case-status" name="to">${transitions.map(t => `<option value="${esc(t.to)}">${esc(t.label || t.to)} → ${esc(t.to)}</option>`).join('')}</select>`, `Now: ${esc(r.status)}. Only the changes the server allows you are listed.`)}
+      ${statusOptions.length ? `<form id="case-form" class="stack" novalidate>
+        ${field('case-status', 'Lifecycle status', `<select id="case-status" name="to">${statusOptions.join('')}</select>`, `Now: ${esc(r.status)}.${!hasRepairPhoto ? ' Repair evidence is required before marking resolved.' : ' Only the changes the server allows you are listed.'}`)}
         ${field('case-explanation', 'Public explanation <span class="optional">Shown in public tracking · required for some changes</span>', '<textarea id="case-explanation" rows="2" maxlength="500" placeholder="What the public should know about this change"></textarea>')}
         <div class="row-actions"><button type="submit" class="btn btn-primary">${icon('check')}<span>Save status change</span></button></div>
-      </form>` : pending('No status change is available to you at this stage.')}
+      </form>` : pending(r.status === 'Disputed' ? 'This closure is contested. Use the supervisor dispute decision panel below.' : 'No status change is available to you at this stage.')}
+      ${can(r, 'decide_dispute') ? `<form id="dispute-decision-form" class="stack mt">
+        <h3>Decide contested dispute</h3>
+        ${field('dispute-decision', 'Decision', '<select id="dispute-decision" required><option value="uphold">Uphold dispute → Reopened (send back for rework)</option><option value="reject">Reject dispute → Marked Resolved (awaiting verification, history kept)</option></select>')}
+        ${field('dispute-reason', 'Reason <span class="optional">Public · preserved with the round</span>', '<textarea id="dispute-reason" rows="2" maxlength="500" required placeholder="Explain the supervisor decision"></textarea>')}
+        <div class="row-actions"><button type="submit" class="btn btn-primary">${icon('scale')}<span>Record decision</span></button></div>
+      </form>` : (r.status === 'Disputed' ? notice('<strong>Contested closure:</strong> requires review by a different supervisor or administrator. The officer who claimed closure cannot decide their own dispute.', 'warn', 'alert', 'mt') : '')}
+      ${can(r, 'provisional_close') ? `<form id="provisional-close-form" class="stack mt">
+        <h3>Silence after confirmation window</h3>
+        <p class="micro">Marks this case <strong>Provisionally Closed-Unverified</strong> with verification <strong>Unconfirmed</strong>. Silence never counts as confirmation or verified resolution.</p>
+        ${field('provisional-reason', 'Reason', '<input id="provisional-reason" maxlength="500" required placeholder="e.g. No citizen response after 7-day confirmation window">')}
+        <div class="row-actions"><button type="submit" class="btn btn-secondary">${icon('clock')}<span>Provisionally close (unverified)</span></button></div>
+      </form>` : ''}
       ${can(r, 'assign') ? `<form id="assign-form" class="stack mt">
         <h3>${r.assignment.department ? 'Reassign' : 'Assign'}</h3>
         ${field('case-department', 'Department', '<select id="case-department" required><option value="">Loading…</option></select>')}
@@ -206,7 +237,7 @@ export async function renderServerCase(root, id) {
     <section class="panel" aria-labelledby="verify-title">
       ${panelHead('Does the repair hold up?', '', 'Separate from official status')}
       <p class="micro">Lifecycle: ${statusPill(r.status)} Verification: ${verificationPill(r.verification)}</p>
-      <p class="micro">${r.status === 'Marked Resolved' ? 'The reporter can confirm or dispute the repair from public tracking with their private claim code.' : 'Citizen confirmation opens after the civic team marks this case resolved.'}</p>
+      <p class="micro">${r.status === 'Marked Resolved' ? 'The reporter can confirm or dispute the repair (with a reason code) from public tracking or My Complaints.' : r.status === 'Disputed' ? 'Closure is disputed and awaiting a supervisor decision.' : r.status === 'Provisionally Closed-Unverified' ? 'No citizen response was received (unconfirmed, not verified). Remains challengeable.' : r.status === 'Verified Resolved' ? 'Level 1 confirmed (submitted repair evidence + complainant confirmation; forensic & neighbourhood checks pending).' : 'Citizen confirmation opens after the civic team marks this case resolved.'}</p>
       <p class="micro mt">Green circles show administrative completion only. A dispute or reinspection keeps the case red on the map.</p>
     </section>
     ${adminPanel}`;
@@ -222,16 +253,19 @@ export async function renderServerCase(root, id) {
       <div class="stack">
         <section class="panel evidence-panel" aria-labelledby="evidence-title">
           ${panelHead('Before and after', pill(r.verification, r.verification === 'Disputed' ? 'red' : 'neutral'), 'Case evidence')}
-          <p class="micro">Original report and repair evidence stay linked to this case. Geo-tags show the source; a missing tag is stated, not filled in.</p>
+          <p class="micro">Original report and repair evidence stay linked to this case. Geo-tags show the source; a missing tag is stated, not filled in. Repair photos are labelled <strong>submitted repair evidence</strong> until forensic checks are implemented.</p>
           <div class="evidence-pair" id="staff-evidence-view">${beforeFigure}<div class="repair-column">${afterFigure}
             <div class="repair-toolbar" aria-label="Add after-repair evidence">
               <button type="button" class="btn btn-secondary" id="case-repair-upload-button">${icon('upload')}<span>Upload repair photo</span></button>
               <input type="file" id="case-repair-upload" accept="image/jpeg" hidden>
               ${btn(icon('camera') + '<span>Take repair photo</span>', 'id="case-repair-camera"', 'primary')}
             </div>
-            <p class="micro">Repair photos become visible to everyone in public tracking when this case is marked resolved. Original private evidence remains private.</p>
+            <p class="micro">Repair photos become visible to everyone in public tracking when this case is marked resolved (not while disputed or reopened). Original private evidence is never published publicly.</p>
             <div id="repair-capture-slot"></div><div id="repair-message" role="status" aria-live="polite"></div>
           </div></div>
+          ${witnessSummaryPanel(r.witnessSummary)}
+          <h3 class="mt">Resolution rounds</h3>
+          ${roundsHistory}
           <h3 class="mt">Repair history</h3>
           ${repairHistory}
           <h3 class="mt">Verification history</h3>
@@ -405,6 +439,17 @@ function wire(root, http, r, latest) {
     e.preventDefault();
     const to = value('case-status');
     run(e.submitter, () => http.transitionComplaint(token(), r.id, {to, expectedStatus: r.status, explanation: value('case-explanation')}), `Status changed to ${to}.`);
+  });
+  $('dispute-decision-form')?.addEventListener('submit', e => {
+    e.preventDefault();
+    const decision = value('dispute-decision');
+    run(e.submitter, () => http.decideDispute(token(), r.id, {decision, reason: value('dispute-reason'), expectedStatus: r.status}),
+      decision === 'uphold' ? 'Dispute upheld; complaint reopened.' : 'Dispute rejected; returned to awaiting verification.');
+  });
+  $('provisional-close-form')?.addEventListener('submit', e => {
+    e.preventDefault();
+    run(e.submitter, () => http.provisionalClose(token(), r.id, {reason: value('provisional-reason'), expectedStatus: r.status}),
+      'Provisionally closed as unverified (Unconfirmed).');
   });
   const departments = $('case-department');
   if (departments) {

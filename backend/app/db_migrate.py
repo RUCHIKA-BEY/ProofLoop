@@ -60,6 +60,13 @@ FOREIGN_KEYS = (
     ("repair_assessments", "work_order_pk", "work_orders"),
     ("repair_assessment_inferences", "assessment_pk", "repair_assessments"),
     ("repair_assessment_inferences", "inference_pk", "ai_inferences"),
+    ("resolution_rounds", "complaint_pk", "complaints"),
+    ("resolution_rounds", "claimed_by_staff_pk", "staff_accounts"),
+    ("resolution_round_evidence", "round_pk", "resolution_rounds"),
+    ("resolution_round_evidence", "evidence_pk", "evidence"),
+    ("resolution_events", "complaint_pk", "complaints"),
+    ("resolution_events", "round_pk", "resolution_rounds"),
+    ("resolution_events", "actor_staff_pk", "staff_accounts"),
 )
 # Columns that are JSON text in SQLite and JSONB in PostgreSQL. JSONB does not keep key order or
 # whitespace, so these are compared as parsed values.

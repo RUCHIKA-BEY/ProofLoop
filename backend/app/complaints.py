@@ -14,6 +14,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, R
 
 from .claims import verify_claim_code
 from .errors import ApiProblem
+from .lifecycle import STATUSES as LIFECYCLE_STATUSES
 from .models import (CATEGORIES, CitizenResponseIn, CitizenResponseOut, ComplaintCreate, ComplaintReceipt, PublicComplaint, PublicComplaintList,
                      UploadTokenRequest, UploadTokenResponse)
 from .ratelimit import client_ip, enforce
@@ -93,13 +94,15 @@ def create_complaint(payload: ComplaintCreate, request: Request, response: Respo
 @router.get("", response_model=PublicComplaintList, dependencies=[Depends(_limit_track)])
 def list_community_complaints(request: Request, response: Response,
                               category: str | None = Query(None, max_length=60), area: str | None = Query(None, max_length=120),
-                              status: str | None = Query(None, pattern="^(Submitted|Under Review|Assigned|In Progress|Marked Resolved)$"),
+                              status: str | None = Query(None, max_length=60),
                               limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0)) -> dict:
     """Community issues across Bengaluru: every complaint in the service area, newest first, with the
     public fields only, optionally filtered by issue type (category), neighbourhood (area) and status.
     Facets give the counts behind the filter menus."""
     if category is not None and category not in CATEGORIES:
         raise ApiProblem(422, "validation_error", "Choose a valid issue category.")
+    if status is not None and status not in LIFECYCLE_STATUSES:
+        raise ApiProblem(422, "validation_error", "Choose a valid lifecycle status.")
     response.headers["Cache-Control"] = "no-store"
     return _store(request).list_public_complaints(category or None, area or None, status or None, limit, offset)
 
@@ -108,11 +111,12 @@ def list_community_complaints(request: Request, response: Response,
 def get_public_complaint(public_id: str, request: Request, response: Response) -> dict:
     if not PUBLIC_ID_PATTERN.fullmatch(public_id):
         raise HTTPException(status_code=404, detail=NOT_FOUND)
-    record = _store(request).get(public_id)
+    store = _store(request)
+    record = store.get(public_id)
     if record is None:
         raise HTTPException(status_code=404, detail=NOT_FOUND)
     response.headers["Cache-Control"] = "no-store"
-    return {**record, "publicEvidence": _store(request).public_evidence(public_id)}
+    return {**record, "publicEvidence": store.public_evidence(public_id), **store.public_proof_view(public_id)}
 
 
 @router.post("/{public_id}/upload-token", response_model=UploadTokenResponse)
@@ -153,7 +157,14 @@ def citizen_response(public_id: str, payload: CitizenResponseIn, request: Reques
         # One message for both cases, so the endpoint cannot be used to discover which IDs exist.
         raise ApiProblem(401, "unauthorized", "The complaint ID and claim code do not match.")
     response.headers["Cache-Control"] = "no-store"
-    return store.citizen_response(public_id, payload.response, client_ip(request, request.app.state.rate_limit_settings.trusted_proxies))
+    return store.citizen_response(
+        public_id,
+        payload.response,
+        client_ip(request, request.app.state.rate_limit_settings.trusted_proxies),
+        reason_code=payload.reasonCode,
+        note=payload.note,
+        via="claim_code",
+    )
 
 
 @router.get("/{public_id}/public-evidence/{evidence_id}", dependencies=[Depends(_limit_track)])
