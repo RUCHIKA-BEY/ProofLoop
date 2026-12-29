@@ -1,6 +1,7 @@
 // Application bootstrap: route table, role guards, delegated actions and error recovery.
 import {renderCapture, renderReview, renderReceipt, cameraActions, setCameraMode, download} from './views/capture.js';
 import {renderEntry, renderTrack, renderLogin} from './views/public.js';
+import {renderVerifyReceipt} from './views/verify.js';
 import {renderOverview, renderComplaints, renderClaim, renderNotifications, renderSettings, renderWorkOrders} from './views/workspace.js';
 import {renderIssue} from './views/issue.js';
 import {renderIntelligence} from './views/intelligence.js';
@@ -31,6 +32,7 @@ const app = document.querySelector('#app');
 if (state.session?.device || (state.session?.server && state.session.role === 'resident' && !residentSession.get())) setSession(null);
 const TITLES = {
   camera: 'Report an issue', review: 'Review evidence', home: 'Choose an option', track: 'Track a problem',
+  verify: 'Resolution receipt',
   login: 'Sign in', register: 'Create a demo profile', receipt: 'Receipt', issue: 'Case', staff: 'Staff console',
   notifications: 'Notifications', 'my-reports': 'Reports on This Device'
 };
@@ -56,6 +58,7 @@ async function dispatch(path, parts, root) {
   if (head === 'receipt') return renderReceipt(root, parts[1]);
   if (head === 'home' || head === 'entry') return renderEntry(root);
   if (head === 'track') return renderTrack(root, parts.slice(1).join('/'));
+  if (head === 'verify') return renderVerifyReceipt(root, parts.slice(1).join('/'));
   if (head === 'login') return renderLogin(root, second === 'official' ? 'official' : 'resident');
   if (head === 'register') return renderLogin(root, 'resident', true);
   if (head === 'issue') return renderIssue(root, parts[1]);

@@ -284,7 +284,7 @@ def test_verified_resolved_can_still_be_disputed_if_issue_returns(api, staff):
                        json={"claim": claim, "response": "Still Present", "reasonCode": "issue_returned"}).json()
     assert dispute["status"] == "Disputed" and dispute["verification"] == "Disputed"
     events = [e["eventType"] for e in api.get(f"{API}/staff/complaints/{cid}", headers=staff["ravi"]).json()["resolutionRounds"][0]["events"]]
-    assert events == ["closure_claimed", "citizen_confirmed", "citizen_disputed"]
+    assert events == ["closure_claimed", "citizen_confirmed", "verified", "citizen_disputed"]
 
 
 def test_level_2_round_waits_for_additional_witnesses_on_complainant_confirmation():
@@ -353,6 +353,85 @@ def test_citizens_can_only_dispute_their_own_or_claim_code_complaints(api, staff
         headers=bearer(owner_token),
     )
     assert ok.status_code == 200 and ok.json()["status"] == "Disputed"
+
+
+def test_claim_token_dispute_cross_complaint_rejection_and_per_complaint_rate_limit(api, staff, make_api, org):
+    from dataclasses import replace
+    from fastapi.testclient import TestClient
+    from app.ratelimit import InMemoryRateLimiter, RateLimitSettings, Rule
+
+    # Two separate anonymous (no-account) complaints with their own claim tokens.
+    r_a = report(api)
+    r_b = report(api)
+    start_in_progress(api, staff, r_a["id"])
+    close_round(api, staff, r_a["id"])
+    start_in_progress(api, staff, r_b["id"])
+    close_round(api, staff, r_b["id"])
+
+    # Wrong token on A -> 401, identical message to unknown valid-format ID; A stays Marked Resolved.
+    wrong = respond(api, r_a["id"], "not-the-right-claim-code", "Still Present", expect=401)
+    unknown = respond(api, "NCL-2026-ZZZZZZ", r_a["claim"], "Still Present", expect=401)
+    assert wrong["error"]["message"] == unknown["error"]["message"]
+    assert public(api, r_a["id"])["status"] == "Marked Resolved"
+
+    # A's valid claim token cannot dispute complaint B.
+    cross = api.post(
+        f"{API}/complaints/{r_b['id']}/citizen-responses",
+        json={"claim": r_a["claim"], "response": "Still Present", "reasonCode": "incorrect_repair"},
+    )
+    assert cross.status_code == 401
+    assert cross.json()["error"]["message"] == wrong["error"]["message"]
+    assert public(api, r_b["id"])["status"] == "Marked Resolved"
+
+    # A's own claim token disputes A, appends event, and exposes supervisor decision + reason publicly.
+    ok = api.post(
+        f"{API}/complaints/{r_a['id']}/citizen-responses",
+        json={"claim": r_a["claim"], "response": "Still Present", "reasonCode": "incorrect_repair", "note": "Patch washed out"},
+    )
+    assert ok.status_code == 200
+    assert ok.json()["status"] == "Disputed" and ok.json()["verification"] == "Disputed"
+    act(api, staff["ravi"], f"/complaints/{r_a['id']}/dispute-decision",
+        {"decision": "uphold", "reason": "Confirmed still open on site", "expectedStatus": "Disputed"})
+    pub = public(api, r_a["id"])
+    assert pub["resolutionRounds"][0]["supervisorDecision"] == "uphold"
+    assert pub["resolutionRounds"][0]["supervisorReason"] == "Confirmed still open on site"
+    assert pub["resolutionRounds"][0]["decidedAt"] is not None
+
+    # Rate limit per complaint applies even when attempts come from different client IPs.
+    settings = replace(RateLimitSettings(), citizen_response_per_complaint=Rule(2, 3600), citizen_response_per_ip=Rule(20, 900))
+    limited = make_api(rate_limit_settings=settings, rate_limiter=InMemoryRateLimiter())
+    cid = TestClient(limited.app, client=("10.0.1.1", 5000)).post(f"{API}/complaints", json=payload()).json()["id"]
+    statuses = [
+        TestClient(limited.app, client=(f"10.0.1.{i + 2}", 5000)).post(
+            f"{API}/complaints/{cid}/citizen-responses",
+            json={"claim": "wrong", "response": "Still Present", "reasonCode": "still_unresolved"},
+        ).status_code
+        for i in range(3)
+    ]
+    assert statuses == [401, 401, 429]
+
+
+def test_resident_account_dispute_still_works(api, staff):
+    token = resident_token(api, "citizen.dispute@example.org", "Citizen")
+    receipt = api.post(f"{API}/complaints", json=payload(description="Needs fix"), headers=bearer(token)).json()
+    cid = receipt["id"]
+    start_in_progress(api, staff, cid)
+    close_round(api, staff, cid)
+
+    res = api.post(
+        f"{API}/residents/me/complaints/{cid}/citizen-responses",
+        json={"response": "Still Present", "reasonCode": "issue_returned", "note": "Returned after rain"},
+        headers=bearer(token),
+    )
+    assert res.status_code == 200
+    assert res.json() == {
+        "verification": "Disputed",
+        "status": "Disputed",
+        "changed": True,
+        "roundNumber": 1,
+        "disputeReasonCode": "issue_returned",
+    }
+    assert public(api, cid)["status"] == "Disputed"
 
 
 def test_staff_cannot_upload_repair_evidence_to_unauthorised_complaint(api, staff):

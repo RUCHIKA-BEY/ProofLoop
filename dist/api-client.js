@@ -121,6 +121,16 @@ export function createApiClient({baseUrl, fetchImpl = globalThis.fetch, timeoutM
       }
     },
 
+    /** GET /complaints/{id}/verify. Public cryptographic hash-chain verification (null on 404). */
+    async verifyComplaintReceipt(id) {
+      try {
+        return toReceiptVerification(await request('GET', `/complaints/${encodeURIComponent(id)}/verify`));
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 404 && err.code === 'not_found') return null;
+        throw err;
+      }
+    },
+
     /**
      * POST /complaints/{id}/evidence as multipart/form-data. The upload token goes in the
      * Authorization header, never the URL. Safe to repeat: the server returns the existing record
@@ -375,6 +385,33 @@ export function createApiClient({baseUrl, fetchImpl = globalThis.fetch, timeoutM
         action: String(e?.action ?? ''), details: e?.details && typeof e.details === 'object' ? e.details : {}, at: e?.at ?? null}));
     },
 
+    // ---------- Evidence Integrity Score (Task 3, staff/supervisor) ----------
+
+    async getIntegrityReport(token, id) {
+      const d = await request('GET', `/staff/complaints/${encodeURIComponent(id)}/integrity`, undefined, {headers: staffAuth(token)});
+      return {
+        complaintId: String(d.complaintId ?? id),
+        assessments: (Array.isArray(d.assessments) ? d.assessments : []).map(toIntegrityAssessment).filter(Boolean),
+        acknowledgements: (Array.isArray(d.acknowledgements) ? d.acknowledgements : []).map(toIntegrityAcknowledgement).filter(Boolean),
+        unacknowledgedFlags: (Array.isArray(d.unacknowledgedFlags) ? d.unacknowledgedFlags : []).map(toIntegrityAssessment).filter(Boolean)
+      };
+    },
+
+    async reassessEvidenceIntegrity(token, id, evidenceId) {
+      const d = await request('POST', `/staff/complaints/${encodeURIComponent(id)}/evidence/${encodeURIComponent(evidenceId)}/integrity/reassess`, {}, {headers: staffAuth(token)});
+      return toIntegrityAssessment(d);
+    },
+
+    async acknowledgeIntegrityFlag(token, id, {assessmentId, note}) {
+      const d = await request('POST', `/staff/complaints/${encodeURIComponent(id)}/integrity/acknowledge`, {assessmentId, note}, {headers: staffAuth(token)});
+      return {
+        complaintId: String(d.complaintId ?? id),
+        assessments: (Array.isArray(d.assessments) ? d.assessments : []).map(toIntegrityAssessment).filter(Boolean),
+        acknowledgements: (Array.isArray(d.acknowledgements) ? d.acknowledgements : []).map(toIntegrityAcknowledgement).filter(Boolean),
+        unacknowledgedFlags: (Array.isArray(d.unacknowledgedFlags) ? d.unacknowledgedFlags : []).map(toIntegrityAssessment).filter(Boolean)
+      };
+    },
+
     // ---------- Supervisor operations (supervisors and admins; 403 for officials) ----------
 
     /** The wards this supervisor may act on, grouped by zone. Admins are city-wide. */
@@ -400,7 +437,8 @@ export function createApiClient({baseUrl, fetchImpl = globalThis.fetch, timeoutM
           verifiedResolved: Number(d.closureSummary.verifiedResolved) || 0,
           disputed: Number(d.closureSummary.disputed) || 0,
           reopened: Number(d.closureSummary.reopened) || 0,
-          provisionallyClosedUnverified: Number(d.closureSummary.provisionallyClosedUnverified) || 0
+          provisionallyClosedUnverified: Number(d.closureSummary.provisionallyClosedUnverified) || 0,
+          flaggedEvidence: Number(d.closureSummary.flaggedEvidence) || 0
         } : null,
         byStatus: (Array.isArray(d.byStatus) ? d.byStatus : []).map(s => ({status: String(s?.status ?? ''), count: Number(s?.count) || 0})),
         byCategory: (Array.isArray(d.byCategory) ? d.byCategory : []).map(c => ({category: String(c?.category ?? ''), ...toCounts(c)})),
@@ -408,12 +446,13 @@ export function createApiClient({baseUrl, fetchImpl = globalThis.fetch, timeoutM
         byWard: d.byWard.filter(w => Number.isInteger(w?.number)).map(w => ({...toWardRef(w), ...toCounts(w)}))};
     },
 
-    /** Unresolved complaints in the selected wards (or contested disputes, or with no verified ward), oldest first. */
-    async supervisorComplaints(token, {wards = [], category = '', status = '', minAgeDays = null, maxAgeDays = null, unverifiedWard = false, contested = false, limit = 100, offset = 0} = {}) {
+    /** Unresolved complaints in the selected wards (or contested disputes, or flagged evidence, or with no verified ward), oldest first. */
+    async supervisorComplaints(token, {wards = [], category = '', status = '', minAgeDays = null, maxAgeDays = null, unverifiedWard = false, contested = false, flagged = false, limit = 100, offset = 0} = {}) {
       const q = new URLSearchParams({limit: String(limit), offset: String(offset)});
       if (unverifiedWard) q.set('unverifiedWard', 'true');
+      else if (flagged && !wards.length) q.set('flagged', 'true');
       else if (contested && !wards.length) q.set('contested', 'true');
-      else { q.set('wards', wards.join(',')); if (contested) q.set('contested', 'true'); }
+      else { q.set('wards', wards.join(',')); if (contested) q.set('contested', 'true'); if (flagged) q.set('flagged', 'true'); }
       if (category) q.set('category', category);
       if (status) q.set('status', status);
       if (minAgeDays !== null && minAgeDays !== '') q.set('minAgeDays', String(minAgeDays));
@@ -424,6 +463,7 @@ export function createApiClient({baseUrl, fetchImpl = globalThis.fetch, timeoutM
         id: i.id, title: String(i.title ?? ''), category: String(i.category ?? ''), area: String(i.area ?? ''), status: String(i.status ?? ''),
         verification: String(i.verification ?? ''), department: String(i.department ?? ''), received: i.received ?? null, ageDays: Number(i.ageDays) || 0,
         priority: typeof i.priority === 'string' ? i.priority : null, dueAt: typeof i.dueAt === 'string' ? i.dueAt : null, overdue: i.overdue === true,
+        integrityFlagged: i.integrityFlagged === true,
         ward: toWardRef(i.ward), wardAssignmentStatus: WARD_STATUSES.includes(i.wardAssignmentStatus) ? i.wardAssignmentStatus : 'unverified', assignee: staffRef(i.assignee)}))};
     },
 
@@ -736,7 +776,8 @@ export function toResidentComplaint(d) {
     })),
     evidence: toOwnerEvidence(d.evidence),
     witnessSummary: toWitnessSummary(d.witnessSummary),
-    resolutionRounds: (Array.isArray(d.resolutionRounds) ? d.resolutionRounds : []).map(toPublicRound).filter(Boolean)
+    resolutionRounds: (Array.isArray(d.resolutionRounds) ? d.resolutionRounds : []).map(toPublicRound).filter(Boolean),
+    ...(toCitizenIntegrity(d.integritySummary ?? d.evidenceIntegrity) ? {evidenceIntegrity: toCitizenIntegrity(d.integritySummary ?? d.evidenceIntegrity)} : {})
   };
 }
 
@@ -864,7 +905,10 @@ function toManagement(d) {
     allowedActions: (Array.isArray(d.allowedActions) ? d.allowedActions : []).filter(x => STAFF_ACTIONS.includes(x?.action)).map(x => ({
       action: x.action, label: String(x.label ?? ''), to: typeof x.to === 'string' ? x.to : null, needsExplanation: x.needsExplanation === true})),
     witnessSummary: toWitnessSummary(d.witnessSummary),
-    resolutionRounds: (Array.isArray(d.resolutionRounds) ? d.resolutionRounds : []).map(toStaffRound).filter(Boolean)
+    resolutionRounds: (Array.isArray(d.resolutionRounds) ? d.resolutionRounds : []).map(toStaffRound).filter(Boolean),
+    integrityAssessments: (Array.isArray(d.integrityAssessments) ? d.integrityAssessments : []).map(toIntegrityAssessment).filter(Boolean),
+    integrityAcknowledgements: (Array.isArray(d.integrityAcknowledgements) ? d.integrityAcknowledgements : []).map(toIntegrityAcknowledgement).filter(Boolean),
+    unacknowledgedFlags: (Array.isArray(d.unacknowledgedFlags) ? d.unacknowledgedFlags : []).map(toIntegrityAssessment).filter(Boolean)
   };
 }
 
@@ -1010,7 +1054,6 @@ export function toPublicRecord(d) {
   return {
     id: d.id, category: String(d.category ?? ''), area: String(d.area ?? ''), status: String(d.status ?? ''),
     verification: String(d.verification ?? ''), department: String(d.department ?? ''), updated: d.updated ?? null,
-    mergedInto: publicIdOrNull(d.mergedInto),
     timeline: d.timeline.map(t => ({status: String(t?.status ?? ''), text: String(t?.text ?? ''), date: t?.date ?? null})),
     mergedInto: publicIdOrNull(d.mergedInto),
     verificationLog: toVerificationLog(d.verificationLog),
@@ -1018,7 +1061,67 @@ export function toPublicRecord(d) {
       evidenceId: e.evidenceId, phase: e.phase, mediaType: e.mediaType === 'video' ? 'video' : 'photo', uploadedAt: e.uploadedAt ?? null, capturedAt: e.capturedAt ?? null
     })),
     witnessSummary: toWitnessSummary(d.witnessSummary),
-    resolutionRounds: (Array.isArray(d.resolutionRounds) ? d.resolutionRounds : []).map(toPublicRound).filter(Boolean)
+    resolutionRounds: (Array.isArray(d.resolutionRounds) ? d.resolutionRounds : []).map(toPublicRound).filter(Boolean),
+    ...(toCitizenIntegrity(d.integritySummary ?? d.evidenceIntegrity) ? {evidenceIntegrity: toCitizenIntegrity(d.integritySummary ?? d.evidenceIntegrity)} : {})
+  };
+}
+
+export function toCitizenIntegrity(s) {
+  const outcomes = ['passes_preliminary_checks', 'request_better_evidence', 'flagged_for_human_inspection', 'not_assessed_video'];
+  if (!s || typeof s !== 'object' || !outcomes.includes(s.outcome)) return null;
+  return {
+    outcome: s.outcome,
+    label: String(s.label ?? ''),
+    explanation: String(s.explanation ?? ''),
+    reasons: Array.isArray(s.reasons) ? s.reasons.map(String) : []
+  };
+}
+
+function toIntegrityAssessment(a) {
+  const outcomes = ['passes_preliminary_checks', 'request_better_evidence', 'flagged_for_human_inspection', 'not_assessed_video'];
+  if (!a || typeof a !== 'object' || typeof a.assessmentId !== 'string' || !outcomes.includes(a.outcome)) return null;
+  return {
+    assessmentId: a.assessmentId,
+    complaintId: String(a.complaintId ?? ''),
+    evidenceId: String(a.evidenceId ?? ''),
+    roundNumber: Number.isInteger(a.roundNumber) ? a.roundNumber : null,
+    eventId: typeof a.eventId === 'string' ? a.eventId : null,
+    algorithmVersion: String(a.algorithmVersion ?? ''),
+    outcome: a.outcome,
+    label: String(a.label ?? a.outcome),
+    overallScore: typeof a.overallScore === 'number' && Number.isFinite(a.overallScore) ? a.overallScore : null,
+    disclaimer: String(a.disclaimer ?? 'Illustrative prototype weights, not validated forensic probabilities.'),
+    checks: (Array.isArray(a.checks) ? a.checks : []).filter(c => c && typeof c.id === 'string').map(c => ({
+      id: c.id,
+      name: String(c.name ?? c.id),
+      availability: c.availability === 'not_available' ? 'not_available' : 'available',
+      status: ['pass', 'warning', 'fail', 'not_available'].includes(c.status) ? c.status : 'not_available',
+      originalWeight: Number(c.originalWeight) || 0,
+      effectiveWeight: Number(c.effectiveWeight) || 0,
+      score: typeof c.score === 'number' && Number.isFinite(c.score) ? c.score : null,
+      weightedContribution: Number(c.weightedContribution) || 0,
+      measurement: c.measurement && typeof c.measurement === 'object' ? c.measurement : null,
+      explanation: String(c.explanation ?? ''),
+      failureReason: typeof c.failureReason === 'string' ? c.failureReason : null
+    })),
+    thresholds: a.thresholds && typeof a.thresholds === 'object' ? a.thresholds : {},
+    inspectionFlags: Array.isArray(a.inspectionFlags) ? a.inspectionFlags.map(String) : [],
+    hasInspectionFlag: a.hasInspectionFlag === true,
+    acknowledged: a.acknowledged === true,
+    assessedAt: a.assessedAt ?? null
+  };
+}
+
+function toIntegrityAcknowledgement(k) {
+  if (!k || typeof k !== 'object' || typeof k.ackId !== 'string') return null;
+  return {
+    ackId: k.ackId,
+    assessmentId: String(k.assessmentId ?? ''),
+    evidenceId: String(k.evidenceId ?? ''),
+    roundNumber: Number.isInteger(k.roundNumber) ? k.roundNumber : null,
+    acknowledgedBy: staffRef(k.acknowledgedBy),
+    note: String(k.note ?? ''),
+    acknowledgedAt: k.acknowledgedAt ?? null
   };
 }
 
@@ -1149,4 +1252,68 @@ export function toRepairAssessment(a) {
 function toRepairAssessments(d) {
   if (!d || typeof d !== 'object' || !Array.isArray(d.assessments)) throw new ApiError('The CivicLens server sent repair assessments this app could not read.', {code: 'malformed_response'});
   return {ai: toAiStatus(d.ai), assessments: d.assessments.map(toRepairAssessment).filter(Boolean)};
+}
+
+// ---------- Hash-chained Resolution Receipt verification (Task 2) ----------
+
+const CHAIN_STATUSES = ['verified', 'verified_from_boundary', 'tampered', 'legacy_unhashed'];
+const RECEIPT_ROLES = ['citizen', 'staff', 'neighbour', 'inspector', 'system'];
+const SAFE_META_KEYS = [
+  'fromStatus', 'toStatus', 'fromVerification', 'toVerification', 'departmentCode', 'reassigned',
+  'hasAssignee', 'evidenceId', 'evidenceIds', 'evidenceRole', 'mediaType', 'evidenceSha256',
+  'verificationLevel', 'decision', 'reopen', 'silenceMeansUnconfirmed', 'unhashedEventCount',
+  'status', 'notice'
+];
+
+export function toReceiptVerification(d) {
+  if (!d || typeof d !== 'object' || typeof d.complaintId !== 'string' || !PUBLIC_ID.test(d.complaintId) || !CHAIN_STATUSES.includes(d.chainStatus) || !Array.isArray(d.events)) {
+    throw new ApiError('The CivicLens server sent a verification receipt this app could not read.', {code: 'malformed_response'});
+  }
+  const fail = d.failure && typeof d.failure === 'object' ? {
+    eventId: typeof d.failure.eventId === 'string' ? d.failure.eventId : null,
+    seq: Number.isInteger(d.failure.seq) ? d.failure.seq : null,
+    reason: String(d.failure.reason ?? ''),
+    expectedPrevHash: typeof d.failure.expectedPrevHash === 'string' ? d.failure.expectedPrevHash : null,
+    storedHash: typeof d.failure.storedHash === 'string' ? d.failure.storedHash : null,
+    recomputedHash: typeof d.failure.recomputedHash === 'string' ? d.failure.recomputedHash : null
+  } : null;
+  const events = d.events.filter(e => e && Number.isInteger(e.seq) && typeof e.eventId === 'string').map(e => {
+    const metadata = {};
+    if (e.metadata && typeof e.metadata === 'object') {
+      for (const k of SAFE_META_KEYS) {
+        if (e.metadata[k] !== undefined && e.metadata[k] !== null) metadata[k] = e.metadata[k];
+      }
+    }
+    return {
+      seq: e.seq,
+      eventId: e.eventId,
+      eventType: String(e.eventType ?? ''),
+      storedEventType: String(e.storedEventType ?? e.eventType ?? ''),
+      actorRole: RECEIPT_ROLES.includes(e.actorRole) ? e.actorRole : 'system',
+      roundNumber: Number.isInteger(e.roundNumber) ? e.roundNumber : null,
+      reasonCode: typeof e.reasonCode === 'string' ? e.reasonCode : null,
+      timestamp: e.timestamp ?? null,
+      previousHash: typeof e.previousHash === 'string' ? e.previousHash : null,
+      hash: String(e.hash ?? ''),
+      metadata
+    };
+  });
+  return {
+    complaintId: d.complaintId,
+    verified: d.verified === true,
+    chainStatus: d.chainStatus,
+    hashAlgorithm: String(d.hashAlgorithm ?? 'SHA-256'),
+    hashVersion: Number(d.hashVersion) || 1,
+    verifiedAt: d.verifiedAt ?? null,
+    status: String(d.status ?? ''),
+    verification: String(d.verification ?? ''),
+    verifiedEvents: Number(d.verifiedEvents) || 0,
+    totalEvents: Number(d.totalEvents) || 0,
+    legacyUnverifiedEvents: Number(d.legacyUnverifiedEvents) || 0,
+    legacyHistoryPresent: d.legacyHistoryPresent === true,
+    legacyNotice: typeof d.legacyNotice === 'string' ? d.legacyNotice : null,
+    claim: String(d.claim ?? ''),
+    failure: fail,
+    events
+  };
 }

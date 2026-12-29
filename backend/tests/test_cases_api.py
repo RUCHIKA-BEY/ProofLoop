@@ -169,7 +169,7 @@ def test_full_lifecycle_journey_with_audit(api, staff):
     audit = api.get(f"{API}/staff/complaints/{cid}/audit", headers=staff["ravi"]).json()
     actions = [e["action"] for e in reversed(audit)]
     assert actions == ["assigned", "status_changed", "work_order_created", "work_order_started", "status_changed",
-                       "repair_evidence_added", "work_order_completed", "status_changed", "citizen_response"]
+                       "repair_evidence_added", "evidence_integrity_checked", "work_order_completed", "status_changed", "citizen_response"]
     assert audit[0]["actorType"] == "citizen" and audit[0]["actor"] is None
     assert audit[-1]["actor"] == "ravi" and audit[-1]["details"]["to"] == {"department": "roads", "assignee": "asha"}
 
@@ -314,7 +314,7 @@ def test_internal_notes_and_staff_identities_never_reach_the_public(api, staff):
                    receipt["claim"], str(payload()["gps"]["lat"])):
         assert secret not in raw, secret
     pub = public(api, cid)
-    assert set(pub) == {"id", "category", "area", "status", "verification", "department", "updated", "timeline", "verificationLog", "publicEvidence", "witnessSummary", "resolutionRounds", "mergedInto"}
+    assert set(pub) == {"id", "category", "area", "status", "verification", "department", "updated", "timeline", "verificationLog", "publicEvidence", "witnessSummary", "resolutionRounds", "integritySummary", "mergedInto"}
     assert "Inspection scheduled for Monday." in [t["text"] for t in pub["timeline"]]
     assert {e["actor"] for e in pub["verificationLog"]} <= {"Citizen", "Civic team"}
     staff_view = api.get(f"{API}/staff/complaints/{cid}", headers=staff["ravi"]).json()

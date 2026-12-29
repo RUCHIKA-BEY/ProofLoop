@@ -70,10 +70,16 @@ async function renderDashboard(root, zone, ward) {
   let d;
   let list = null;
   let contestedList = null;
+  let flaggedList = null;
   try {
     d = await http.supervisorDashboard(token, {zone, ward});
     if (ward) list = await http.supervisorComplaints(token, {wards: [ward], limit: 100});
-    else if (!zone) contestedList = await http.supervisorComplaints(token, {contested: true, limit: 100});
+    else if (!zone) {
+      [contestedList, flaggedList] = await Promise.all([
+        http.supervisorComplaints(token, {contested: true, limit: 100}),
+        http.supervisorComplaints(token, {flagged: true, limit: 100})
+      ]);
+    }
   } catch (err) {
     return failed(root, 'Supervisor dashboard', err);
   }
@@ -110,7 +116,13 @@ async function renderDashboard(root, zone, ward) {
       ${stat('Disputed', d.closureSummary.disputed, 'Contested — supervisor review needed', 'stat-red')}
       ${stat('Reopened', d.closureSummary.reopened, 'Dispute upheld', 'stat-red')}
       ${stat('Unverified (silence)', d.closureSummary.provisionallyClosedUnverified, 'Provisionally closed — not verified')}
+      ${stat('Flagged evidence', d.closureSummary.flaggedEvidence || 0, 'Preliminary checks — review needed', d.closureSummary.flaggedEvidence ? 'stat-red' : '')}
     </div>` : ''}
+    ${flaggedList && flaggedList.items.length ? panel(`${panelHead('Flagged repair evidence awaiting supervisor acknowledgement', `<span class="pill pill-red">${flaggedList.total}</span>`, 'Human inspection required')}
+      <p class="micro" style="padding:0 1rem .75rem">Illustrative prototype weights, not validated forensic probabilities. Open each case to inspect the breakdown and record an explicit acknowledgement before verifying or closing disputes.</p>
+      <div class="table-wrap"><table class="data-table"><caption class="sr-only">Flagged repair evidence</caption><thead><tr><th scope="col">Complaint</th><th scope="col">Status</th><th scope="col">Area</th><th scope="col">Age</th></tr></thead><tbody>
+      ${flaggedList.items.map(c => `<tr><td><a href="#/issue/${esc(c.id)}">${esc(c.title)}</a><small class="code-inline">${esc(c.id)}</small></td><td>${statusPill(c.status)} <span class="pill pill-red">Flagged for human inspection</span></td><td>${esc(c.area)}</td><td>${c.ageDays} d</td></tr>`).join('')}
+      </tbody></table></div>`, 'panel-flush mt') : ''}
     ${contestedList && contestedList.items.length ? panel(`${panelHead('Contested closures awaiting supervisor decision', `<span class="pill pill-red">${contestedList.total}</span>`, 'Human review required')}
       <div class="table-wrap"><table class="data-table"><caption class="sr-only">Contested closures</caption><thead><tr><th scope="col">Complaint</th><th scope="col">Status</th><th scope="col">Area</th><th scope="col">Age</th></tr></thead><tbody>
       ${contestedList.items.map(c => `<tr><td><a href="#/issue/${esc(c.id)}">${esc(c.title)}</a><small class="code-inline">${esc(c.id)}</small></td><td>${statusPill(c.status)}</td><td>${esc(c.area)}</td><td>${c.ageDays} d</td></tr>`).join('')}

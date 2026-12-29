@@ -271,6 +271,9 @@ export async function renderServerCase(root, id) {
           <h3 class="mt">Verification history</h3>
           ${verificationHistory}
         </section>
+        <section class="panel" id="case-integrity" aria-label="Evidence integrity preliminary checks">
+          ${integrityPanel(r, staffRole)}
+        </section>
         <section class="panel" id="case-ai" aria-label="AI analysis and repair verification">
           ${aiSections()}
         </section>
@@ -322,6 +325,7 @@ function wire(root, http, r, latest) {
   };
   const value = id => ($(id)?.value || '').trim();
   wireDuplicates(http, r, run, fail);
+  wireIntegrity(root, http, r, run, fail, token);
 
   // Evidence: fetched only on request; each view is written to the access log by the server.
   const show = async (slotId, load, mediaType, gps, captured, uploaded, label, titleText) => {
@@ -524,6 +528,102 @@ function wire(root, http, r, latest) {
         ? `<ol class="history-list">${entries.map(a => `<li><div class="tl-head"><strong>${esc(a.action.replace(/_/g, ' '))}</strong><time datetime="${esc(a.at)}">${fmtDateTime(a.at)}</time></div><p class="micro">${esc(a.actorType === 'staff' ? `${a.actorName || ''} (${a.actor || ''})` : a.actorType)}</p></li>`).join('')}</ol>`
         : '<p class="micro">No audit entries yet.</p>';
     } catch (err) { fail(err, slot); }
+  });
+}
+
+// ---------- Evidence Integrity Score (Task 3): preliminary checks for human review ----------
+
+const CHECK_TONES = {pass: 'green', warning: 'coral', fail: 'red', not_available: 'neutral'};
+const OUTCOME_TONES = {
+  passes_preliminary_checks: 'green',
+  request_better_evidence: 'coral',
+  flagged_for_human_inspection: 'red',
+  not_assessed_video: 'neutral'
+};
+
+export function integrityPanel(r, staffRole = '') {
+  const assessments = r.integrityAssessments || [];
+  const acks = r.integrityAcknowledgements || [];
+  const unacked = r.unacknowledgedFlags || [];
+  const isSup = ['supervisor', 'admin'].includes(staffRole);
+  if (!assessments.length) {
+    return `${panelHead('Evidence integrity (preliminary checks)', pill('Not assessed yet'), 'Preliminary checks')}
+      <p class="micro">Upload submitted repair evidence to run deterministic preliminary checks. Illustrative prototype weights, not validated forensic probabilities.</p>`;
+  }
+  const latest = assessments[0];
+  const scoreText = latest.overallScore != null ? `${latest.overallScore.toFixed(1)} / 100` : 'N/A';
+  const rows = (latest.checks || []).map(c => {
+    const tone = CHECK_TONES[c.status] || 'neutral';
+    const matches = Array.isArray(c.measurement?.matches) && c.measurement.matches.length
+      ? `<br><span class="micro">Matches: ${c.measurement.matches.map(m => `${esc(m.complaintId)} (${esc(m.evidenceId)}, ${esc(m.matchType)})`).join(', ')}</span>`
+      : '';
+    return `<tr>
+      <th scope="row">${esc(c.name)}</th>
+      <td>${pill(c.status.replace(/_/g, ' '), tone)}</td>
+      <td>${c.originalWeight.toFixed(0)}%</td>
+      <td>${c.availability === 'available' ? `${c.effectiveWeight.toFixed(2)}%` : '—'}</td>
+      <td>${c.score != null ? c.score.toFixed(1) : '—'}</td>
+      <td>${c.availability === 'available' ? c.weightedContribution.toFixed(2) : '—'}</td>
+      <td>${esc(c.explanation)}${matches}</td>
+    </tr>`;
+  }).join('');
+  const flagBoxes = unacked.length
+    ? unacked.map(f => `<div class="notice notice-warn mt" role="note">
+        ${icon('alert', 'notice-icon')}
+        <div>
+          <strong>Flagged for human inspection</strong> · Evidence <code class="code-inline">${esc(f.evidenceId)}</code>${f.roundNumber != null ? ` · Round ${esc(f.roundNumber)}` : ''}
+          <ul>${f.inspectionFlags.map(msg => `<li>${esc(msg)}</li>`).join('')}</ul>
+          ${isSup ? `<form class="stack mt" data-ei-ack="${esc(f.assessmentId)}">
+            <label class="micro" for="ei-note-${esc(f.assessmentId)}">Supervisor acknowledgement note (required before verifying or rejecting dispute)</label>
+            <input id="ei-note-${esc(f.assessmentId)}" maxlength="500" required placeholder="Describe what you inspected and why you are proceeding">
+            <div class="row-actions"><button type="submit" class="btn btn-secondary btn-sm">${icon('check')}<span>Acknowledge flag</span></button></div>
+          </form>` : '<p class="micro mt">A supervisor or admin must acknowledge this flag before verifying or rejecting a dispute.</p>'}
+        </div>
+      </div>`).join('')
+    : '';
+  const history = assessments.length > 1
+    ? `<details class="mt"><summary>Assessment history (${assessments.length} immutable records)</summary>
+        <ol class="history-list mt">${assessments.map(a => `<li><div class="tl-head"><strong>${esc(a.label)}${a.overallScore != null ? ` · ${a.overallScore.toFixed(1)}/100` : ''}</strong><time datetime="${esc(a.assessedAt)}">${fmtDateTime(a.assessedAt)}</time></div>
+          <p class="micro">Assessment <code class="code-inline">${esc(a.assessmentId)}</code> · Evidence <code class="code-inline">${esc(a.evidenceId)}</code> · ${esc(a.algorithmVersion)}${a.eventId ? ` · Event <code class="code-inline">${esc(a.eventId)}</code>` : ''}${a.acknowledged ? ' · Acknowledged' : ''}</p></li>`).join('')}</ol>
+      </details>`
+    : '';
+  const ackList = acks.length
+    ? `<details class="mt"><summary>Supervisor acknowledgements (${acks.length})</summary>
+        <ol class="history-list mt">${acks.map(k => `<li><div class="tl-head"><strong>${esc(k.acknowledgedBy?.displayName || k.acknowledgedBy?.username || 'Supervisor')}</strong><time datetime="${esc(k.acknowledgedAt)}">${fmtDateTime(k.acknowledgedAt)}</time></div>
+          <p class="micro">${esc(k.note)} · Evidence <code class="code-inline">${esc(k.evidenceId)}</code></p></li>`).join('')}</ol>
+      </details>`
+    : '';
+  return `${panelHead('Evidence integrity (preliminary checks)', pill(latest.label, OUTCOME_TONES[latest.outcome] || 'neutral'), 'Preliminary checks')}
+    <p class="micro"><strong>Evidence Integrity Score:</strong> ${esc(scoreText)} · Evidence <code class="code-inline">${esc(latest.evidenceId)}</code> · Algorithm <code class="code-inline">${esc(latest.algorithmVersion)}</code></p>
+    <p class="micro"><em>${esc(latest.disclaimer || 'Illustrative prototype weights, not validated forensic probabilities.')}</em></p>
+    ${flagBoxes}
+    ${rows ? `<div class="table-wrap mt"><table class="data-table"><caption class="sr-only">Evidence integrity checks</caption>
+      <thead><tr><th scope="col">Check</th><th scope="col">Result</th><th scope="col">Original weight</th><th scope="col">Effective weight</th><th scope="col">Score</th><th scope="col">Contribution</th><th scope="col">Explanation</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>` : `<p class="micro mt">${esc(latest.label)} — automated image checks apply only to still JPEG photos.</p>`}
+    <div class="row-actions mt">
+      ${btn(icon('refresh') + '<span>Reassess latest repair evidence</span>', `data-ei-reassess="${esc(latest.evidenceId)}"`, 'secondary', 'btn-sm')}
+    </div>
+    ${history}${ackList}`;
+}
+
+function wireIntegrity(root, http, r, run, fail, token) {
+  const host = root.querySelector('#case-integrity');
+  if (!host) return;
+  host.querySelectorAll('[data-ei-reassess]').forEach(button => {
+    button.addEventListener('click', () => run(button,
+      () => http.reassessEvidenceIntegrity(token(), r.id, button.dataset.eiReassess),
+      'New preliminary evidence assessment recorded.'));
+  });
+  host.querySelectorAll('[data-ei-ack]').forEach(form => {
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const assessmentId = form.dataset.eiAck;
+      const note = form.querySelector('input')?.value.trim() || '';
+      if (!note) return;
+      run(e.submitter,
+        () => http.acknowledgeIntegrityFlag(token(), r.id, {assessmentId, note}),
+        'Inspection flag acknowledged.');
+    });
   });
 }
 

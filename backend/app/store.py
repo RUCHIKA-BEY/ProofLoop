@@ -33,6 +33,8 @@ from .claims import hash_claim_code, hash_upload_token, new_claim_code, new_publ
 from . import duplicates as dup
 from . import geo
 from . import lifecycle as lc
+from . import ledger
+from . import evidence_integrity as ei
 from . import wards as wd
 from .lifecycle import RuleViolation
 
@@ -1372,6 +1374,222 @@ CREATE TRIGGER resolution_events_no_truncate BEFORE TRUNCATE ON resolution_event
 
 CONFIRMATION_WINDOW = timedelta(days=7)
 
+# Task 2: append-only SHA-256 hash chain on the existing resolution_events table (no parallel ledger).
+# Pre-existing Task 1 rows keep hash_version=NULL honestly — hashes are never backfilled onto old history.
+PROOF_LOOP_HASH_CHAIN_SQLITE = """
+CREATE TABLE resolution_events_new (
+    pk              INTEGER PRIMARY KEY,
+    event_id        TEXT NOT NULL UNIQUE,
+    complaint_pk    INTEGER NOT NULL REFERENCES complaints(pk),
+    round_pk        INTEGER REFERENCES resolution_rounds(pk),
+    event_type      TEXT NOT NULL CHECK (event_type IN (
+                        'submitted', 'assigned', 'evidence_added', 'status_changed',
+                        'closure_claimed', 'citizen_confirmed', 'citizen_cannot_confirm',
+                        'citizen_disputed', 'dispute_upheld', 'dispute_rejected',
+                        'provisionally_closed_unverified', 'reopened', 'verified',
+                        'neighbourhood_confirmation', 'inspection_recorded',
+                        'legacy_history_boundary')),
+    actor_type      TEXT NOT NULL CHECK (actor_type IN ('staff', 'citizen', 'neighbour', 'inspector', 'system')),
+    actor_staff_pk  INTEGER REFERENCES staff_accounts(pk),
+    reason_code     TEXT CHECK (reason_code IS NULL OR reason_code IN (
+                        'still_unresolved', 'incorrect_repair', 'wrong_location',
+                        'issue_returned', 'insufficient_evidence')),
+    note            TEXT NOT NULL DEFAULT '',
+    details         TEXT NOT NULL DEFAULT '{}',
+    created_at      TEXT NOT NULL,
+    seq             INTEGER CHECK (seq IS NULL OR seq >= 1),
+    prev_hash       TEXT CHECK (prev_hash IS NULL OR length(prev_hash) = 64),
+    event_hash      TEXT CHECK (event_hash IS NULL OR length(event_hash) = 64),
+    hash_version    INTEGER,
+    payload_json    TEXT
+);
+INSERT INTO resolution_events_new (pk, event_id, complaint_pk, round_pk, event_type, actor_type,
+    actor_staff_pk, reason_code, note, details, created_at)
+SELECT pk, event_id, complaint_pk, round_pk, event_type, actor_type,
+    actor_staff_pk, reason_code, note, details, created_at
+FROM resolution_events;
+DROP TABLE resolution_events;
+ALTER TABLE resolution_events_new RENAME TO resolution_events;
+CREATE INDEX resolution_events_by_complaint ON resolution_events (complaint_pk, pk);
+CREATE INDEX resolution_events_by_round ON resolution_events (round_pk, pk);
+CREATE UNIQUE INDEX resolution_events_chain_seq ON resolution_events (complaint_pk, seq) WHERE seq IS NOT NULL;
+CREATE TRIGGER resolution_events_no_update BEFORE UPDATE ON resolution_events BEGIN SELECT RAISE(ABORT, 'resolution_events is append-only'); END;
+CREATE TRIGGER resolution_events_no_delete BEFORE DELETE ON resolution_events BEGIN SELECT RAISE(ABORT, 'resolution_events is append-only'); END;
+"""
+
+PROOF_LOOP_HASH_CHAIN_POSTGRES = """
+ALTER TABLE resolution_events DROP CONSTRAINT IF EXISTS resolution_events_event_type_check;
+ALTER TABLE resolution_events ADD CONSTRAINT resolution_events_event_type_check CHECK (event_type IN (
+    'submitted', 'assigned', 'evidence_added', 'status_changed',
+    'closure_claimed', 'citizen_confirmed', 'citizen_cannot_confirm',
+    'citizen_disputed', 'dispute_upheld', 'dispute_rejected',
+    'provisionally_closed_unverified', 'reopened', 'verified',
+    'neighbourhood_confirmation', 'inspection_recorded',
+    'legacy_history_boundary'));
+ALTER TABLE resolution_events ADD COLUMN IF NOT EXISTS seq INTEGER CHECK (seq IS NULL OR seq >= 1);
+ALTER TABLE resolution_events ADD COLUMN IF NOT EXISTS prev_hash TEXT CHECK (prev_hash IS NULL OR length(prev_hash) = 64);
+ALTER TABLE resolution_events ADD COLUMN IF NOT EXISTS event_hash TEXT CHECK (event_hash IS NULL OR length(event_hash) = 64);
+ALTER TABLE resolution_events ADD COLUMN IF NOT EXISTS hash_version INTEGER;
+ALTER TABLE resolution_events ADD COLUMN IF NOT EXISTS payload_json TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS resolution_events_chain_seq ON resolution_events (complaint_pk, seq) WHERE seq IS NOT NULL;
+"""
+
+# Task 3: Evidence Integrity Score (preliminary checks, perceptual hashes, append-only assessments
+# and supervisor flag acknowledgements). Preserves all Task 1 and Task 2 tables and triggers.
+EVIDENCE_INTEGRITY_SQLITE = """
+ALTER TABLE evidence ADD COLUMN phash TEXT;
+ALTER TABLE evidence ADD COLUMN phash_prefix TEXT;
+CREATE INDEX evidence_by_phash_prefix ON evidence (phash_prefix);
+CREATE INDEX evidence_by_sha256 ON evidence (sha256);
+
+CREATE TABLE evidence_integrity_assessments (
+    pk                    INTEGER PRIMARY KEY,
+    assessment_id         TEXT NOT NULL UNIQUE,
+    complaint_pk          INTEGER NOT NULL REFERENCES complaints(pk),
+    evidence_pk           INTEGER NOT NULL REFERENCES evidence(pk),
+    evidence_id           TEXT NOT NULL,
+    round_pk              INTEGER REFERENCES resolution_rounds(pk),
+    round_number          INTEGER,
+    event_id              TEXT,
+    algorithm_version     TEXT NOT NULL,
+    outcome               TEXT NOT NULL CHECK (outcome IN (
+                              'passes_preliminary_checks', 'request_better_evidence',
+                              'flagged_for_human_inspection', 'not_assessed_video')),
+    overall_score         REAL,
+    checks_json           TEXT NOT NULL,
+    thresholds_json       TEXT NOT NULL,
+    citizen_summary_json  TEXT NOT NULL,
+    has_inspection_flag   INTEGER NOT NULL DEFAULT 0 CHECK (has_inspection_flag IN (0, 1)),
+    flag_reasons_json     TEXT NOT NULL DEFAULT '[]',
+    assessed_at           TEXT NOT NULL
+);
+CREATE INDEX ei_assessments_by_complaint ON evidence_integrity_assessments (complaint_pk, pk);
+CREATE INDEX ei_assessments_by_evidence ON evidence_integrity_assessments (evidence_pk, pk);
+CREATE TRIGGER ei_assessments_no_update BEFORE UPDATE ON evidence_integrity_assessments BEGIN SELECT RAISE(ABORT, 'evidence_integrity_assessments is append-only'); END;
+CREATE TRIGGER ei_assessments_no_delete BEFORE DELETE ON evidence_integrity_assessments BEGIN SELECT RAISE(ABORT, 'evidence_integrity_assessments is append-only'); END;
+
+CREATE TABLE evidence_integrity_acknowledgements (
+    pk              INTEGER PRIMARY KEY,
+    ack_id          TEXT NOT NULL UNIQUE,
+    assessment_pk   INTEGER NOT NULL REFERENCES evidence_integrity_assessments(pk),
+    assessment_id   TEXT NOT NULL,
+    complaint_pk    INTEGER NOT NULL REFERENCES complaints(pk),
+    evidence_id     TEXT NOT NULL,
+    round_pk        INTEGER REFERENCES resolution_rounds(pk),
+    round_number    INTEGER,
+    staff_pk        INTEGER NOT NULL REFERENCES staff_accounts(pk),
+    note            TEXT NOT NULL,
+    event_id        TEXT,
+    acknowledged_at TEXT NOT NULL
+);
+CREATE INDEX ei_acks_by_complaint ON evidence_integrity_acknowledgements (complaint_pk, pk);
+CREATE INDEX ei_acks_by_assessment ON evidence_integrity_acknowledgements (assessment_pk, pk);
+CREATE TRIGGER ei_acks_no_update BEFORE UPDATE ON evidence_integrity_acknowledgements BEGIN SELECT RAISE(ABORT, 'evidence_integrity_acknowledgements is append-only'); END;
+CREATE TRIGGER ei_acks_no_delete BEFORE DELETE ON evidence_integrity_acknowledgements BEGIN SELECT RAISE(ABORT, 'evidence_integrity_acknowledgements is append-only'); END;
+
+CREATE TABLE resolution_events_t3 (
+    pk              INTEGER PRIMARY KEY,
+    event_id        TEXT NOT NULL UNIQUE,
+    complaint_pk    INTEGER NOT NULL REFERENCES complaints(pk),
+    round_pk        INTEGER REFERENCES resolution_rounds(pk),
+    event_type      TEXT NOT NULL CHECK (event_type IN (
+                        'submitted', 'assigned', 'evidence_added', 'status_changed',
+                        'closure_claimed', 'citizen_confirmed', 'citizen_cannot_confirm',
+                        'citizen_disputed', 'dispute_upheld', 'dispute_rejected',
+                        'provisionally_closed_unverified', 'reopened', 'verified',
+                        'neighbourhood_confirmation', 'inspection_recorded',
+                        'evidence_integrity_checked', 'integrity_flag_acknowledged',
+                        'legacy_history_boundary')),
+    actor_type      TEXT NOT NULL CHECK (actor_type IN ('staff', 'citizen', 'neighbour', 'inspector', 'system')),
+    actor_staff_pk  INTEGER REFERENCES staff_accounts(pk),
+    reason_code     TEXT CHECK (reason_code IS NULL OR reason_code IN (
+                        'still_unresolved', 'incorrect_repair', 'wrong_location',
+                        'issue_returned', 'insufficient_evidence')),
+    note            TEXT NOT NULL DEFAULT '',
+    details         TEXT NOT NULL DEFAULT '{}',
+    created_at      TEXT NOT NULL,
+    seq             INTEGER CHECK (seq IS NULL OR seq >= 1),
+    prev_hash       TEXT CHECK (prev_hash IS NULL OR length(prev_hash) = 64),
+    event_hash      TEXT CHECK (event_hash IS NULL OR length(event_hash) = 64),
+    hash_version    INTEGER,
+    payload_json    TEXT
+);
+INSERT INTO resolution_events_t3 (pk, event_id, complaint_pk, round_pk, event_type, actor_type,
+    actor_staff_pk, reason_code, note, details, created_at, seq, prev_hash, event_hash, hash_version, payload_json)
+SELECT pk, event_id, complaint_pk, round_pk, event_type, actor_type,
+    actor_staff_pk, reason_code, note, details, created_at, seq, prev_hash, event_hash, hash_version, payload_json
+FROM resolution_events;
+DROP TABLE resolution_events;
+ALTER TABLE resolution_events_t3 RENAME TO resolution_events;
+CREATE INDEX resolution_events_by_complaint ON resolution_events (complaint_pk, pk);
+CREATE INDEX resolution_events_by_round ON resolution_events (round_pk, pk);
+CREATE UNIQUE INDEX resolution_events_chain_seq ON resolution_events (complaint_pk, seq) WHERE seq IS NOT NULL;
+CREATE TRIGGER resolution_events_no_update BEFORE UPDATE ON resolution_events BEGIN SELECT RAISE(ABORT, 'resolution_events is append-only'); END;
+CREATE TRIGGER resolution_events_no_delete BEFORE DELETE ON resolution_events BEGIN SELECT RAISE(ABORT, 'resolution_events is append-only'); END;
+"""
+
+EVIDENCE_INTEGRITY_POSTGRES = """
+ALTER TABLE evidence ADD COLUMN IF NOT EXISTS phash TEXT;
+ALTER TABLE evidence ADD COLUMN IF NOT EXISTS phash_prefix TEXT;
+CREATE INDEX IF NOT EXISTS evidence_by_phash_prefix ON evidence (phash_prefix);
+CREATE INDEX IF NOT EXISTS evidence_by_sha256 ON evidence (sha256);
+
+CREATE TABLE evidence_integrity_assessments (
+    pk                    BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    assessment_id         TEXT NOT NULL UNIQUE,
+    complaint_pk          BIGINT NOT NULL REFERENCES complaints(pk),
+    evidence_pk           BIGINT NOT NULL REFERENCES evidence(pk),
+    evidence_id           TEXT NOT NULL,
+    round_pk              BIGINT REFERENCES resolution_rounds(pk),
+    round_number          INTEGER,
+    event_id              TEXT,
+    algorithm_version     TEXT NOT NULL,
+    outcome               TEXT NOT NULL CHECK (outcome IN (
+                              'passes_preliminary_checks', 'request_better_evidence',
+                              'flagged_for_human_inspection', 'not_assessed_video')),
+    overall_score         DOUBLE PRECISION,
+    checks_json           TEXT NOT NULL,
+    thresholds_json       TEXT NOT NULL,
+    citizen_summary_json  TEXT NOT NULL,
+    has_inspection_flag   INTEGER NOT NULL DEFAULT 0 CHECK (has_inspection_flag IN (0, 1)),
+    flag_reasons_json     TEXT NOT NULL DEFAULT '[]',
+    assessed_at           TEXT NOT NULL
+);
+CREATE INDEX ei_assessments_by_complaint ON evidence_integrity_assessments (complaint_pk, pk);
+CREATE INDEX ei_assessments_by_evidence ON evidence_integrity_assessments (evidence_pk, pk);
+CREATE TRIGGER ei_assessments_append_only BEFORE UPDATE OR DELETE ON evidence_integrity_assessments FOR EACH ROW EXECUTE FUNCTION civiclens_append_only();
+CREATE TRIGGER ei_assessments_no_truncate BEFORE TRUNCATE ON evidence_integrity_assessments FOR EACH STATEMENT EXECUTE FUNCTION civiclens_append_only();
+
+CREATE TABLE evidence_integrity_acknowledgements (
+    pk              BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    ack_id          TEXT NOT NULL UNIQUE,
+    assessment_pk   BIGINT NOT NULL REFERENCES evidence_integrity_assessments(pk),
+    assessment_id   TEXT NOT NULL,
+    complaint_pk    BIGINT NOT NULL REFERENCES complaints(pk),
+    evidence_id     TEXT NOT NULL,
+    round_pk        BIGINT REFERENCES resolution_rounds(pk),
+    round_number    INTEGER,
+    staff_pk        BIGINT NOT NULL REFERENCES staff_accounts(pk),
+    note            TEXT NOT NULL,
+    event_id        TEXT,
+    acknowledged_at TEXT NOT NULL
+);
+CREATE INDEX ei_acks_by_complaint ON evidence_integrity_acknowledgements (complaint_pk, pk);
+CREATE INDEX ei_acks_by_assessment ON evidence_integrity_acknowledgements (assessment_pk, pk);
+CREATE TRIGGER ei_acks_append_only BEFORE UPDATE OR DELETE ON evidence_integrity_acknowledgements FOR EACH ROW EXECUTE FUNCTION civiclens_append_only();
+CREATE TRIGGER ei_acks_no_truncate BEFORE TRUNCATE ON evidence_integrity_acknowledgements FOR EACH STATEMENT EXECUTE FUNCTION civiclens_append_only();
+
+ALTER TABLE resolution_events DROP CONSTRAINT IF EXISTS resolution_events_event_type_check;
+ALTER TABLE resolution_events ADD CONSTRAINT resolution_events_event_type_check CHECK (event_type IN (
+    'submitted', 'assigned', 'evidence_added', 'status_changed',
+    'closure_claimed', 'citizen_confirmed', 'citizen_cannot_confirm',
+    'citizen_disputed', 'dispute_upheld', 'dispute_rejected',
+    'provisionally_closed_unverified', 'reopened', 'verified',
+    'neighbourhood_confirmation', 'inspection_recorded',
+    'evidence_integrity_checked', 'integrity_flag_acknowledged',
+    'legacy_history_boundary'));
+"""
+
 FEATURES: tuple[Feature, ...] = (
     Feature("duplicate_detection", DUPLICATE_DETECTION_SQLITE, DUPLICATE_DETECTION_POSTGRES, adopt_if="complaint_merges"),
     Feature("resident_accounts", RESIDENT_ACCOUNTS_SQLITE, RESIDENT_ACCOUNTS_POSTGRES),
@@ -1379,6 +1597,8 @@ FEATURES: tuple[Feature, ...] = (
     Feature("ai_analysis", AI_ANALYSIS_SQLITE, AI_ANALYSIS_POSTGRES, adopt_if="ai_inferences"),
     Feature("repair_evidence_geotagging", REPAIR_EVIDENCE_GEOTAGGING_SQLITE, REPAIR_EVIDENCE_GEOTAGGING_POSTGRES),
     Feature("proof_loop_rounds", PROOF_LOOP_ROUNDS_SQLITE, PROOF_LOOP_ROUNDS_POSTGRES),
+    Feature("proof_loop_hash_chain", PROOF_LOOP_HASH_CHAIN_SQLITE, PROOF_LOOP_HASH_CHAIN_POSTGRES),
+    Feature("evidence_integrity", EVIDENCE_INTEGRITY_SQLITE, EVIDENCE_INTEGRITY_POSTGRES),
 )
 
 TABLES = ("staff_accounts", "departments", "staff_departments", "resident_accounts", "zones", "wards", "staff_geographic_scope",
@@ -1389,7 +1609,8 @@ TABLES = ("staff_accounts", "departments", "staff_departments", "resident_accoun
           "resident_sessions", "resident_preferences", "complaint_merges", "duplicate_dismissals",
           "ward_assignment_history", "ward_allocations",
           "ai_inferences", "repair_assessments", "repair_assessment_inferences",
-          "resolution_rounds", "resolution_round_evidence", "resolution_events")
+          "resolution_rounds", "resolution_round_evidence", "resolution_events",
+          "evidence_integrity_assessments", "evidence_integrity_acknowledgements")
 
 CREATE_SCOPE = "create_complaint"
 DEFAULT_REPLAY_WINDOW = timedelta(hours=24)
@@ -1494,6 +1715,8 @@ class ComplaintStore:
         self._new_id = id_factory
         self.upload_token_ttl = upload_token_ttl
         self._has_wards = False
+        self._has_ledger = False
+        self._has_integrity = False
 
     @property
     def backend(self) -> str:
@@ -1575,13 +1798,18 @@ class ComplaintStore:
                 for _ in range(MAX_ID_ATTEMPTS):
                     public_id = self._new_id()
                     try:
-                        with conn.transaction():  # one transaction: commit on success, roll back on any error
+                        with conn.transaction(immediate=True):  # one transaction: commit on success, roll back on any error
                             complaint_pk = conn.insert(insert_sql, (public_id, *row.values()))
                             conn.execute(
                                 "INSERT INTO complaint_timeline (complaint_pk, status, text, date) VALUES (?, ?, ?, ?)",
                                 (complaint_pk, INITIAL_STATUS, "Report received by the Namma CivicLens API.", now),
                             )
                             self._initial_ward(conn, complaint_pk, gps["lat"], gps["lng"], now)
+                            if self._ledger_enabled(conn):
+                                self._resolution_event(
+                                    conn, complaint_pk, None, "submitted", "citizen", None, now,
+                                    details={"toStatus": INITIAL_STATUS, "mediaType": data["mediaType"]},
+                                )
                             if idempotency:
                                 conn.execute(
                                     "INSERT INTO idempotency_keys (scope, key_hash, fingerprint, complaint_pk, created_at) VALUES (?, ?, ?, ?, ?)",
@@ -1726,7 +1954,9 @@ class ComplaintStore:
         try:
             with closing(self._connect()) as conn:
                 try:
-                    with conn.transaction():
+                    with conn.transaction(immediate=True):
+                        # Lock the complaint row first so concurrent evidence/lifecycle writes serialize on the hash chain.
+                        conn.execute("SELECT pk FROM complaints WHERE pk = ?" + self.db.for_update, (complaint_pk,)).fetchone()
                         conn.execute(
                             "INSERT INTO evidence (evidence_id, complaint_pk, role, storage_key, media_type, content_type, "
                             "byte_size, sha256, captured_at, uploaded_at, storage_backend) VALUES (?, ?, 'original', ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -1736,6 +1966,12 @@ class ComplaintStore:
                         )
                         conn.execute("UPDATE complaints SET credentials_used_at = COALESCE(credentials_used_at, ?) WHERE pk = ?",
                                      (meta["uploadedAt"], complaint_pk))
+                        if self._ledger_enabled(conn):
+                            self._resolution_event(
+                                conn, complaint_pk, None, "evidence_added", "citizen", None, meta["uploadedAt"],
+                                details={"evidenceId": meta["evidenceId"], "evidenceRole": "original",
+                                         "mediaType": meta["mediaType"], "evidenceSha256": meta["sha256"]},
+                            )
                 except INTEGRITY_ERRORS:
                     existing = conn.execute("SELECT * FROM evidence WHERE complaint_pk = ? AND role = 'original'", (complaint_pk,)).fetchone()
                     if existing is None:
@@ -1943,7 +2179,8 @@ class ComplaintStore:
                 return {**self._load(conn, public_id), "ownedVia": row["owned_via"], "ownedAt": row["owned_at"],
                         "hasEvidence": any(e["role"] == "original" for e in evidence), "evidence": evidence,
                         "witnessSummary": self._proof_summary(conn, case),
-                        "resolutionRounds": self._resolution_rounds(conn, row["pk"], include_staff=False)}
+                        "resolutionRounds": self._resolution_rounds(conn, row["pk"], include_staff=False),
+                        "integritySummary": self._citizen_integrity_summary(conn, row["pk"])}
         except DB_ERRORS as exc:
             raise StoreError("Complaint could not be read") from exc
 
@@ -2503,18 +2740,115 @@ class ComplaintStore:
                 return r["actor_staff_pk"]
         return None
 
-    @staticmethod
-    def _resolution_event(conn, complaint_pk: int, round_pk: int | None, event_type: str, actor_type: str,
-                          actor_staff_pk: int | None, now: str, *, reason_code: str | None = None,
-                          note: str = "", details: dict | None = None) -> str:
+    @classmethod
+    def _insert_chained_event(cls, conn, complaint_pk: int, public_id: str, round_pk: int | None,
+                              round_number: int | None, event_type: str, actor_type: str,
+                              actor_staff_pk: int | None, now: str, *, seq: int, prev_hash: str | None,
+                              reason_code: str | None = None, note: str = "", details: dict | None = None) -> tuple[str, str]:
         event_id = "re_" + secrets.token_urlsafe(12)
+        clean_note = note[:500]
+        details_dict = details or {}
+        details_json = json.dumps(details_dict, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+        payload_json, event_hash = ledger.seal_event(
+            event_id=event_id,
+            complaint_id=public_id,
+            seq=seq,
+            prev_hash=prev_hash,
+            event_type=event_type,
+            actor_role=actor_type,
+            round_number=round_number,
+            reason_code=reason_code,
+            note=clean_note,
+            details_json=details_json,
+            details_dict=details_dict,
+            created_at=now,
+        )
         conn.execute(
             "INSERT INTO resolution_events (event_id, complaint_pk, round_pk, event_type, actor_type, actor_staff_pk, "
-            "reason_code, note, details, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (event_id, complaint_pk, round_pk, event_type, actor_type, actor_staff_pk, reason_code, note[:500],
-             json.dumps(details or {}, sort_keys=True, ensure_ascii=False, separators=(",", ":")), now),
+            "reason_code, note, details, created_at, seq, prev_hash, event_hash, hash_version, payload_json) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (event_id, complaint_pk, round_pk, event_type, actor_type, actor_staff_pk, reason_code, clean_note,
+             details_json, now, seq, prev_hash, event_hash, ledger.HASH_VERSION, payload_json),
+        )
+        return event_id, event_hash
+
+    @classmethod
+    def _resolution_event(cls, conn, complaint_pk: int, round_pk: int | None, event_type: str, actor_type: str,
+                          actor_staff_pk: int | None, now: str, *, reason_code: str | None = None,
+                          note: str = "", details: dict | None = None) -> str:
+        """Append a SHA-256 hash-chained event inside the caller's locked transaction.
+
+        Caller MUST already hold the complaint write lock (SQLite BEGIN IMMEDIATE or PostgreSQL
+        SELECT ... FOR UPDATE on complaints) so concurrent operations strictly serialize seq/prev_hash.
+        For pre-hash-chain complaints with no hashed events yet, an honest `legacy_history_boundary`
+        genesis event is inserted first instead of fabricating hashes for earlier unhashed history.
+        """
+        public_id = conn.execute("SELECT public_id FROM complaints WHERE pk = ?", (complaint_pk,)).fetchone()[0]
+        head = conn.execute(
+            "SELECT seq, event_hash FROM resolution_events "
+            "WHERE complaint_pk = ? AND hash_version IS NOT NULL ORDER BY seq DESC LIMIT 1",
+            (complaint_pk,),
+        ).fetchone()
+        if head is None:
+            if event_type != "submitted":
+                unhashed_count = int(conn.execute(
+                    "SELECT COUNT(*) FROM resolution_events WHERE complaint_pk = ? AND hash_version IS NULL",
+                    (complaint_pk,),
+                ).fetchone()[0])
+                _, boundary_hash = cls._insert_chained_event(
+                    conn, complaint_pk, public_id, None, None,
+                    "legacy_history_boundary", "system", None, now,
+                    seq=1, prev_hash=None,
+                    details={"unhashedEventCount": unhashed_count, "notice": ledger.LEGACY_NOTICE_TEXT},
+                )
+                seq, prev_hash = 2, boundary_hash
+            else:
+                seq, prev_hash = 1, None
+        else:
+            seq, prev_hash = int(head["seq"]) + 1, head["event_hash"]
+
+        round_number = None
+        if round_pk is not None:
+            rrow = conn.execute("SELECT round_number FROM resolution_rounds WHERE pk = ?", (round_pk,)).fetchone()
+            round_number = int(rrow["round_number"]) if rrow is not None else None
+        event_id, _ = cls._insert_chained_event(
+            conn, complaint_pk, public_id, round_pk, round_number,
+            event_type, actor_type, actor_staff_pk, now,
+            seq=seq, prev_hash=prev_hash,
+            reason_code=reason_code, note=note, details=details,
         )
         return event_id
+
+    def verify_complaint_chain(self, public_id: str) -> dict | None:
+        """Public cryptographic verification of a complaint's append-only hash chain (read-only)."""
+        try:
+            with closing(self._connect()) as conn:
+                crow = conn.execute(
+                    "SELECT pk, public_id, status, verification FROM complaints WHERE public_id = ?",
+                    (public_id,),
+                ).fetchone()
+                if crow is None:
+                    return None
+                rows = conn.execute(
+                    "SELECT e.event_id, e.event_type, e.actor_type, e.reason_code, e.note, e.details, "
+                    "e.created_at, e.seq, e.prev_hash, e.event_hash, e.hash_version, e.payload_json, "
+                    "r.round_number "
+                    "FROM resolution_events e "
+                    "LEFT JOIN resolution_rounds r ON r.pk = e.round_pk "
+                    "WHERE e.complaint_pk = ? "
+                    "ORDER BY CASE WHEN e.hash_version IS NULL THEN 0 ELSE 1 END, COALESCE(e.seq, 0), e.pk",
+                    (crow["pk"],),
+                ).fetchall()
+                row_dicts = [dict(r) for r in rows]
+                return ledger.verify_event_chain(
+                    complaint_id=crow["public_id"],
+                    rows=row_dicts,
+                    verified_at=utc_now(),
+                    current_status=crow["status"],
+                    current_verification=crow["verification"],
+                )
+        except DB_ERRORS as exc:
+            raise StoreError("Resolution receipt verification could not be read") from exc
 
     @classmethod
     def _open_resolution_round(cls, conn, case: dict, actor: dict, explanation: str, now: str,
@@ -2667,6 +3001,7 @@ class ComplaintStore:
                 return {
                     "witnessSummary": self._proof_summary(conn, case),
                     "resolutionRounds": self._resolution_rounds(conn, case["pk"], include_staff=False),
+                    "integritySummary": self._citizen_integrity_summary(conn, case["pk"]),
                 }
         except DB_ERRORS as exc:
             raise StoreError("Verification summary could not be read") from exc
@@ -2717,13 +3052,14 @@ class ComplaintStore:
             raise StoreError(f"{what} failed") from exc
 
     def _change_status(self, conn, case: dict, actor: dict | None, to: str, text: str, now: str, client_ip: str | None,
-                       reason: str = "", repair_rows: list | None = None) -> None:
+                       reason: str = "", repair_rows: list | None = None, record_event: bool = True) -> None:
         """Apply an already validated status change: status, public timeline, verification round, audit."""
+        prev_status = case["status"]
         new_verification = lc.verification_after_status(case, to)
         fields = {"status": to} | ({"verification": new_verification} if new_verification else {})
         self._touch(conn, case["pk"], now, **fields)
         self._timeline(conn, case["pk"], to, text, "status_change", actor, now)
-        details = {"from": case["status"], "to": to, "explanation": reason}
+        details = {"from": prev_status, "to": to, "explanation": reason}
         if to == "Marked Resolved":
             rows = repair_rows if repair_rows is not None else self._repair_evidence_rows(conn, case["pk"])
             if actor is None:
@@ -2741,11 +3077,18 @@ class ComplaintStore:
                 self._verification_entry(conn, case["pk"], now, type_="state", from_=case["verification"], to=case["verification"],
                                          response=None, by="staff", actor_label="Civic team",
                                          note=f"Round {round_number}: repair evidence submitted (not forensically verified); awaiting citizen verification.")
-        elif new_verification:
-            self._verification_entry(conn, case["pk"], now, type_="state", from_=case["verification"], to=new_verification,
-                                     response=None, by="staff", actor_label="Civic team",
-                                     note="Marked resolved again; awaiting citizen verification.")
-            details |= {"verificationFrom": case["verification"], "verificationTo": new_verification}
+        else:
+            if record_event:
+                self._resolution_event(
+                    conn, case["pk"], None, "status_changed", "staff" if actor else "system",
+                    actor["pk"] if actor else None, now, note=reason,
+                    details={"fromStatus": prev_status, "toStatus": to},
+                )
+            if new_verification:
+                self._verification_entry(conn, case["pk"], now, type_="state", from_=case["verification"], to=new_verification,
+                                         response=None, by="staff", actor_label="Civic team",
+                                         note="Marked resolved again; awaiting citizen verification.")
+                details |= {"verificationFrom": case["verification"], "verificationTo": new_verification}
         self._audit(conn, case["pk"], actor, "status_changed", details, client_ip, now)
         case.update(status=to, verification=new_verification or case["verification"])
 
@@ -2884,6 +3227,7 @@ class ComplaintStore:
                        "author": {"username": n["username"], "displayName": n["display_name"]}} for n in notes],
             "witnessSummary": self._proof_summary(conn, case, repair_rows),
             "resolutionRounds": self._resolution_rounds(conn, case["pk"], include_staff=True),
+            **self._integrity_fields(conn, case),
             "allowedActions": lc.allowed_actions(case, actor, active, len(repair_rows), claimed_by_staff_pk) + (
                 [{"action": "set_ward", "label": "Set ward"}] if lc.has_role(actor, "supervisor") and case["mergedIntoPk"] is None else []),
             **self._ward_management(conn, case),
@@ -2983,6 +3327,11 @@ class ComplaintStore:
         self._audit(conn, case["pk"], actor, "reassigned" if reassign else "assigned",
                     {"from": before, "to": {"department": department["code"], "assignee": assignee["username"] if assignee else None},
                      "reason": reason.strip()}, client_ip, now)
+        self._resolution_event(
+            conn, case["pk"], None, "assigned", "staff", actor["pk"], now,
+            note=reason.strip(),
+            details={"departmentCode": department["code"], "reassigned": reassign, "hasAssignee": assignee is not None},
+        )
         case.update(departmentPk=department["pk"], department=department["name"], assignedStaffPk=assignee["pk"] if assignee else None)
         # Public text names the department only; individual staff are never named publicly. When the
         # assignment also moves the status, the status change carries the text (one public entry, not two).
@@ -3046,7 +3395,7 @@ class ComplaintStore:
                 rnd = self._current_round(conn, case["pk"])
                 self._resolution_event(conn, case["pk"], rnd["pk"] if rnd else None, "reopened", "staff", actor["pk"], now,
                                        note=note.strip(), details={"fromStatus": case["status"], "toStatus": "Reopened"})
-                self._change_status(conn, case, actor, "Reopened", note.strip(), now, client_ip, note.strip())
+                self._change_status(conn, case, actor, "Reopened", note.strip(), now, client_ip, note.strip(), record_event=False)
         self._mutate("Reinspection request", run)
 
     def decide_dispute(self, public_id: str, staff_pk: int, decision: str, reason: str, expected_status: str | None,
@@ -3066,6 +3415,12 @@ class ComplaintStore:
                 new_status, new_verification, event_type = "Reopened", "Reinspection Required", "dispute_upheld"
                 public_text = f"Dispute upheld by supervisor; case reopened for rework. {clean_reason}"
             else:
+                unacked = self._unacknowledged_flags(conn, case["pk"])
+                if unacked:
+                    raise RuleViolation(
+                        409, "integrity_acknowledgement_required",
+                        "Acknowledge all flagged repair evidence assessments before rejecting a dispute.",
+                    )
                 new_status, new_verification, event_type = "Marked Resolved", "Pending Verification", "dispute_rejected"
                 public_text = f"Dispute reviewed and rejected by supervisor; returned to awaiting verification (history preserved). {clean_reason}"
             self._touch(conn, case["pk"], now, status=new_status, verification=new_verification)
@@ -3094,6 +3449,12 @@ class ComplaintStore:
             actor = self._actor(conn, staff_pk)
             lc.require_expected(case["status"], expected_status)
             lc.check_provisional_close(case, actor, reason)
+            unacked = self._unacknowledged_flags(conn, case["pk"])
+            if unacked:
+                raise RuleViolation(
+                    409, "integrity_acknowledgement_required",
+                    "Acknowledge all flagged repair evidence assessments before provisionally closing this complaint.",
+                )
             rnd = self._current_round(conn, case["pk"])
             clean_reason = reason.strip()
             new_status, new_verification = "Provisionally Closed-Unverified", "Unconfirmed"
@@ -3178,6 +3539,10 @@ class ComplaintStore:
                         details={"fromStatus": case["status"], "toStatus": target_status, "verificationLevel": level},
                     )
                     if new_status == "Verified Resolved":
+                        self._resolution_event(
+                            conn, case["pk"], rnd["pk"] if rnd else None, "verified", "system", None, now,
+                            details={"fromStatus": case["status"], "toStatus": "Verified Resolved", "verificationLevel": level},
+                        )
                         self._timeline(
                             conn, case["pk"], "Verified Resolved",
                             "Repair confirmed by complainant (submitted repair evidence + complainant confirmation; forensic and neighbourhood checks pending).",
@@ -3322,6 +3687,11 @@ class ComplaintStore:
             self._touch(conn, case["pk"], now)
             self._audit(conn, case["pk"], actor, "repair_evidence_added",
                         {"workOrderId": work_order_id, "evidenceId": meta["evidenceId"], "sha256": meta["sha256"]}, client_ip, now)
+            self._resolution_event(
+                conn, case["pk"], None, "evidence_added", "staff", actor["pk"], now,
+                details={"evidenceId": meta["evidenceId"], "evidenceRole": "repair",
+                         "mediaType": meta["mediaType"], "evidenceSha256": meta["sha256"]},
+            )
             return _evidence_dict(conn.execute("SELECT * FROM evidence WHERE pk = ?", (evidence_pk,)).fetchone())
         return self._mutate("Repair evidence", run)
 
@@ -3346,6 +3716,11 @@ class ComplaintStore:
             self._touch(conn, case["pk"], now)
             self._audit(conn, case["pk"], actor, "repair_evidence_added",
                         {"evidenceId": meta["evidenceId"], "sha256": meta["sha256"]}, client_ip, now)
+            self._resolution_event(
+                conn, case["pk"], None, "evidence_added", "staff", actor["pk"], now,
+                details={"evidenceId": meta["evidenceId"], "evidenceRole": "repair",
+                         "mediaType": meta["mediaType"], "evidenceSha256": meta["sha256"]},
+            )
             return _evidence_dict(conn.execute("SELECT * FROM evidence WHERE pk = ?", (evidence_pk,)).fetchone())
         return self._mutate("Repair evidence", run)
 
@@ -3622,6 +3997,387 @@ class ComplaintStore:
         row = conn.execute(self._WARD_JOIN + " WHERE w.pk = ?", (ward_pk,)).fetchone()
         return self._ward_dict(row) if row else None
 
+    def _integrity_enabled(self, conn) -> bool:
+        """True once the evidence_integrity feature tables exist."""
+        if not self._has_integrity:
+            sql = ("SELECT to_regclass('evidence_integrity_assessments') IS NOT NULL" if self.db.backend == "postgres"
+                   else "SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'evidence_integrity_assessments')")
+            self._has_integrity = bool(conn.execute(sql).fetchone()[0])
+        return self._has_integrity
+
+    def _integrity_fields(self, conn, case: dict) -> dict:
+        if not self._integrity_enabled(conn):
+            return {"integrityAssessments": [], "integrityAcknowledgements": [], "unacknowledgedFlags": []}
+        report = self._integrity_report(conn, case["pk"], case["id"])
+        return {
+            "integrityAssessments": report["assessments"],
+            "integrityAcknowledgements": report["acknowledgements"],
+            "unacknowledgedFlags": report["unacknowledgedFlags"],
+        }
+
+    def _citizen_integrity_summary(self, conn, complaint_pk: int) -> dict | None:
+        """Citizen/public-safe summary of the latest repair evidence integrity assessment."""
+        if not self._integrity_enabled(conn):
+            return None
+        row = conn.execute(
+            "SELECT citizen_summary_json FROM evidence_integrity_assessments "
+            "WHERE complaint_pk = ? ORDER BY pk DESC LIMIT 1",
+            (complaint_pk,),
+        ).fetchone()
+        if row is None:
+            return None
+        try:
+            return json.loads(row["citizen_summary_json"])
+        except ValueError:
+            return None
+
+    @staticmethod
+    def _format_integrity_assessment(row, public_id: str, acked_pks: set[int]) -> dict:
+        try:
+            checks = json.loads(row["checks_json"])
+        except ValueError:
+            checks = []
+        try:
+            thresholds = json.loads(row["thresholds_json"])
+        except ValueError:
+            thresholds = {}
+        try:
+            flags = json.loads(row["flag_reasons_json"])
+        except ValueError:
+            flags = []
+        outcome = row["outcome"]
+        return {
+            "assessmentId": row["assessment_id"],
+            "complaintId": public_id,
+            "evidenceId": row["evidence_id"],
+            "roundNumber": int(row["round_number"]) if row["round_number"] is not None else None,
+            "eventId": row["event_id"],
+            "algorithmVersion": row["algorithm_version"],
+            "outcome": outcome,
+            "label": ei.OUTCOME_LABELS.get(outcome, outcome),
+            "overallScore": float(row["overall_score"]) if row["overall_score"] is not None else None,
+            "disclaimer": ei.DISCLAIMER,
+            "checks": checks,
+            "thresholds": thresholds,
+            "inspectionFlags": flags,
+            "hasInspectionFlag": bool(row["has_inspection_flag"]),
+            "acknowledged": row["pk"] in acked_pks,
+            "assessedAt": row["assessed_at"],
+        }
+
+    def _integrity_report(self, conn, complaint_pk: int, public_id: str) -> dict:
+        rows = conn.execute(
+            "SELECT * FROM evidence_integrity_assessments WHERE complaint_pk = ? ORDER BY pk DESC",
+            (complaint_pk,),
+        ).fetchall()
+        ack_rows = conn.execute(
+            "SELECT a.*, s.username, s.display_name FROM evidence_integrity_acknowledgements a "
+            "JOIN staff_accounts s ON s.pk = a.staff_pk WHERE a.complaint_pk = ? ORDER BY a.pk DESC",
+            (complaint_pk,),
+        ).fetchall()
+        acked_pks = {int(a["assessment_pk"]) for a in ack_rows}
+        assessments = [self._format_integrity_assessment(r, public_id, acked_pks) for r in rows]
+        acks = [{
+            "ackId": a["ack_id"],
+            "assessmentId": a["assessment_id"],
+            "evidenceId": a["evidence_id"],
+            "roundNumber": int(a["round_number"]) if a["round_number"] is not None else None,
+            "acknowledgedBy": {"username": a["username"], "displayName": a["display_name"]},
+            "note": a["note"],
+            "acknowledgedAt": a["acknowledged_at"],
+        } for a in ack_rows]
+        # Latest assessment per evidence item that carries an unacknowledged human-inspection flag.
+        latest_by_ev: dict[str, dict] = {}
+        for a in assessments:
+            latest_by_ev.setdefault(a["evidenceId"], a)
+        unacked = [a for a in latest_by_ev.values() if a["hasInspectionFlag"] and not a["acknowledged"]]
+        return {
+            "complaintId": public_id,
+            "assessments": assessments,
+            "acknowledgements": acks,
+            "unacknowledgedFlags": unacked,
+        }
+
+    def _unacknowledged_flags(self, conn, complaint_pk: int) -> list[dict]:
+        if not self._integrity_enabled(conn):
+            return []
+        row = conn.execute("SELECT public_id FROM complaints WHERE pk = ?", (complaint_pk,)).fetchone()
+        if row is None:
+            return []
+        return self._integrity_report(conn, complaint_pk, row["public_id"])["unacknowledgedFlags"]
+
+    def get_integrity_report(self, public_id: str, staff_pk: int) -> dict | None:
+        try:
+            with closing(self._connect()) as conn:
+                case = self._case(conn, public_id)
+                if case is None:
+                    return None
+                lc.require_scope(case, self._actor(conn, staff_pk))
+                if not self._integrity_enabled(conn):
+                    return {"complaintId": public_id, "assessments": [], "acknowledgements": [], "unacknowledgedFlags": []}
+                return self._integrity_report(conn, case["pk"], case["id"])
+        except RuleViolation:
+            raise
+        except DB_ERRORS as exc:
+            raise StoreError("Evidence integrity report could not be read") from exc
+
+    def store_evidence_phash(self, evidence_id: str, phash: str | None) -> None:
+        """Store perceptual hash on a newly uploaded evidence row (if not yet set)."""
+        if not phash:
+            return
+        prefix = ei.phash_prefix(phash)
+        try:
+            with closing(self._connect()) as conn, conn.transaction():
+                if not self._integrity_enabled(conn):
+                    return
+                conn.execute("UPDATE evidence SET phash = ?, phash_prefix = ? WHERE evidence_id = ? AND phash IS NULL",
+                             (phash, prefix, evidence_id))
+        except DB_ERRORS as exc:
+            logger.warning("Could not persist perceptual hash: %s", exc)
+
+    def _load_reuse_candidates(self, conn, exclude_evidence_id: str) -> list[dict]:
+        rows = conn.execute(
+            "SELECT e.evidence_id, e.role, e.sha256, e.phash, c.public_id "
+            "FROM evidence e JOIN complaints c ON c.pk = e.complaint_pk "
+            "WHERE e.evidence_id != ? AND (e.phash IS NOT NULL OR e.sha256 IS NOT NULL)",
+            (exclude_evidence_id,),
+        ).fetchall()
+        return [{
+            "evidenceId": r["evidence_id"],
+            "complaintId": r["public_id"],
+            "role": r["role"],
+            "sha256": r["sha256"],
+            "phash": r["phash"],
+        } for r in rows]
+
+    def run_integrity_assessment(
+        self,
+        public_id: str,
+        evidence_id: str,
+        storages: dict,
+        *,
+        actor_staff_pk: int | None = None,
+        client_ip: str | None = None,
+    ) -> dict:
+        """Run deterministic preliminary checks on one repair evidence item, persist an immutable
+        assessment record, store its perceptual hash on `evidence`, and append a Task 2 hash-chained
+        `evidence_integrity_checked` event inside one atomic transaction."""
+        from .evidence_access import open_evidence
+
+        def _read_bytes(ev_row: dict | None) -> bytes | None:
+            if not ev_row:
+                return None
+            if ev_row.get("byte_size", 0) > 40 * 1024 * 1024:
+                return None
+            try:
+                handle = open_evidence(storages, {
+                    "storageBackend": ev_row["storage_backend"],
+                    "storageKey": ev_row["storage_key"],
+                })
+                if handle is None:
+                    return None
+                try:
+                    return handle.read()
+                finally:
+                    handle.close()
+            except Exception:
+                return None
+
+        # Phase A: read snapshot & bytes outside write lock.
+        try:
+            with closing(self._connect()) as conn:
+                if not self._integrity_enabled(conn):
+                    return {}
+                crow = conn.execute(
+                    "SELECT pk, public_id, gps_lat, gps_lng, gps_accuracy, gps_source_type, "
+                    "created_at, uploaded_at FROM complaints WHERE public_id = ?",
+                    (public_id,),
+                ).fetchone()
+                if crow is None:
+                    raise RuleViolation(404, "not_found", "No complaint was found with that ID.")
+                if actor_staff_pk is not None:
+                    lc.require_scope(self._case(conn, public_id), self._actor(conn, actor_staff_pk))
+                ev = conn.execute(
+                    "SELECT * FROM evidence WHERE complaint_pk = ? AND evidence_id = ?",
+                    (crow["pk"], evidence_id),
+                ).fetchone()
+                if ev is None:
+                    raise RuleViolation(404, "evidence_not_found", "No such evidence for this complaint.")
+                orig = conn.execute(
+                    "SELECT * FROM evidence WHERE complaint_pk = ? AND role = 'original' LIMIT 1",
+                    (crow["pk"],),
+                ).fetchone()
+                rnd = conn.execute(
+                    "SELECT r.pk, r.round_number, r.claimed_at FROM resolution_rounds r "
+                    "JOIN resolution_round_evidence re ON re.round_pk = r.pk "
+                    "WHERE re.evidence_pk = ? ORDER BY r.round_number DESC LIMIT 1",
+                    (ev["pk"],),
+                ).fetchone()
+                if rnd is None:
+                    rnd = conn.execute(
+                        "SELECT pk, round_number, claimed_at FROM resolution_rounds "
+                        "WHERE complaint_pk = ? ORDER BY round_number DESC LIMIT 1",
+                        (crow["pk"],),
+                    ).fetchone()
+                candidates = self._load_reuse_candidates(conn, evidence_id)
+                ev_dict = dict(ev)
+                orig_dict = dict(orig) if orig is not None else None
+                complaint_dict = dict(crow)
+                rnd_dict = dict(rnd) if rnd is not None else None
+        except RuleViolation:
+            raise
+        except DB_ERRORS as exc:
+            raise StoreError("Could not read evidence for integrity assessment") from exc
+
+        repair_bytes = _read_bytes(ev_dict)
+        orig_bytes = _read_bytes(orig_dict) if orig_dict and orig_dict.get("media_type") == "photo" else None
+        repair_gps = (
+            {"lat": float(ev_dict["gps_lat"]), "lng": float(ev_dict["gps_lng"]),
+             "sourceType": ev_dict.get("gps_source_type") or "gps"}
+            if ev_dict.get("gps_lat") is not None and ev_dict.get("gps_lng") is not None
+            else None
+        )
+        complaint_gps = {"lat": float(complaint_dict["gps_lat"]), "lng": float(complaint_dict["gps_lng"])}
+        result = ei.assess_evidence(
+            evidence_id=evidence_id,
+            complaint_id=public_id,
+            media_type=ev_dict["media_type"],
+            content_type=ev_dict["content_type"],
+            byte_size=int(ev_dict["byte_size"]),
+            repair_bytes=repair_bytes,
+            repair_sha256=ev_dict["sha256"],
+            repair_gps=repair_gps,
+            complaint_gps=complaint_gps,
+            complaint_submitted_at=complaint_dict["uploaded_at"],
+            captured_at=ev_dict.get("captured_at"),
+            uploaded_at=ev_dict["uploaded_at"],
+            closure_claimed_at=rnd_dict["claimed_at"] if rnd_dict else None,
+            original_bytes=orig_bytes,
+            original_content_type=orig_dict["content_type"] if orig_dict else None,
+            original_sha256=orig_dict["sha256"] if orig_dict else None,
+            original_phash=orig_dict.get("phash") if orig_dict else None,
+            reuse_candidates=candidates,
+        )
+
+        # Phase B: persist immutable assessment + perceptual hash + hash-chained event atomically.
+        def run(conn):
+            now = utc_now()
+            case = self._locked_case(conn, public_id)
+            assessment_id = "ia_" + secrets.token_urlsafe(12)
+            if result.get("phash"):
+                conn.execute(
+                    "UPDATE evidence SET phash = ?, phash_prefix = ? WHERE pk = ? AND phash IS NULL",
+                    (result["phash"], ei.phash_prefix(result["phash"]), ev_dict["pk"]),
+                )
+            round_pk = rnd_dict["pk"] if rnd_dict else None
+            round_number = int(rnd_dict["round_number"]) if rnd_dict else None
+            # NOTE: Public hash-chained metadata includes IDs, outcome, and algorithm version ONLY.
+            # Score, per-check breakdown, GPS, EXIF, and duplicate match IDs are NEVER exposed publicly
+            # (they are integrity-bound inside detailsSha256).
+            event_id = self._resolution_event(
+                conn, case["pk"], round_pk, "evidence_integrity_checked",
+                "staff" if actor_staff_pk is not None else "system",
+                actor_staff_pk, now,
+                details={
+                    "evidenceId": evidence_id,
+                    "assessmentId": assessment_id,
+                    "outcome": result["outcome"],
+                    "algorithmVersion": result["algorithmVersion"],
+                    "overallScore": result["overallScore"],
+                },
+            )
+            conn.insert(
+                "INSERT INTO evidence_integrity_assessments ("
+                "assessment_id, complaint_pk, evidence_pk, evidence_id, round_pk, round_number, "
+                "event_id, algorithm_version, outcome, overall_score, checks_json, thresholds_json, "
+                "citizen_summary_json, has_inspection_flag, flag_reasons_json, assessed_at"
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    assessment_id, case["pk"], ev_dict["pk"], evidence_id, round_pk, round_number,
+                    event_id, result["algorithmVersion"], result["outcome"], result["overallScore"],
+                    json.dumps(result["checks"], sort_keys=True, ensure_ascii=False, separators=(",", ":")),
+                    json.dumps(result["thresholds"], sort_keys=True, ensure_ascii=False, separators=(",", ":")),
+                    json.dumps(result["citizenSummary"], sort_keys=True, ensure_ascii=False, separators=(",", ":")),
+                    1 if result["hasInspectionFlag"] else 0,
+                    json.dumps(result["inspectionFlags"], ensure_ascii=False, separators=(",", ":")),
+                    now,
+                ),
+            )
+            self._audit(
+                conn, case["pk"], self._actor(conn, actor_staff_pk) if actor_staff_pk is not None else None,
+                "evidence_integrity_checked",
+                {"assessmentId": assessment_id, "evidenceId": evidence_id, "outcome": result["outcome"],
+                 "overallScore": result["overallScore"], "eventId": event_id},
+                client_ip, now,
+            )
+            row = conn.execute("SELECT * FROM evidence_integrity_assessments WHERE assessment_id = ?",
+                               (assessment_id,)).fetchone()
+            return self._format_integrity_assessment(row, public_id, set())
+
+        return self._mutate("Evidence integrity assessment", run)
+
+    def acknowledge_integrity_flag(self, public_id: str, staff_pk: int, assessment_id: str, note: str,
+                                   client_ip: str | None = None) -> dict:
+        """Supervisor+ explicitly acknowledges a flagged human-inspection assessment (append-only + hash-chained)."""
+        clean_note = (note or "").strip()
+        if not clean_note:
+            raise RuleViolation(422, "note_required", "Provide an acknowledgement note explaining your review.")
+
+        def run(conn):
+            now = utc_now()
+            case = self._locked_case(conn, public_id)
+            actor = self._actor(conn, staff_pk)
+            lc.require_role(actor, "supervisor", "acknowledge flagged repair evidence")
+            if not self._integrity_enabled(conn):
+                raise RuleViolation(404, "not_found", "Evidence integrity assessments are not enabled.")
+            arow = conn.execute(
+                "SELECT * FROM evidence_integrity_assessments WHERE complaint_pk = ? AND assessment_id = ?",
+                (case["pk"], assessment_id),
+            ).fetchone()
+            if arow is None:
+                raise RuleViolation(404, "not_found", "No integrity assessment found with that ID for this complaint.")
+            if not arow["has_inspection_flag"]:
+                raise RuleViolation(409, "not_flagged", "This assessment is not flagged for human inspection.")
+            existing = conn.execute(
+                "SELECT ack_id FROM evidence_integrity_acknowledgements WHERE assessment_pk = ? LIMIT 1",
+                (arow["pk"],),
+            ).fetchone()
+            if existing is not None:
+                return self._integrity_report(conn, case["pk"], case["id"])
+            ack_id = "ia_ack_" + secrets.token_urlsafe(10)
+            event_id = self._resolution_event(
+                conn, case["pk"], arow["round_pk"], "integrity_flag_acknowledged", "staff", actor["pk"], now,
+                note=clean_note,
+                details={
+                    "ackId": ack_id,
+                    "assessmentId": assessment_id,
+                    "evidenceId": arow["evidence_id"],
+                    "outcome": arow["outcome"],
+                },
+            )
+            conn.execute(
+                "INSERT INTO evidence_integrity_acknowledgements ("
+                "ack_id, assessment_pk, assessment_id, complaint_pk, evidence_id, round_pk, round_number, "
+                "staff_pk, note, event_id, acknowledged_at"
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (ack_id, arow["pk"], assessment_id, case["pk"], arow["evidence_id"],
+                 arow["round_pk"], arow["round_number"], actor["pk"], clean_note, event_id, now),
+            )
+            self._audit(conn, case["pk"], actor, "integrity_flag_acknowledged",
+                        {"ackId": ack_id, "assessmentId": assessment_id, "evidenceId": arow["evidence_id"],
+                         "note": clean_note, "eventId": event_id}, client_ip, now)
+            return self._integrity_report(conn, case["pk"], case["id"])
+
+        return self._mutate("Integrity flag acknowledgement", run)
+
+    def _ledger_enabled(self, conn) -> bool:
+        """True once the proof_loop_rounds/resolution_events table exists (same pattern as _wards_enabled)."""
+        if not self._has_ledger:
+            sql = ("SELECT to_regclass('resolution_events') IS NOT NULL" if self.db.backend == "postgres"
+                   else "SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'resolution_events')")
+            self._has_ledger = bool(conn.execute(sql).fetchone()[0])
+        return self._has_ledger
+
     def _wards_enabled(self, conn) -> bool:
         """True once the ward_zone_operations tables exist. A store opened on an older schema (before
         initialize()) keeps creating complaints without a ward decision. Checked on the caller's connection
@@ -3820,14 +4576,25 @@ class ComplaintStore:
 
     def supervisor_complaints(self, staff_pk: int, ward_numbers: list[int], category: str | None = None, status: str | None = None,
                               min_age_days: int | None = None, max_age_days: int | None = None, unverified_ward: bool = False,
-                              limit: int = 50, offset: int = 0, contested: bool = False) -> dict:
+                              limit: int = 50, offset: int = 0, contested: bool = False, flagged: bool = False) -> dict:
         """Unresolved and contested complaints (including Disputed and Reopened; not Marked Resolved /
         Verified Resolved / Provisionally Closed-Unverified unless requested) in the selected wards,
-        oldest first. With `unverified_ward`, complaints that have no verified ward yet."""
+        oldest first. With `unverified_ward`, complaints that have no verified ward yet. With `flagged`,
+        complaints whose latest repair evidence assessment has an unacknowledged human-inspection flag."""
         limit = max(1, min(int(limit), STAFF_LIST_MAX))
 
         def run(conn, actor, allowed):
-            if contested:
+            has_ei = self._integrity_enabled(conn)
+            flagged_sql = (
+                "EXISTS (SELECT 1 FROM evidence_integrity_assessments a "
+                "WHERE a.complaint_pk = c.pk AND a.has_inspection_flag = 1 "
+                "AND a.pk = (SELECT MAX(a2.pk) FROM evidence_integrity_assessments a2 WHERE a2.evidence_pk = a.evidence_pk) "
+                "AND NOT EXISTS (SELECT 1 FROM evidence_integrity_acknowledgements ak WHERE ak.assessment_pk = a.pk))"
+                if has_ei else "0 = 1"
+            )
+            if flagged:
+                where = [flagged_sql, "c.merged_into_pk IS NULL"]
+            elif contested:
                 where = ["c.status = 'Disputed'", "c.merged_into_pk IS NULL"]
             elif status == "Provisionally Closed-Unverified":
                 where = ["c.merged_into_pk IS NULL"]
@@ -3836,7 +4603,7 @@ class ComplaintStore:
             params: list = []
             if unverified_ward:
                 where.append("c.ward_pk IS NULL")
-            elif contested and not ward_numbers:
+            elif (contested or flagged) and not ward_numbers:
                 if allowed is not None:
                     where.append(f"c.ward_pk IN ({', '.join('?' * len(allowed)) or 'NULL'})")
                     params += sorted(allowed)
@@ -3871,7 +4638,8 @@ class ComplaintStore:
                 "SELECT c.public_id, c.title, c.category, c.area, c.status, c.verification, c.department, c.uploaded_at, c.priority, c.due_at, "
                 "c.ward_assignment_status, c.gps_lat, c.gps_lng, w.ward_number, w.name AS ward_name, z.zone_number, z.name AS zone_name, "
                 "s.username AS assignee, s.display_name AS assignee_name, "
-                "EXISTS (SELECT 1 FROM work_orders o WHERE o.complaint_pk = c.pk AND o.status IN ('Open', 'In Progress') AND o.due_at < ?) AS order_overdue "
+                "EXISTS (SELECT 1 FROM work_orders o WHERE o.complaint_pk = c.pk AND o.status IN ('Open', 'In Progress') AND o.due_at < ?) AS order_overdue, "
+                f"{flagged_sql} AS integrity_flagged "
                 "FROM complaints c LEFT JOIN wards w ON w.pk = c.ward_pk LEFT JOIN zones z ON z.pk = w.zone_pk "
                 "LEFT JOIN staff_accounts s ON s.pk = c.assigned_staff_pk" + clause + " ORDER BY c.uploaded_at, c.pk LIMIT ? OFFSET ?",
                 (today, *params, limit, max(0, int(offset)))).fetchall()
@@ -3881,6 +4649,7 @@ class ComplaintStore:
                 "ageDays": max(0, (now - datetime.fromisoformat(r["uploaded_at"].replace("Z", "+00:00"))).days),
                 "priority": r["priority"], "dueAt": r["due_at"],
                 "overdue": bool((r["due_at"] and r["due_at"] < today) or r["order_overdue"]),
+                "integrityFlagged": bool(r["integrity_flagged"]),
                 "ward": {"number": r["ward_number"], "name": r["ward_name"], "zone": {"number": r["zone_number"], "name": r["zone_name"]}}
                         if r["ward_number"] is not None else None,
                 "wardAssignmentStatus": r["ward_assignment_status"],
@@ -3964,6 +4733,16 @@ class ComplaintStore:
             # Inactive wards (the GBA testing ward) are listed only if complaints were ever placed in them.
             wards_out = [w for w in by_ward.values() if w["active"] or w["total"]]
             shown_zones = {w["zone"]["number"] for w in wards_out}
+            flagged_evidence = 0
+            if self._integrity_enabled(conn):
+                flagged_evidence = int(conn.execute(
+                    "SELECT COUNT(*) FROM complaints c WHERE c.merged_into_pk IS NULL AND " + scope_sql + " AND "
+                    "EXISTS (SELECT 1 FROM evidence_integrity_assessments a "
+                    "WHERE a.complaint_pk = c.pk AND a.has_inspection_flag = 1 "
+                    "AND a.pk = (SELECT MAX(a2.pk) FROM evidence_integrity_assessments a2 WHERE a2.evidence_pk = a.evidence_pk) "
+                    "AND NOT EXISTS (SELECT 1 FROM evidence_integrity_acknowledgements ak WHERE ak.assessment_pk = a.pk))",
+                    tuple(pks),
+                ).fetchone()[0])
             return {
                 "level": level, "cityWide": allowed is None, "zone": zone_number, "ward": ward_number, "today": today, "totals": totals,
                 "unverifiedWard": unverified if include_unverified else None,
@@ -3973,6 +4752,7 @@ class ComplaintStore:
                     "disputed": by_status.get("Disputed", 0),
                     "reopened": by_status.get("Reopened", 0),
                     "provisionallyClosedUnverified": by_status.get("Provisionally Closed-Unverified", 0),
+                    "flaggedEvidence": flagged_evidence,
                 },
                 "byStatus": [{"status": s, "count": by_status.get(s, 0)} for s in lc.STATUSES],
                 "byCategory": sorted(by_category.values(), key=lambda b: (-b["total"], b["category"])),
