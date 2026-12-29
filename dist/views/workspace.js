@@ -130,7 +130,7 @@ export async function renderOverview(root) {
       </div>
       <div class="split">
         ${panel(`${panelHead('Needs attention', link('All cases', '#/official/complaints', 'ghost'), 'Ranked by explainable priority')}
-          <ul class="issue-list">${ranked.map(issueRow).join('') || '<li class="empty-inline">No cases yet.</li>'}</ul>
+          <ul class="issue-list">${ranked.map(r => issueRow(r)).join('') || '<li class="empty-inline">No cases yet.</li>'}</ul>
           <p class="micro">Scores are illustrative baselines from documented inputs. They support, not replace, emergency procedures.</p>`, 'panel-main')}
         <div class="stack">
           ${panel(`${panelHead('City map', link('Open map', '#/official/map', 'ghost'))}<div class="map-compact" id="overview-map"></div>`)}
@@ -243,7 +243,7 @@ export async function renderComplaints(root, mode) {
           <td>${verificationPill(r.verification)}</td>
         </tr>`).join('')}</tbody></table></div>`;
     } else {
-      results.innerHTML = `<ul class="issue-list issue-list-wide">${list.map(issueRow).join('')}</ul>`;
+      results.innerHTML = `<ul class="issue-list issue-list-wide">${list.map(r => issueRow(r)).join('')}</ul>`;
     }
   };
   form.addEventListener('input', paint);
@@ -493,7 +493,7 @@ export async function renderWorkOrders(root) {
       </section>
       <div class="stack">
         ${panel(`${panelHead('Awaiting assignment', '', 'Submitted or under review')}
-          ${awaiting.length ? `<ul class="issue-list">${awaiting.slice(0, 6).map(issueRow).join('')}</ul>` : '<p class="micro">Nothing is waiting for assignment.</p>'}`)}
+          ${awaiting.length ? `<ul class="issue-list">${awaiting.slice(0, 6).map(r => issueRow(r)).join('')}</ul>` : '<p class="micro">Nothing is waiting for assignment.</p>'}`)}
       </div>
     </div>
     <section class="panel panel-flush mt">
@@ -555,7 +555,7 @@ async function renderServerWorkOrders(root, records) {
       </section>
       <div class="stack">
         ${panel(`${panelHead('Awaiting assignment', '', 'Submitted or under review')}
-          ${awaiting.length ? `<ul class="issue-list">${awaiting.slice(0, 6).map(issueRow).join('')}</ul>` : '<p class="micro">Nothing is waiting for assignment.</p>'}`)}
+          ${awaiting.length ? `<ul class="issue-list">${awaiting.slice(0, 6).map(r => issueRow(r)).join('')}</ul>` : '<p class="micro">Nothing is waiting for assignment.</p>'}`)}
       </div>
     </div>
     <section class="panel panel-flush mt">
