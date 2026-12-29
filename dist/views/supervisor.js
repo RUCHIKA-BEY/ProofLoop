@@ -11,7 +11,7 @@ import {staffSession} from '../staff-session.js';
 import {serverClient, usesServerRecords} from '../server-records.js';
 import {wireWorkspace} from './workspace.js';
 
-const UNRESOLVED = ['Submitted', 'Under Review', 'Assigned', 'In Progress'];
+const UNRESOLVED = ['Submitted', 'Under Review', 'Assigned', 'In Progress', 'Under Construction', 'Work Completed', 'Verification In Progress', 'On Hold', 'Disputed', 'Reopened', 'Provisionally Closed-Unverified'];
 const PRIORITIES = ['low', 'normal', 'high', 'urgent'];
 const SELECTED_KEY = 'ncl-supervisor-wards';
 
@@ -69,9 +69,11 @@ async function renderDashboard(root, zone, ward) {
   const token = staffSession.get()?.token;
   let d;
   let list = null;
+  let contestedList = null;
   try {
     d = await http.supervisorDashboard(token, {zone, ward});
     if (ward) list = await http.supervisorComplaints(token, {wards: [ward], limit: 100});
+    else if (!zone) contestedList = await http.supervisorComplaints(token, {contested: true, limit: 100});
   } catch (err) {
     return failed(root, 'Supervisor dashboard', err);
   }
@@ -98,10 +100,21 @@ async function renderDashboard(root, zone, ward) {
     <nav class="micro" aria-label="Breadcrumb">${crumbs.join(' › ')}</nav>
     <div class="stats" role="list">
       ${stat('Total complaints', t.total, d.level === 'city' ? (d.cityWide ? 'City-wide' : 'Across your wards') : 'In this area')}
-      ${stat('Open', t.open, 'Not marked resolved', 'stat-navy')}
+      ${stat('Open', t.open, 'Includes disputed & reopened', 'stat-navy')}
       ${stat('Overdue', t.overdue, 'Past the due date or work-order target', 'stat-red')}
-      ${stat('Resolved', t.resolved, `${t.pendingVerification} awaiting citizen verification`, 'stat-green')}
+      ${stat('Resolved / awaiting check', t.resolved, `${t.pendingVerification} awaiting citizen verification`, 'stat-green')}
     </div>
+    ${d.closureSummary ? `<div class="stats" role="list">
+      ${stat('Marked resolved', d.closureSummary.markedResolvedAwaitingVerification, 'Claimed, awaiting verification')}
+      ${stat('Verified resolved', d.closureSummary.verifiedResolved, 'Level 1 confirmed (not 3-witness)', 'stat-green')}
+      ${stat('Disputed', d.closureSummary.disputed, 'Contested — supervisor review needed', 'stat-red')}
+      ${stat('Reopened', d.closureSummary.reopened, 'Dispute upheld', 'stat-red')}
+      ${stat('Unverified (silence)', d.closureSummary.provisionallyClosedUnverified, 'Provisionally closed — not verified')}
+    </div>` : ''}
+    ${contestedList && contestedList.items.length ? panel(`${panelHead('Contested closures awaiting supervisor decision', `<span class="pill pill-red">${contestedList.total}</span>`, 'Human review required')}
+      <div class="table-wrap"><table class="data-table"><caption class="sr-only">Contested closures</caption><thead><tr><th scope="col">Complaint</th><th scope="col">Status</th><th scope="col">Area</th><th scope="col">Age</th></tr></thead><tbody>
+      ${contestedList.items.map(c => `<tr><td><a href="#/issue/${esc(c.id)}">${esc(c.title)}</a><small class="code-inline">${esc(c.id)}</small></td><td>${statusPill(c.status)}</td><td>${esc(c.area)}</td><td>${c.ageDays} d</td></tr>`).join('')}
+      </tbody></table></div>`, 'panel-flush mt') : ''}
     ${d.unverifiedWard ? notice(`<strong>${d.unverifiedWard.total}</strong> ${d.unverifiedWard.total === 1 ? 'complaint has' : 'complaints have'} no verified ward (${d.unverifiedWard.open} open). No official ward boundary file is loaded, so wards are not set automatically. <a href="#/official/supervisor/unverified">Set wards</a>.`, 'info', 'alert') : ''}
     ${list ? panel(`${panelHead('Unresolved complaints in this ward', `<span class="pill">${list.total}</span>`)}
       ${complaintRows ? `<div class="table-wrap"><table class="data-table"><caption class="sr-only">Unresolved complaints</caption><thead><tr><th scope="col">Complaint</th><th scope="col">Status</th><th scope="col">Age</th><th scope="col">Assigned to</th><th scope="col">Priority</th></tr></thead><tbody>${complaintRows}</tbody></table></div>` : empty('Nothing unresolved', 'Every complaint in this ward is marked resolved.')}`, 'panel-flush') : ''}

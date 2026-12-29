@@ -279,6 +279,16 @@ export function createApiClient({baseUrl, fetchImpl = globalThis.fetch, timeoutM
       return toStaffComplaint(await request('POST', `/staff/complaints/${encodeURIComponent(id)}/reinspections`, {note, reopen: reopen === true, expectedStatus}, {headers: staffAuth(token)}));
     },
 
+    /** Supervisor decision on a contested dispute: 'uphold' (reopen) or 'reject' (back to awaiting verification). */
+    async decideDispute(token, id, {decision, reason, expectedStatus}) {
+      return toStaffComplaint(await request('POST', `/staff/complaints/${encodeURIComponent(id)}/dispute-decision`, {decision, reason, expectedStatus}, {headers: staffAuth(token)}));
+    },
+
+    /** Supervisor-triggered silence closure: sets Provisionally Closed-Unverified and verification=Unconfirmed. */
+    async provisionalClose(token, id, {reason, expectedStatus}) {
+      return toStaffComplaint(await request('POST', `/staff/complaints/${encodeURIComponent(id)}/provisional-close`, {reason, expectedStatus}, {headers: staffAuth(token)}));
+    },
+
     async createWorkOrder(token, id, {team, description = '', dueAt = null, assignee = null}) {
       return toStaffComplaint(await request('POST', `/staff/complaints/${encodeURIComponent(id)}/work-orders`, {team, description, dueAt: dueAt || null, assignee: assignee || null}, {headers: staffAuth(token)}));
     },
@@ -385,16 +395,25 @@ export function createApiClient({baseUrl, fetchImpl = globalThis.fetch, timeoutM
       if (!d?.totals || !Array.isArray(d.byWard)) throw new ApiError('The CivicLens server sent a dashboard this app could not read.', {code: 'malformed_response'});
       return {level: ['city', 'zone', 'ward'].includes(d.level) ? d.level : 'city', cityWide: d.cityWide === true, zone: d.zone ?? null, ward: d.ward ?? null,
         totals: toCounts(d.totals), unverifiedWard: d.unverifiedWard ? toCounts(d.unverifiedWard) : null,
+        closureSummary: d.closureSummary && typeof d.closureSummary === 'object' ? {
+          markedResolvedAwaitingVerification: Number(d.closureSummary.markedResolvedAwaitingVerification) || 0,
+          verifiedResolved: Number(d.closureSummary.verifiedResolved) || 0,
+          disputed: Number(d.closureSummary.disputed) || 0,
+          reopened: Number(d.closureSummary.reopened) || 0,
+          provisionallyClosedUnverified: Number(d.closureSummary.provisionallyClosedUnverified) || 0
+        } : null,
         byStatus: (Array.isArray(d.byStatus) ? d.byStatus : []).map(s => ({status: String(s?.status ?? ''), count: Number(s?.count) || 0})),
         byCategory: (Array.isArray(d.byCategory) ? d.byCategory : []).map(c => ({category: String(c?.category ?? ''), ...toCounts(c)})),
         byZone: (Array.isArray(d.byZone) ? d.byZone : []).filter(z => Number.isInteger(z?.number)).map(z => ({number: z.number, name: String(z.name ?? ''), wards: Number(z.wards) || 0, ...toCounts(z)})),
         byWard: d.byWard.filter(w => Number.isInteger(w?.number)).map(w => ({...toWardRef(w), ...toCounts(w)}))};
     },
 
-    /** Unresolved complaints in the selected wards (or with no verified ward), oldest first. */
-    async supervisorComplaints(token, {wards = [], category = '', status = '', minAgeDays = null, maxAgeDays = null, unverifiedWard = false, limit = 100, offset = 0} = {}) {
+    /** Unresolved complaints in the selected wards (or contested disputes, or with no verified ward), oldest first. */
+    async supervisorComplaints(token, {wards = [], category = '', status = '', minAgeDays = null, maxAgeDays = null, unverifiedWard = false, contested = false, limit = 100, offset = 0} = {}) {
       const q = new URLSearchParams({limit: String(limit), offset: String(offset)});
-      if (unverifiedWard) q.set('unverifiedWard', 'true'); else q.set('wards', wards.join(','));
+      if (unverifiedWard) q.set('unverifiedWard', 'true');
+      else if (contested && !wards.length) q.set('contested', 'true');
+      else { q.set('wards', wards.join(',')); if (contested) q.set('contested', 'true'); }
       if (category) q.set('category', category);
       if (status) q.set('status', status);
       if (minAgeDays !== null && minAgeDays !== '') q.set('minAgeDays', String(minAgeDays));
@@ -429,9 +448,33 @@ export function createApiClient({baseUrl, fetchImpl = globalThis.fetch, timeoutM
     },
 
     /** Citizen response with the private claim code (in the JSON body only). No staff session. */
-    async submitCitizenResponse(id, claim, response) {
-      const d = await request('POST', `/complaints/${encodeURIComponent(id)}/citizen-responses`, {claim, response});
-      return {verification: String(d.verification ?? ''), changed: d.changed === true};
+    async submitCitizenResponse(id, claim, response, {reasonCode = null, note = ''} = {}) {
+      const body = {claim, response};
+      if (reasonCode) body.reasonCode = reasonCode;
+      if (note) body.note = note;
+      const d = await request('POST', `/complaints/${encodeURIComponent(id)}/citizen-responses`, body);
+      return {
+        verification: String(d.verification ?? ''),
+        ...(typeof d.status === 'string' ? {status: d.status} : {}),
+        changed: d.changed === true,
+        ...(d.roundNumber != null ? {roundNumber: Number(d.roundNumber)} : {}),
+        ...(typeof d.disputeReasonCode === 'string' ? {disputeReasonCode: d.disputeReasonCode} : {})
+      };
+    },
+
+    /** Citizen response for a complaint owned by the signed-in resident account (no claim code needed). */
+    async submitResidentCitizenResponse(token, id, response, {reasonCode = null, note = ''} = {}) {
+      const body = {response};
+      if (reasonCode) body.reasonCode = reasonCode;
+      if (note) body.note = note;
+      const d = await request('POST', `/residents/me/complaints/${encodeURIComponent(id)}/citizen-responses`, body, {headers: bearer(token)});
+      return {
+        verification: String(d.verification ?? ''),
+        ...(typeof d.status === 'string' ? {status: d.status} : {}),
+        changed: d.changed === true,
+        ...(d.roundNumber != null ? {roundNumber: Number(d.roundNumber)} : {}),
+        ...(typeof d.disputeReasonCode === 'string' ? {disputeReasonCode: d.disputeReasonCode} : {})
+      };
     },
 
     // ---------- Duplicate detection (staff). Suggestions only; merging needs a supervisor. ----------
@@ -691,7 +734,9 @@ export function toResidentComplaint(d) {
     publicEvidence: (Array.isArray(d.publicEvidence) ? d.publicEvidence : []).filter(e => /^ev_[A-Za-z0-9_-]{22}$/.test(e?.evidenceId) && ['before', 'after'].includes(e.phase)).map(e => ({
       evidenceId: e.evidenceId, phase: e.phase, mediaType: e.mediaType === 'video' ? 'video' : 'photo', uploadedAt: e.uploadedAt ?? null, capturedAt: e.capturedAt ?? null
     })),
-    evidence: toOwnerEvidence(d.evidence)
+    evidence: toOwnerEvidence(d.evidence),
+    witnessSummary: toWitnessSummary(d.witnessSummary),
+    resolutionRounds: (Array.isArray(d.resolutionRounds) ? d.resolutionRounds : []).map(toPublicRound).filter(Boolean)
   };
 }
 
@@ -740,7 +785,7 @@ function toListGps(g) {
 }
 const staffAuth = token => ({Authorization: 'Bearer ' + token});
 
-const STAFF_ACTIONS = ['transition', 'assign', 'create_work_order', 'request_reinspection', 'add_note', 'add_public_update', 'review_duplicates', 'merge', 'revert_merge', 'set_ward'];
+const STAFF_ACTIONS = ['transition', 'assign', 'create_work_order', 'request_reinspection', 'decide_dispute', 'provisional_close', 'add_note', 'add_public_update', 'review_duplicates', 'merge', 'revert_merge', 'set_ward'];
 const WARD_STATUSES = ['auto', 'manual', 'unverified'];
 
 function toWardRef(w) {
@@ -817,7 +862,9 @@ function toManagement(d) {
       to: {assignee: a?.to?.assignee ?? null, department: a?.to?.department ?? null, priority: a?.to?.priority ?? null, dueAt: a?.to?.dueAt ?? null},
       reason: String(a?.reason ?? ''), note: String(a?.note ?? ''), by: String(a?.by ?? ''), at: a?.at ?? null})),
     allowedActions: (Array.isArray(d.allowedActions) ? d.allowedActions : []).filter(x => STAFF_ACTIONS.includes(x?.action)).map(x => ({
-      action: x.action, label: String(x.label ?? ''), to: typeof x.to === 'string' ? x.to : null, needsExplanation: x.needsExplanation === true}))
+      action: x.action, label: String(x.label ?? ''), to: typeof x.to === 'string' ? x.to : null, needsExplanation: x.needsExplanation === true})),
+    witnessSummary: toWitnessSummary(d.witnessSummary),
+    resolutionRounds: (Array.isArray(d.resolutionRounds) ? d.resolutionRounds : []).map(toStaffRound).filter(Boolean)
   };
 }
 
@@ -969,6 +1016,67 @@ export function toPublicRecord(d) {
     verificationLog: toVerificationLog(d.verificationLog),
     publicEvidence: (Array.isArray(d.publicEvidence) ? d.publicEvidence : []).filter(e => /^ev_[A-Za-z0-9_-]{22}$/.test(e?.evidenceId) && ['before', 'after'].includes(e.phase)).map(e => ({
       evidenceId: e.evidenceId, phase: e.phase, mediaType: e.mediaType === 'video' ? 'video' : 'photo', uploadedAt: e.uploadedAt ?? null, capturedAt: e.capturedAt ?? null
+    })),
+    witnessSummary: toWitnessSummary(d.witnessSummary),
+    resolutionRounds: (Array.isArray(d.resolutionRounds) ? d.resolutionRounds : []).map(toPublicRound).filter(Boolean)
+  };
+}
+
+function toWitnessSummary(w) {
+  if (!w || typeof w !== 'object') return null;
+  const evStates = ['none', 'submitted_unverified'];
+  const citizenStates = ['pending', 'confirmed', 'disputed', 'unconfirmed'];
+  const phases = ['open', 'awaiting_verification', 'verified_resolved', 'disputed', 'reopened', 'provisionally_closed_unverified'];
+  return {
+    verificationLevel: [1, 2, 3].includes(w.verificationLevel) ? w.verificationLevel : 1,
+    repairEvidence: evStates.includes(w.repairEvidence) ? w.repairEvidence : 'none',
+    citizenConfirmation: citizenStates.includes(w.citizenConfirmation) ? w.citizenConfirmation : 'pending',
+    neighbourhoodVerification: 'not_implemented',
+    threeWitnessVerified: w.threeWitnessVerified === true,
+    closureState: phases.includes(w.closureState) ? w.closureState : 'open',
+    label: String(w.label ?? 'Submitted / In progress')
+  };
+}
+
+function toPublicRound(r) {
+  if (!r || !Number.isInteger(r.roundNumber)) return null;
+  return {
+    roundNumber: r.roundNumber,
+    verificationLevel: [1, 2, 3].includes(r.verificationLevel) ? r.verificationLevel : 1,
+    outcome: String(r.outcome ?? ''),
+    claimedAt: r.claimedAt ?? null,
+    confirmationWindowEndsAt: r.confirmationWindowEndsAt ?? null,
+    repairEvidenceCount: Number(r.repairEvidenceCount) || 0,
+    citizenResponse: typeof r.citizenResponse === 'string' ? r.citizenResponse : null,
+    disputeReasonCode: typeof r.disputeReasonCode === 'string' ? r.disputeReasonCode : null,
+    disputedAt: r.disputedAt ?? null,
+    supervisorDecision: ['uphold', 'reject'].includes(r.supervisorDecision) ? r.supervisorDecision : null,
+    supervisorReason: typeof r.supervisorReason === 'string' ? r.supervisorReason : null,
+    decidedAt: r.decidedAt ?? null
+  };
+}
+
+function toStaffRound(r) {
+  const pub = toPublicRound(r);
+  if (!pub) return null;
+  return {
+    ...pub,
+    roundId: String(r.roundId ?? ''),
+    claimedBy: staffRef(r.claimedBy),
+    claimExplanation: String(r.claimExplanation ?? ''),
+    evidenceIds: (Array.isArray(r.evidenceIds) ? r.evidenceIds : []).filter(x => typeof x === 'string'),
+    disputeNote: String(r.disputeNote ?? ''),
+    supervisorDecidedBy: staffRef(r.supervisorDecidedBy),
+    neighbourhoodConfirmations: Number(r.neighbourhoodConfirmations) || 0,
+    events: (Array.isArray(r.events) ? r.events : []).map(e => ({
+      eventId: String(e?.eventId ?? ''),
+      eventType: String(e?.eventType ?? ''),
+      actorType: String(e?.actorType ?? ''),
+      actor: staffRef(e?.actor),
+      reasonCode: typeof e?.reasonCode === 'string' ? e.reasonCode : null,
+      note: String(e?.note ?? ''),
+      details: e?.details && typeof e.details === 'object' ? e.details : {},
+      createdAt: e?.createdAt ?? null
     }))
   };
 }

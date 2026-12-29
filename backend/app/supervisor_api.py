@@ -19,7 +19,7 @@ from .models import (CATEGORIES, AllocationEntry, AllocationIn, AllocationOut, A
 from .store import STAFF_LIST_MAX
 
 router = APIRouter(prefix="/staff", tags=["supervisor operations"])
-UNRESOLVED = "^(Submitted|Under Review|Assigned|In Progress)$"
+UNRESOLVED = "^(Submitted|Under Review|Assigned|In Progress|Under Construction|Work Completed|Verification In Progress|On Hold|Disputed|Reopened|Provisionally Closed-Unverified)$"
 MAX_WARDS = 300
 
 
@@ -58,12 +58,13 @@ def complaints(request: Request, response: Response, staff: dict = Depends(curre
                wards: str | None = Query(None, max_length=2000), category: str | None = Query(None, max_length=60),
                status: str | None = Query(None, pattern=UNRESOLVED), minAgeDays: int | None = Query(None, ge=0, le=3650),
                maxAgeDays: int | None = Query(None, ge=0, le=3650), unverifiedWard: bool = False,
+               contested: bool = False,
                limit: int = Query(50, ge=1, le=STAFF_LIST_MAX), offset: int = Query(0, ge=0)) -> dict:
     if category is not None and category not in CATEGORIES:
         raise ApiProblem(422, "invalid_category", "Choose a valid category.")
     _no_store(response)
     return _store(request).supervisor_complaints(staff["pk"], _ward_list(wards), category, status, minAgeDays, maxAgeDays,
-                                                 unverifiedWard, limit, offset)
+                                                 unverifiedWard, limit, offset, contested=contested)
 
 
 @router.get("/supervisor/staff", response_model=list[AssignableStaff])

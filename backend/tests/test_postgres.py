@@ -134,7 +134,7 @@ def test_version_5_postgres_database_is_upgraded_in_place(pg_url):
         assert pg_query(pg_url, "SELECT version FROM civiclens_schema") == [(SCHEMA_VERSION,)] == [(7,)]
         assert db.features() == {"duplicate_detection": "applied", "resident_accounts": "applied",
                                     "ward_zone_operations": "applied", "ai_analysis": "applied",
-                                    "repair_evidence_geotagging": "applied"}
+                                    "repair_evidence_geotagging": "applied", "proof_loop_rounds": "applied"}
         assert old.get(record["id"])["id"] == record["id"]
         for table in ("notification_recipients", "notification_follows", "push_subscriptions", "notifications"):
             assert pg_query(pg_url, f"SELECT COUNT(*) FROM {table}") == [(0,)]
@@ -323,7 +323,7 @@ def populated_sqlite(isolated_db_path, evidence_dir):
                                                                           "reason": "drive"}, headers=staff).status_code == 200
     with closing(sqlite3.connect(isolated_db_path)) as conn:
         counts = {t: conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in TABLES}
-    assert all(counts[t] > 0 for t in TABLES if t != "verification_log"), counts
+    assert all(counts[t] > 0 for t in TABLES if t not in ("verification_log", "resolution_rounds", "resolution_round_evidence", "resolution_events")), counts
     return isolated_db_path, receipts, counts
 
 

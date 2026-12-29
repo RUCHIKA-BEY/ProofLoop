@@ -29,7 +29,9 @@ export function statusPill(status) {
   const map = {
     'Submitted': ['neutral', 'file'], 'Under Review': ['navy', 'eye'], 'Assigned': ['navy', 'user'],
     'Under Construction': ['coral', 'wrench'], 'Work Completed': ['neutral', 'check'], 'Verification In Progress': ['neutral', 'eye'], 'On Hold': ['neutral', 'clock'],
-    'In Progress': ['coral', 'wrench'], 'Marked Resolved': ['green', 'check']
+    'In Progress': ['coral', 'wrench'], 'Reopened': ['red', 'refresh'],
+    'Marked Resolved': ['navy', 'clock'], 'Verified Resolved': ['green', 'check'],
+    'Disputed': ['red', 'alert'], 'Provisionally Closed-Unverified': ['coral', 'clock']
   };
   const [tone, ic] = map[status] || ['neutral', 'flag'];
   return pill(status, tone, ic);
@@ -37,10 +39,37 @@ export function statusPill(status) {
 export function verificationPill(v) {
   const map = {
     'Pending Verification': ['neutral', 'clock'], 'Citizen Confirmed': ['green', 'check'],
-    'Disputed': ['red', 'alert'], 'Reinspection Required': ['coral', 'refresh']
+    'Disputed': ['red', 'alert'], 'Reinspection Required': ['coral', 'refresh'],
+    'Unconfirmed': ['coral', 'clock']
   };
   const [tone, ic] = map[v] || ['neutral', 'flag'];
   return pill(v, tone, ic);
+}
+/** Honest three-witness breakdown: never claims a 3-witness verified badge unless checks are actually implemented and passed. */
+export function witnessSummaryPanel(summary) {
+  if (!summary) return '';
+  const evLabel = summary.repairEvidence === 'submitted_unverified'
+    ? 'Submitted repair evidence (forensic checks pending)'
+    : 'No repair evidence submitted';
+  const citizenMap = {
+    confirmed: 'Complainant confirmation received',
+    disputed: 'Closure disputed by complainant',
+    unconfirmed: 'Unconfirmed (no citizen response — silence is not confirmation)',
+    pending: 'Awaiting complainant response'
+  };
+  const evTone = summary.repairEvidence === 'submitted_unverified' ? 'navy' : 'neutral';
+  const citizenTone = summary.citizenConfirmation === 'confirmed' ? 'green'
+    : summary.citizenConfirmation === 'disputed' ? 'red'
+    : summary.citizenConfirmation === 'unconfirmed' ? 'coral' : 'neutral';
+  return `<section class="panel mt" aria-label="Verification checks">
+    ${panelHead('Verification status', pill(`Level ${Number(summary.verificationLevel) || 1}`, 'navy'), 'Honest witness checks')}
+    <ul class="history-list">
+      <li><div class="tl-head"><strong>Evidence witness</strong>${pill(evLabel, evTone, summary.repairEvidence === 'submitted_unverified' ? 'camera' : 'clock')}</div></li>
+      <li><div class="tl-head"><strong>Citizen witness</strong>${pill(citizenMap[summary.citizenConfirmation] || citizenMap.pending, citizenTone, summary.citizenConfirmation === 'confirmed' ? 'check' : summary.citizenConfirmation === 'disputed' ? 'alert' : 'clock')}</div></li>
+      <li><div class="tl-head"><strong>Neighbourhood witness</strong>${pill('Pending / not implemented', 'neutral', 'clock')}</div></li>
+    </ul>
+    <p class="micro mt">${summary.threeWitnessVerified ? 'All required witnesses verified for this level.' : 'Not three-witness verified. Forensic photo checks and independent neighbourhood corroboration are not implemented in this prototype.'}</p>
+  </section>`;
 }
 export function priorityPill(band) {
   const map = {High: ['coral', 'flag'], Medium: ['navy', 'flag'], Low: ['neutral', 'flag']};

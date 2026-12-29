@@ -23,8 +23,9 @@ from .errors import ApiProblem
 from .evidence import UploadSettings, receive_upload
 from .evidence_storage import EvidenceStorage
 from .duplicates import DEFAULT_RADIUS_M, DEFAULT_WINDOW_DAYS, MAX_RADIUS_M, MAX_WINDOW_DAYS
-from .models import (AssignmentIn, AuditEntry, DepartmentOut, DuplicateCandidates, MergeIn, NoteIn, PublicUpdateIn, ReasonIn, ReinspectionIn,
-                     RepairEvidenceReceipt, StaffCase, TransitionIn, WorkOrderChangeIn, WorkOrderIn, WorkOrderList)
+from .models import (AssignmentIn, AuditEntry, DepartmentOut, DisputeDecisionIn, DuplicateCandidates, MergeIn, NoteIn,
+                     ProvisionalCloseIn, PublicUpdateIn, ReasonIn, ReinspectionIn, RepairEvidenceReceipt, StaffCase,
+                     TransitionIn, WorkOrderChangeIn, WorkOrderIn, WorkOrderList)
 from .quota import EvidenceQuota
 from .ratelimit import client_ip, enforce
 from .staff_api import stream_evidence
@@ -97,6 +98,24 @@ def request_reinspection(public_id: str, payload: ReinspectionIn, request: Reque
                          staff: dict = Depends(current_staff)) -> dict:
     _check_id(public_id)
     _store(request).request_reinspection(public_id, staff["pk"], payload.note, payload.reopen, payload.expectedStatus, _ip(request))
+    return case_view(request, response, public_id, staff)
+
+
+@router.post("/complaints/{public_id}/dispute-decision", response_model=StaffCase)
+def decide_dispute(public_id: str, payload: DisputeDecisionIn, request: Request, response: Response,
+                   staff: dict = Depends(current_staff)) -> dict:
+    """Supervisor+ decision on a contested dispute (uphold -> Reopened; reject -> Marked Resolved awaiting verification)."""
+    _check_id(public_id)
+    _store(request).decide_dispute(public_id, staff["pk"], payload.decision, payload.reason, payload.expectedStatus, _ip(request))
+    return case_view(request, response, public_id, staff)
+
+
+@router.post("/complaints/{public_id}/provisional-close", response_model=StaffCase)
+def provisional_close(public_id: str, payload: ProvisionalCloseIn, request: Request, response: Response,
+                      staff: dict = Depends(current_staff)) -> dict:
+    """Supervisor-triggered silence-window closure: sets Provisionally Closed-Unverified and verification=Unconfirmed."""
+    _check_id(public_id)
+    _store(request).provisional_close(public_id, staff["pk"], payload.reason, payload.expectedStatus, _ip(request))
     return case_view(request, response, public_id, staff)
 
 
