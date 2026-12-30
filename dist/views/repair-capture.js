@@ -22,7 +22,7 @@ export function mountRepairCapture(slot, onPhoto) {
         <strong data-location-coords>Acquiring GPS fix…</strong>
         <small data-location-detail>Acquiring fresh coordinates for this repair.</small>
       </div>
-      <button type="button" class="btn btn-secondary btn-sm" data-retry-location style="display:none; margin-left:auto;">Retry location</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-retry-location style="display:none">${icon('refresh')}<span>Retry location</span></button>
     </div>
     <div data-preserved-notice></div>
     <div class="row-actions">

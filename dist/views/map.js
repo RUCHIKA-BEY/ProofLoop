@@ -117,6 +117,14 @@ export async function mountCityMap(container, {records = [], compact = false, on
   return controller;
 }
 
+/** On wide screens the filter panel floats over the right of the map: keep fitted pins clear of it. */
+function coveredWidth(canvas) {
+  const side = canvas.closest?.('.map-layout')?.querySelector('.map-side');
+  if (!side || !canvas.getBoundingClientRect) return 0;
+  const map = canvas.getBoundingClientRect(), box = side.getBoundingClientRect();
+  return box.top < map.bottom && box.left > map.left ? Math.max(0, Math.round(map.right - box.left)) : 0;
+}
+
 function mountVector(canvas, points, {compact, status, onFail}) {
   let styleKey = 'positron';
   let loaded = false;
@@ -178,10 +186,10 @@ function mountVector(canvas, points, {compact, status, onFail}) {
       if (source) source.setData(features());
       else map.addSource('reports', {type: 'geojson', data: features(), cluster: true, clusterMaxZoom: 14, clusterRadius: 45});
       if (!map.getLayer('report-clusters')) map.addLayer({id: 'report-clusters', type: 'circle', source: 'reports', filter: ['has', 'point_count'],
-        paint: {'circle-color': '#18324A', 'circle-radius': ['step', ['get', 'point_count'], 18, 5, 22, 12, 28], 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 3}});
+        paint: {'circle-color': '#B0E0E6', 'circle-radius': ['step', ['get', 'point_count'], 18, 5, 22, 12, 28], 'circle-stroke-color': '#1E293B', 'circle-stroke-width': 2}});
       if (!map.getLayer('cluster-count')) map.addLayer({id: 'cluster-count', type: 'symbol', source: 'reports', filter: ['has', 'point_count'],
         layout: {'text-field': ['get', 'point_count_abbreviated'], 'text-size': 13, 'text-font': ['Noto Sans Regular'], 'text-allow-overlap': true},
-        paint: {'text-color': '#FFFFFF'}});
+        paint: {'text-color': '#1E293B'}});
       if (!map.getLayer('report-points')) map.addLayer({id: 'report-points', type: 'symbol', source: 'reports', filter: ['!', ['has', 'point_count']],
         layout: {'icon-image': ['get', 'iconKey'], 'icon-size': compact ? 0.72 : 0.8, 'icon-allow-overlap': true}});
       loaded = true;
@@ -230,7 +238,7 @@ function mountVector(canvas, points, {compact, status, onFail}) {
       if (!list.length) return toast('No reports match these filters.');
       const bounds = new maplibregl.LngLatBounds();
       list.forEach(f => bounds.extend(f.geometry.coordinates));
-      map.fitBounds(bounds, {padding: 60, maxZoom: 15, duration: 450});
+      map.fitBounds(bounds, {padding: {top: 70, bottom: 50, left: 50, right: 50 + coveredWidth(canvas)}, maxZoom: 15, duration: 450});
     },
     locate() {
       if (!navigator.geolocation) return toast('Device location is not available in this browser.');
@@ -284,15 +292,15 @@ function mountLeaflet(canvas, points, {compact}) {
     fit() {
       const active = markers.filter(m => !visible || visible.has(m.id));
       if (!active.length) return toast('No reports match these filters.');
-      map.fitBounds(L.latLngBounds(active.map(m => m.marker.getLatLng())), {padding: [50, 50], maxZoom: 15});
+      map.fitBounds(L.latLngBounds(active.map(m => m.marker.getLatLng())), {paddingTopLeft: [50, 60], paddingBottomRight: [50 + coveredWidth(canvas), 50], maxZoom: 15});
     },
     locate() {
       if (!navigator.geolocation) return toast('Device location is not available in this browser.');
       navigator.geolocation.getCurrentPosition(p => {
         const pos = [p.coords.latitude, p.coords.longitude];
         map.setView(pos, 16);
-        L.circle(pos, {radius: p.coords.accuracy, color: '#18324A', fillOpacity: 0.08}).addTo(map);
-        L.circleMarker(pos, {radius: 6, color: '#18324A', fillColor: '#F07861', fillOpacity: 1}).addTo(map)
+        L.circle(pos, {radius: p.coords.accuracy, color: '#2C7786', fillOpacity: 0.12}).addTo(map);
+        L.circleMarker(pos, {radius: 6, color: '#1E293B', fillColor: '#F6B28A', fillOpacity: 1}).addTo(map)
           .bindPopup(`Your device location · ±${Math.round(p.coords.accuracy)} m (not saved)`).openPopup();
       }, () => toast('Location is blocked or unavailable. Allow location for this site and try again.'), {enableHighAccuracy: true, timeout: 15000});
     },

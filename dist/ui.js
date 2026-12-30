@@ -3,10 +3,10 @@ import {esc, categories} from './services.js';
 import {icon, categoryIcon, resolutionState} from './presentation.js';
 import {state, viewer} from './state.js';
 import {navigate, currentPath} from './router.js';
-import {LOGO_SRC, BRAND_NAME} from './brand.js';
+import {LOGO_SRC, BRAND_NAME, brandText} from './brand.js';
 import {staffSession} from './staff-session.js';
 
-export {esc, icon, categoryIcon, resolutionState, categories};
+export {brandText, esc, icon, categoryIcon, resolutionState, categories};
 
 const DATE_ZONE = 'Asia/Kolkata';
 export const fmtDate = iso => iso ? new Date(iso).toLocaleDateString('en-IN', {day: 'numeric', month: 'short', year: 'numeric', timeZone: DATE_ZONE}) : 'Not recorded';
@@ -21,7 +21,7 @@ export function link(label, href, variant = 'secondary', extra = '') {
   return `<a class="btn btn-${variant} ${extra}" href="${href}">${label}</a>`;
 }
 
-const TONES = {neutral: '', coral: 'pill-coral', green: 'pill-green', red: 'pill-red', navy: 'pill-navy'};
+const TONES = {neutral: '', coral: 'pill-coral', green: 'pill-green', red: 'pill-red', navy: 'pill-navy', provisional: 'pill-provisional'};
 export function pill(text, tone = 'neutral', iconName = '') {
   return `<span class="pill ${TONES[tone] ?? ''}">${iconName ? icon(iconName, 'pill-icon') : ''}<span>${esc(text)}</span></span>`;
 }
@@ -31,7 +31,7 @@ export function statusPill(status) {
     'Under Construction': ['coral', 'wrench'], 'Work Completed': ['neutral', 'check'], 'Verification In Progress': ['neutral', 'eye'], 'On Hold': ['neutral', 'clock'],
     'In Progress': ['coral', 'wrench'], 'Reopened': ['red', 'refresh'],
     'Marked Resolved': ['navy', 'clock'], 'Verified Resolved': ['green', 'check'],
-    'Disputed': ['red', 'alert'], 'Provisionally Closed-Unverified': ['coral', 'clock']
+    'Disputed': ['red', 'alert'], 'Provisionally Closed-Unverified': ['provisional', 'clock']
   };
   const [tone, ic] = map[status] || ['neutral', 'flag'];
   return pill(status, tone, ic);
@@ -40,11 +40,16 @@ export function verificationPill(v) {
   const map = {
     'Pending Verification': ['neutral', 'clock'], 'Citizen Confirmed': ['green', 'check'],
     'Disputed': ['red', 'alert'], 'Reinspection Required': ['coral', 'refresh'],
-    'Unconfirmed': ['coral', 'clock']
+    'Unconfirmed': ['provisional', 'clock']
   };
   const [tone, ic] = map[v] || ['neutral', 'flag'];
   return pill(v, tone, ic);
 }
+function witness(iconName, name, statePill, tone) {
+  return `<li class="witness" data-state="${tone}"><span class="witness-icon">${icon(iconName)}</span><strong>${name}</strong>${statePill}</li>`;
+}
+/** Lifecycle and verification side by side; one badge when both say the same thing (Disputed). */
+export const statePills = (status, verification) => statusPill(status) + (status === verification ? '' : verificationPill(verification));
 /** Honest three-witness breakdown: never claims a 3-witness verified badge unless checks are actually implemented and passed. */
 export function witnessSummaryPanel(summary) {
   if (!summary) return '';
@@ -63,10 +68,10 @@ export function witnessSummaryPanel(summary) {
     : summary.citizenConfirmation === 'unconfirmed' ? 'coral' : 'neutral';
   return `<section class="panel mt" aria-label="Verification checks">
     ${panelHead('Verification status', pill(`Level ${Number(summary.verificationLevel) || 1}`, 'navy'), 'Honest witness checks')}
-    <ul class="history-list">
-      <li><div class="tl-head"><strong>Evidence witness</strong>${pill(evLabel, evTone, summary.repairEvidence === 'submitted_unverified' ? 'camera' : 'clock')}</div></li>
-      <li><div class="tl-head"><strong>Citizen witness</strong>${pill(citizenMap[summary.citizenConfirmation] || citizenMap.pending, citizenTone, summary.citizenConfirmation === 'confirmed' ? 'check' : summary.citizenConfirmation === 'disputed' ? 'alert' : 'clock')}</div></li>
-      <li><div class="tl-head"><strong>Neighbourhood witness</strong>${pill('Pending / not implemented', 'neutral', 'clock')}</div></li>
+    <ul class="witness-list">
+      ${witness('camera', 'Evidence witness', pill(evLabel, evTone, summary.repairEvidence === 'submitted_unverified' ? 'camera' : 'clock'), evTone)}
+      ${witness('user', 'Citizen witness', pill(citizenMap[summary.citizenConfirmation] || citizenMap.pending, citizenTone, summary.citizenConfirmation === 'confirmed' ? 'check' : summary.citizenConfirmation === 'disputed' ? 'alert' : 'clock'), citizenTone)}
+      ${witness('users', 'Neighbourhood witness', pill('Pending / not implemented', 'neutral', 'clock'), 'neutral')}
     </ul>
     <p class="micro mt">${summary.threeWitnessVerified ? 'All required witnesses verified for this level.' : 'Not three-witness verified. Forensic photo checks and independent neighbourhood corroboration are not implemented in this prototype.'}</p>
   </section>`;
@@ -97,12 +102,20 @@ export function priorityPill(band) {
   return pill(band === 'Unassessed' ? 'Not assessed' : `${band} priority`, tone, ic);
 }
 
+/** Allocation or SLA priority as bars plus the word, so urgency reads at a glance and never by colour alone. */
+export function priorityLevel(value) {
+  const word = String(value || '');
+  const level = {low: 1, normal: 2, medium: 2, high: 3, urgent: 4, critical: 4}[word.toLowerCase()];
+  if (!level) return esc(word || '—');
+  return `<span class="prio prio-${level}"><span class="prio-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${esc(word)}</span>`;
+}
+
 export function heading({eyebrow = '', title, lead = '', actions = ''}) {
   return `<header class="page-head"><div class="page-head-text">${eyebrow ? `<p class="eyebrow">${esc(eyebrow)}</p>` : ''}<h1 tabindex="-1" id="page-title">${title}</h1>${lead ? `<p class="lead">${lead}</p>` : ''}</div>${actions ? `<div class="page-head-actions">${actions}</div>` : ''}</header>`;
 }
 
 export function notice(body, tone = 'info', iconName = 'alert', extra = '') {
-  return `<div class="notice notice-${tone} ${extra}" role="note">${icon(iconName, 'notice-icon')}<div>${body}</div></div>`;
+  return `<div class="notice notice-${tone} ${extra}" role="note">${icon(iconName, 'notice-icon')}<div>${brandText(body)}</div></div>`;
 }
 
 export function empty(title, body = '', action = '') {
@@ -117,7 +130,21 @@ export function panelHead(title, right = '', eyebrow = '') {
 }
 
 export function logo(href = '#/camera') {
-  return `<a class="logo" href="${href}" aria-label="${BRAND_NAME} home"><span class="logo-mark" aria-hidden="true"><img src="${LOGO_SRC}" alt="" width="34" height="34" decoding="async"></span><span class="logo-text"><strong>${BRAND_NAME}</strong><small>Accountable civic action</small></span></a>`;
+  return `<a class="logo" href="${href}" aria-label="${BRAND_NAME} home"><span class="logo-mark" aria-hidden="true"><img src="${LOGO_SRC}" alt="" width="34" height="34" decoding="async"></span><span class="logo-text"><strong>${BRAND_NAME}</strong><small>Resolved has to be proved</small></span></a>`;
+}
+
+/** Placeholder shown while a view waits for the server. The label is what assistive technology reads. */
+export function skeleton(label = 'Loading…', cards = 0) {
+  return `<div class="skeleton"><p class="micro">${label}</p>${cards ? '<div class="sk sk-card" aria-hidden="true"></div>'.repeat(cards) : '<div class="sk sk-title" aria-hidden="true"></div><div class="sk" aria-hidden="true"></div><div class="sk sk-short" aria-hidden="true"></div>'}</div>`;
+}
+
+/** Report progress: capture, then review, then receipt. `current` is 1, 2 or 3 (4 when finished). */
+export function stepper(current, labels = ['Capture evidence', 'Review and submit', 'Receipt']) {
+  return `<ol class="stepper" aria-label="Report progress">${labels.map((label, i) => {
+    const n = i + 1;
+    const cls = n < current ? 'is-done' : n === current ? 'is-current' : '';
+    return `<li class="${cls}" ${n === current ? 'aria-current="step"' : ''}><span class="step-dot" aria-hidden="true">${n < current ? icon('check') : n}</span><span class="step-label">${label}${n < current ? '<span class="sr-only"> (done)</span>' : ''}</span></li>`;
+  }).join('')}</ol>`;
 }
 
 export function demoBadge() {
@@ -132,7 +159,7 @@ export function toast(message, tone = 'info') {
   const el = document.querySelector('#toast');
   if (!el) return;
   el.dataset.tone = tone;
-  el.textContent = message;
+  el.textContent = brandText(message);
   el.classList.add('show');
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => el.classList.remove('show'), 4500);
@@ -165,8 +192,25 @@ export function confirmDialog({title, message, confirmLabel = 'Confirm'}) {
   });
 }
 
+const PUBLIC_LINKS = [['home', 'home', 'Home'], ['track', 'search', 'Track'], ['camera', 'plus', 'Report'], ['wards', 'layers', 'Wards'], ['login', 'user', 'Sign in']];
+const PUBLIC_HREF = {login: 'login/resident'};
+
 export function publicTopbar({back = true, fallback = 'home', right = ''} = {}) {
-  return `<header class="topbar"><div class="topbar-left">${back ? backButton(fallback) : ''}${logo()}</div><nav class="topbar-right" aria-label="Public navigation">${right || `<a class="btn btn-ghost" href="#/camera">${icon('camera')}<span>Report</span></a>`}</nav></header>`;
+  const here = currentPath().split('/')[0];
+  const wide = (key, iconName, label) => `<a class="btn btn-ghost nav-wide" href="#/${PUBLIC_HREF[key] || key}" ${here === key ? 'aria-current="page"' : ''}>${icon(iconName)}<span>${label}</span></a>`;
+  const links = `${wide('track', 'search', 'Track')}${wide('wards', 'layers', 'Ward works')}${wide('login', 'user', 'Sign in')}<a class="btn btn-primary" href="#/camera">${icon('plus')}<span>Report issue</span></a>`;
+  return `<header class="topbar"><div class="topbar-left">${back ? backButton(fallback) : ''}${logo()}</div><nav class="topbar-right" aria-label="Public navigation">${right || links}</nav></header>
+    <nav class="bottom-nav" aria-label="Quick navigation">${PUBLIC_LINKS.map(([key, iconName, label]) => bottomItem('#/' + (PUBLIC_HREF[key] || key), iconName, label, here === key || (key === 'track' && here === 'verify') || (key === 'login' && here === 'register'), key === 'camera')).join('')}</nav>`;
+}
+
+function bottomItem(href, iconName, label, active, report = false) {
+  return `<a class="${report ? 'nav-report ' : ''}${active ? 'active' : ''}" href="${href}" ${active ? 'aria-current="page"' : ''}>${icon(iconName)}<span>${label}</span></a>`;
+}
+
+/** Closing strip on public pages: what the service promises, and where to check it. */
+export function publicFooter() {
+  return `<footer class="site-foot"><p><strong>${BRAND_NAME}</strong> · Every “Resolved” claim has to be proved, can be challenged, and stays publicly verifiable.</p>
+    <nav aria-label="Footer"><a href="#/track">Track a report</a><a href="#/wards">Ward works</a><a href="#/login/official">Staff sign-in</a></nav></footer>`;
 }
 
 /** Sidebar item. aria-current marks the active destination for screen readers. */
@@ -193,6 +237,10 @@ export function workspaceShell({title, body}) {
   const initials = (v.name || (official ? 'Civic official' : 'Resident')).split(/\s+/).map(s => s[0]).join('').slice(0, 2).toUpperCase();
   const roleLabel = staffRole === 'supervisor' ? 'Supervisor operations' : staffRole === 'admin' ? 'City operations · Admin' : official ? 'City operations' : 'Your neighbourhood';
   const workspaceTitle = staffRole === 'supervisor' ? 'Supervisor workspace' : official ? 'Admin workspace' : 'User workspace';
+  const quick = official
+    ? [[base, 'dashboard', 'Overview'], [base + '/complaints', 'list', 'Cases'], isSupervisorOrAdmin ? [base + '/supervisor', 'layers', 'Wards'] : [base + '/workorders', 'wrench', 'Orders'], [base + '/map', 'pin', 'Map']]
+    : [[base, 'dashboard', 'Overview'], [base + '/complaints', 'list', 'Complaints'], ['#/camera', 'plus', 'Report'], [base + '/map', 'pin', 'Map']];
+  const isHere = href => { const p = href.slice(2); return currentPath() === p || (p.includes('/') && currentPath().startsWith(p + '/')); };
   return `<div class="app-shell" id="workspace">
     <a class="skip-link" href="#main">Skip to content</a>
     <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
@@ -204,7 +252,7 @@ export function workspaceShell({title, body}) {
         <a class="nav-item" href="#/home">${icon('home')}<span>Public entry</span></a>
       </div>
       <div class="sidebar-foot">
-        <p class="sidebar-note">${state.session?.server && state.session?.role === 'resident' ? 'Resident account. Your complaints come from the CivicLens server, which checks every request against your resident session.' : state.session?.server ? (staffRole === 'supervisor' ? 'Supervisor workspace. Complaints come from the CivicLens server, which checks role and geographic scope.' : 'Server workspace. Complaints come from the CivicLens server, which checks every request against your staff session.') : 'Local prototype. Records stay in this browser. Access rules are demonstration guards.'}</p>
+        <p class="sidebar-note">${state.session?.server && state.session?.role === 'resident' ? 'Resident account. Your complaints come from the ProofLoop server, which checks every request against your resident session.' : state.session?.server ? (staffRole === 'supervisor' ? 'Supervisor workspace. Complaints come from the ProofLoop server, which checks role and geographic scope.' : 'Server workspace. Complaints come from the ProofLoop server, which checks every request against your staff session.') : 'Local prototype. Records stay in this browser. Access rules are demonstration guards.'}</p>
         <button type="button" class="btn btn-ghost btn-block" data-action="logout">${icon('logout')}<span>Sign out</span></button>
       </div>
     </aside>
@@ -212,17 +260,19 @@ export function workspaceShell({title, body}) {
     <div class="workspace-main">
       <header class="workspace-bar">
         <div class="workspace-bar-left">
-          <button type="button" class="btn btn-ghost btn-icon menu-toggle" data-action="open-menu" aria-controls="sidebar" aria-expanded="false" aria-label="Open navigation">${icon('list')}</button>
+          <button type="button" class="btn btn-ghost btn-icon menu-toggle" data-action="open-menu" aria-controls="sidebar" aria-expanded="false" aria-label="Open navigation">${icon('menu')}</button>
           ${backButton(official ? 'official' : 'resident')}
           <p class="breadcrumb"><span>${workspaceTitle}</span><span aria-hidden="true">/</span><span class="breadcrumb-current">${esc(title)}</span></p>
         </div>
         <div class="workspace-bar-right">
+          ${official ? '' : `<a class="btn btn-primary btn-sm nav-wide" href="#/camera">${icon('plus')}<span>Report issue</span></a>`}
           <a class="icon-link" href="${base}/notifications" aria-label="Notifications">${icon('bell')}</a>
           <span class="avatar" title="${esc(v.name || '')}" aria-hidden="true">${esc(initials)}</span>
         </div>
       </header>
       <main id="main" class="content" tabindex="-1">${body}</main>
     </div>
+    <nav class="bottom-nav" aria-label="Quick navigation">${quick.map(([h, i, l]) => bottomItem(h, i, l, isHere(h), h === '#/camera')).join('')}<button type="button" data-action="open-menu" aria-controls="sidebar">${icon('menu')}<span>Menu</span></button></nav>
   </div>`;
 }
 

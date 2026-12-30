@@ -5,7 +5,7 @@
 // never reach this page (the server decides ownership from the session). Public tracking (#/track) and
 // community issues (GET /complaints) are separate screens with separate data.
 import {esc, disputeReasons} from '../services.js';
-import {icon, categoryIcon, resolutionState, workspaceShell, heading, link, statusPill, verificationPill, witnessSummaryPanel, citizenIntegrityPanel, notice, empty, panel, panelHead, fmtDate, fmtDateTime} from '../ui.js';
+import {brandText, icon, categoryIcon, resolutionState, workspaceShell, heading, link, statusPill, verificationPill, statePills, skeleton, witnessSummaryPanel, citizenIntegrityPanel, notice, empty, panel, panelHead, fmtDate, fmtDateTime} from '../ui.js';
 import {addCleanup, setSession} from '../state.js';
 import {navigate} from '../router.js';
 import {ApiError} from '../api-client.js';
@@ -61,7 +61,7 @@ function card(c) {
       <p class="mc-meta"><span class="code-inline">${esc(c.id)}</span> · ${esc(c.category)}</p>
       <h3 class="mc-title"><a href="#/resident/complaints/${esc(c.id)}">${esc(c.title)}</a></h3>
       ${description ? `<p class="mc-desc">${esc(description)}</p>` : '<p class="mc-desc micro">No description given.</p>'}
-      <p class="pill-row">${statusPill(c.status)} ${verificationPill(c.verification)}</p>
+      <p class="pill-row">${statePills(c.status, c.verification)}</p>
       <p class="micro">${icon('pin', 'mini-icon')} ${esc(placeLabel(c.area))} · ${c.created ? fmtDateTime(c.created) : 'Date not recorded'}</p>
       <p class="micro">${icon('image', 'mini-icon')} ${esc(evidenceSummary(c))}${c.ownedVia === 'claimed' ? ' · claimed with its claim code' : ''}</p>
       <p class="row-actions"><a class="btn btn-secondary btn-sm" href="#/resident/complaints/${esc(c.id)}"><span>View details</span>${icon('forward', 'mini-icon')}</a>
@@ -127,7 +127,7 @@ export async function renderMyComplaints(root) {
 /** #/resident/complaints/<id>: one of the resident's own complaints with all its evidence and its timeline. */
 export async function renderMyComplaint(root, id) {
   mount(root, 'My complaint', `<p><a class="inline-link" href="#/resident/complaints">${icon('back', 'mini-icon')}<span>All my complaints</span></a></p>
-    <div id="mc-detail" role="status" aria-live="polite"><p class="micro">Loading ${esc(id)}…</p></div>`);
+    <div id="mc-detail" role="status" aria-live="polite">${skeleton(`Loading ${esc(id)}…`, 2)}</div>`);
   const slot = $('mc-detail');
   const http = await serverClient();
   let c;
@@ -144,7 +144,7 @@ export async function renderMyComplaint(root, id) {
     return;
   }
   if (!slot.isConnected) return;
-  const timeline = [...c.timeline].reverse().map(t => `<li><div class="tl-head"><strong>${esc(t.status)}</strong><time datetime="${esc(t.date)}">${fmtDateTime(t.date)}</time></div><p>${esc(t.text)}</p></li>`).join('');
+  const timeline = [...c.timeline].reverse().map(t => `<li><div class="tl-head"><strong>${esc(t.status)}</strong><time datetime="${esc(t.date)}">${fmtDateTime(t.date)}</time></div><p>${esc(brandText(t.text))}</p></li>`).join('');
   const verification = [...c.verificationLog].reverse().map(e => `<li><div class="tl-head"><strong>${esc(e.type === 'response' ? `Citizen response: ${e.response || ''}` : `Verification: ${e.to || ''}`)}</strong><time datetime="${esc(e.date)}">${fmtDateTime(e.date)}</time></div>${e.note ? `<p>${esc(e.note)}</p>` : ''}</li>`).join('');
   const figures = c.evidence.map(e => `<figure class="evidence-figure" data-evidence="${esc(e.evidenceId)}" data-media="${esc(e.mediaType)}">
       <figcaption><span>${e.role === 'repair' ? 'After repair · from the civic team' : 'Your report'}</span><span class="micro">${esc(e.mediaType === 'video' ? 'Video' : 'Photo')} · ${Math.max(1, Math.round(e.byteSize / 1024))} KB</span></figcaption>
@@ -160,15 +160,15 @@ export async function renderMyComplaint(root, id) {
         <div class="field"><label for="mc-reason">Reason if disputing</label><select id="mc-reason"><option value="">Choose a dispute reason…</option>${reasonOptions}</select></div>
         <div class="field"><label for="mc-note">Details <span class="optional">Optional</span></label><textarea id="mc-note" rows="2" maxlength="500" placeholder="Optional details about what you see at the site (photo attachment for challenges is not supported yet)"></textarea></div>
         <div class="row-actions">
-          ${canConfirm ? '<button class="btn btn-primary" type="submit" value="Appears Resolved">Yes, it appears resolved</button>' : ''}
-          <button class="btn btn-secondary" type="submit" value="Still Present">No, still present (dispute &amp; reopen)</button>
+          ${canConfirm ? '<button class="btn btn-primary" type="submit" value="Appears Resolved">' + icon('check') + '<span>Yes, it appears resolved</span></button>' : ''}
+          <button class="btn btn-danger" type="submit" value="Still Present">${icon('alert')}<span>No, still present (dispute &amp; reopen)</span></button>
           <button class="btn btn-ghost" type="submit" value="Cannot Confirm">Cannot confirm</button>
         </div>
         <div id="mc-verify-status" role="status" aria-live="polite"></div>
       </form>
     </section>` : '';
   const rounds = (c.resolutionRounds || []).length
-    ? `<section class="panel">${panelHead('Resolution rounds', '', 'Earlier rounds are preserved')}<ol class="history-list">${[...c.resolutionRounds].reverse().map(rd => `<li><div class="tl-head"><strong>Round ${esc(rd.roundNumber)} · ${esc(rd.outcome.replace(/_/g, ' '))}</strong><time datetime="${esc(rd.claimedAt || '')}">${fmtDateTime(rd.claimedAt)}</time></div><p class="micro">Submitted repair evidence: ${esc(rd.repairEvidenceCount)}${rd.disputeReasonCode ? ` · Dispute: ${esc(rd.disputeReasonCode.replace(/_/g, ' '))}` : ''}${rd.supervisorDecision ? ` · Supervisor: ${esc(rd.supervisorDecision)}${rd.supervisorReason ? ` — ${esc(rd.supervisorReason)}` : ''}` : ''}</p></li>`).join('')}</ol></section>` : '';
+    ? `<section class="panel">${panelHead('Resolution rounds', '', 'Earlier rounds are preserved')}<ol class="round-list">${[...c.resolutionRounds].reverse().map(rd => `<li class="round"><span class="round-num" aria-hidden="true">${esc(rd.roundNumber)}</span><div><div class="tl-head"><strong>Round ${esc(rd.roundNumber)} · ${esc(rd.outcome.replace(/_/g, ' '))}</strong><time datetime="${esc(rd.claimedAt || '')}">${fmtDateTime(rd.claimedAt)}</time></div><p class="micro">Submitted repair evidence: ${esc(rd.repairEvidenceCount)}${rd.disputeReasonCode ? ` · Dispute: ${esc(rd.disputeReasonCode.replace(/_/g, ' '))}` : ''}${rd.supervisorDecision ? ` · Supervisor: ${esc(rd.supervisorDecision)}${rd.supervisorReason ? ` — ${esc(rd.supervisorReason)}` : ''}` : ''}</p></div></li>`).join('')}</ol></section>` : '';
   slot.innerHTML = `
     ${heading({eyebrow: `${esc(c.id)} · ${esc(c.category)}`, title: esc(c.title), lead: `${esc(placeLabel(c.area))} · reported ${c.created ? esc(fmtDate(c.created)) : 'on an unrecorded date'}`,
       actions: `<a class="btn btn-secondary" href="#/verify/${esc(c.id)}">${icon('shield')}<span>Resolution receipt</span></a><a class="btn btn-ghost" href="#/track/${esc(c.id)}">${icon('search')}<span>Public tracking page</span></a>`})}

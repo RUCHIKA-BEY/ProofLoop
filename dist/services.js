@@ -1,4 +1,4 @@
-// Namma CivicLens data layer.
+// ProofLoop data layer.
 // This is a browser-local demonstration of the planned backend contract (see docs/api-contract.md).
 // Every projection and role check here mirrors a rule the FastAPI service must enforce server-side.
 // Local role checks are demonstration guards only: they are not production authorisation.
@@ -90,7 +90,7 @@ const seedRecords = () => SAMPLE_ROWS.map((s, i) => {
     id, claim: 'DEMO-CLAIM-0' + (i + 1), title: s[0], category: s[1], area: s[2], status: s[3], verification: s[4],
     exposure: s[5], recurrence: s[4] === 'Disputed' ? 1 : 0, team: s[6],
     department: s[1].includes('Garbage') || s[1].includes('dumping') ? 'Solid Waste Management' : 'Civic Infrastructure',
-    description: 'Sample incident created for the Namma CivicLens prototype. This is not a verified real-world complaint.',
+    description: 'Sample incident created for the ProofLoop prototype. This is not a verified real-world complaint.',
     owner: 'resident@civiclens.demo', created, updated, gps: null, mediaType: 'photo', sample: true,
     shareEvidence: true, repairs: [], workOrders: [], followers: [], verificationLog: [], internal: '',
     reviews: [{

@@ -24,8 +24,10 @@ import {api} from './services.js';
 import {state, viewer, setSession, runCleanups, addCleanup} from './state.js';
 import {navigate, currentPath, recordRoute, goBack, setRenderer, serverModeRoute, serverWorkspaceAccess, rememberResidentDestination} from './router.js';
 import {toast, workspaceShell, notice, esc, btn} from './ui.js';
+import {beforeRoute, afterRoute, startMotion} from './motion.js';
 
 const app = document.querySelector('#app');
+startMotion(app);
 
 // An identity restored from sessionStorage is only a display hint. The old "this device" pseudo-resident
 // and a server resident whose in-memory token is gone (reload, new tab) are dropped here. A stale staff
@@ -92,7 +94,7 @@ async function dispatch(path, parts, root) {
 }
 
 let renderSeq = 0;
-async function render({focus = true} = {}) {
+async function render({focus = true, enter = focus} = {}) {
   const seq = ++renderSeq;
   runCleanups();
   const path = currentPath();
@@ -125,13 +127,16 @@ async function render({focus = true} = {}) {
   if (head === 'receipt' && !parts[1]) return navigate('home');
 
   recordRoute(path);
-  document.title = `${TITLES[head] || 'Workspace'} · Namma CivicLens`;
+  document.title = `${TITLES[head] || 'Workspace'} · ProofLoop`;
+  beforeRoute(app, enter);
   try {
     await dispatch(path, parts, app);
     if (seq !== renderSeq) return;
+    afterRoute(app, enter);
   } catch (err) {
     if (seq !== renderSeq) return;
     console.error(err);
+    afterRoute(app, false);
     app.innerHTML = `<div class="page"><main id="main" class="narrow" tabindex="-1">${notice(`<strong>This screen could not load.</strong> ${esc(err?.message || 'An unexpected error occurred.')} Your saved reports are unaffected.`, 'error', 'alert')}<p class="row-actions">${btn('Try again', 'data-action="retry"', 'primary')}${btn('Go to the camera', 'data-action="go-camera"', 'secondary')}</p></main></div>`;
     return;
   }
@@ -237,4 +242,4 @@ navigator.serviceWorker?.addEventListener('message', e => {
   }
 });
 
-render({focus: false});
+render({focus: false, enter: true});

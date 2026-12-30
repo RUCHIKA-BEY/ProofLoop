@@ -1,7 +1,7 @@
-// One place for the Namma CivicLens logo. Every screen, the photo stamp, the favicon and the
+// One place for the ProofLoop logo. Every screen, the photo stamp, the favicon and the
 // install icons derive from LOGO_SRC. `npm run brand -- <official-logo-file>` replaces the asset,
 // updates this path and regenerates the icons; nothing else needs editing.
-export const BRAND_NAME = 'Namma CivicLens';
+export const BRAND_NAME = 'ProofLoop';
 export const LOGO_SRC = 'assets/logo.svg';
 
 let logoPromise = null;
@@ -18,3 +18,6 @@ export function loadLogoImage() {
   });
   return logoPromise;
 }
+
+/** Text written by the server may still carry the project's earlier name; show the current one. */
+export const brandText = text => String(text ?? '').replace(/(Namma )?CivicLens/g, BRAND_NAME);

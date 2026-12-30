@@ -23,7 +23,7 @@ function storageOf(env) {
 export function pushSupport(env = browser()) {
   if (!env.isSecureContext) return {supported: false, reason: 'Notifications need a secure page (https://, or http://localhost on this computer).'};
   if (!env.navigator?.serviceWorker) return {supported: false, reason: 'This browser does not support background notifications (no service workers).'};
-  if (!('PushManager' in env)) return {supported: false, reason: 'This browser does not support Web Push. On iPhone and iPad, add CivicLens to the Home Screen first.'};
+  if (!('PushManager' in env)) return {supported: false, reason: 'This browser does not support Web Push. On iPhone and iPad, add ProofLoop to the Home Screen first.'};
   if (!('Notification' in env)) return {supported: false, reason: 'This browser cannot show system notifications.'};
   return {supported: true, reason: ''};
 }
@@ -104,7 +104,7 @@ export async function registerServiceWorker(env = browser()) {
 export async function enablePush({http, token, audience, config, env = browser()}) {
   const support = pushSupport(env);
   if (!support.supported) return {state: 'unsupported', message: support.reason};
-  if (!config?.pushEnabled || !config.vapidPublicKey) return {state: 'unavailable', message: 'The CivicLens server has not been set up to send push notifications yet. Notifications are still kept in your history below.'};
+  if (!config?.pushEnabled || !config.vapidPublicKey) return {state: 'unavailable', message: 'The ProofLoop server has not been set up to send push notifications yet. Notifications are still kept in your history below.'};
   let permission = env.Notification.permission;
   if (permission === 'default') permission = await env.Notification.requestPermission();
   if (permission === 'denied') return {state: 'denied', message: 'Notifications are blocked for this site. Allow them in the browser’s site settings (the icon beside the address), then try again.'};

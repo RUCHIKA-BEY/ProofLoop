@@ -6,7 +6,7 @@
 // screen is their history, not a second pop-up channel.
 
 import {esc} from '../services.js';
-import {icon, btn, heading, notice, publicTopbar, fmtDateTime, toast} from '../ui.js';
+import {brandText, icon, btn, heading, notice, publicTopbar, publicFooter, skeleton, fmtDateTime, toast} from '../ui.js';
 import {addCleanup} from '../state.js';
 import {navigate} from '../router.js';
 import {loadApiConfig} from '../api-config.js';
@@ -25,9 +25,10 @@ export async function renderNotifications(root, sub = '', arg = '') {
   root.innerHTML = `<div class="page">
     ${publicTopbar({fallback: 'home'})}
     <main id="main" class="narrow" tabindex="-1" data-notifications="citizen">
-      ${heading({eyebrow: 'Namma CivicLens · server', title: 'Notifications', lead: 'Get a system notification on this phone or computer when something happens to a report you follow, even when CivicLens is closed.'})}
-      <div id="notifications-root" role="status" aria-live="polite"><p class="micro">Loading…</p></div>
+      ${heading({eyebrow: 'ProofLoop · server', title: 'Notifications', lead: 'Get a system notification on this phone or computer when something happens to a report you follow, even when ProofLoop is closed.'})}
+      <div id="notifications-root" role="status" aria-live="polite">${skeleton()}</div>
     </main>
+    ${publicFooter()}
   </div>`;
   const slot = $('notifications-root');
   if (config.mode !== 'backend') {
@@ -84,10 +85,10 @@ export async function mountInbox(slot, options) {
     const state = pushState(audience);
     const support = pushSupport();
     let body;
-    if (!push.pushEnabled) body = notice('The CivicLens server has not been set up to send push notifications. Notifications are still kept in the history below.', 'warn', 'alert');
+    if (!push.pushEnabled) body = notice('The ProofLoop server has not been set up to send push notifications. Notifications are still kept in the history below.', 'warn', 'alert');
     else if (state === 'unsupported') body = notice(esc(support.reason), 'warn', 'alert');
     else if (state === 'denied') body = notice('Notifications are <strong>blocked</strong> for this site. Allow them in the browser’s site settings (the icon beside the address), then reload this page.', 'warn', 'lock');
-    else if (state === 'enabled') body = `<p><strong>On.</strong> This ${citizen ? 'device' : 'browser'} shows system notifications${citizen ? ' for the reports you follow' : ' for new complaints and evidence'}, also when CivicLens is closed (where the browser allows it).</p>`;
+    else if (state === 'enabled') body = `<p><strong>On.</strong> This ${citizen ? 'device' : 'browser'} shows system notifications${citizen ? ' for the reports you follow' : ' for new complaints and evidence'}, also when ProofLoop is closed (where the browser allows it).</p>`;
     else body = `<p>Off. Turning it on asks your browser for permission to show notifications.</p>`;
     const actions = [];
     if (push.pushEnabled && state === 'off') actions.push(btn(icon('bell') + '<span>Turn on notifications</span>', 'id="push-enable"', 'primary'));
@@ -201,8 +202,8 @@ export async function mountInbox(slot, options) {
     if (!list) return;
     if (!items.length) { list.innerHTML = '<p class="micro">No notifications yet.</p>'; return; }
     list.innerHTML = `<ol class="notification-list">${items.map(n => `<li class="notification-item ${n.read ? '' : 'unread'}" data-id="${esc(n.id)}">
-        <div class="notification-text"><p class="notification-title">${n.read ? '' : '<span class="unread-dot" aria-hidden="true"></span><span class="sr-only">Unread: </span>'}<strong>${esc(n.title)}</strong></p>
-          <p>${esc(n.body)}</p><p class="micro"><time datetime="${esc(n.createdAt)}">${fmtDateTime(n.createdAt)}</time></p></div>
+        <div class="notification-text"><p class="notification-title">${n.read ? '' : '<span class="unread-dot" aria-hidden="true"></span><span class="sr-only">Unread: </span>'}<strong>${esc(brandText(n.title))}</strong></p>
+          <p>${esc(brandText(n.body))}</p><p class="micro"><time datetime="${esc(n.createdAt)}">${fmtDateTime(n.createdAt)}</time></p></div>
         <div class="row-actions">${btn('<span>Open</span>', `data-open="${esc(n.id)}"`, 'secondary')}${btn(`<span>${n.read ? 'Mark as unread' : 'Mark as read'}</span>`, `data-toggle="${esc(n.id)}"`, 'ghost')}</div>
       </li>`).join('')}</ol>${nextBefore ? `<div class="row-actions mt">${btn('<span>Show older</span>', 'id="notifications-more"', 'ghost')}</div>` : ''}`;
     list.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', async () => {

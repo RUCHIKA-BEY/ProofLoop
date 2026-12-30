@@ -1,4 +1,4 @@
-// HTTP adapter for the CivicLens API (backend/; see backend/README.md).
+// HTTP adapter for the ProofLoop API (backend/; see backend/README.md).
 // It never logs request or response bodies, so claim codes, coordinates and descriptions
 // cannot leak through the console. Complaint creation is never retried automatically: after a
 // network failure or timeout the server may already have saved the report.
@@ -38,9 +38,9 @@ export function newIdempotencyKey() {
 }
 
 const STATUS_MESSAGES = {
-  404: 'The CivicLens server has no record at that address.',
-  422: 'The CivicLens server did not accept the report details.',
-  503: 'The CivicLens server could not save or read the complaint right now. Try again shortly.'
+  404: 'The ProofLoop server has no record at that address.',
+  422: 'The ProofLoop server did not accept the report details.',
+  503: 'The ProofLoop server could not save or read the complaint right now. Try again shortly.'
 };
 
 export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, timeoutMs = DEFAULT_TIMEOUT_MS, uploadTimeoutMs = DEFAULT_UPLOAD_TIMEOUT_MS }) {
@@ -79,7 +79,7 @@ export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, timeout
     }
     if (!response.ok) {
       const envelope = data && typeof data === 'object' && data.error && typeof data.error === 'object' ? data.error : null;
-      const message = typeof envelope?.message === 'string' && envelope.message ? envelope.message.slice(0, 300) : (STATUS_MESSAGES[response.status] || `The CivicLens server returned an error (HTTP ${response.status}).`);
+      const message = typeof envelope?.message === 'string' && envelope.message ? envelope.message.slice(0, 300) : (STATUS_MESSAGES[response.status] || `The ProofLoop server returned an error (HTTP ${response.status}).`);
       const details = Array.isArray(envelope?.details) ? envelope.details.map(d => ({ field: String(d?.field ?? ''), message: String(d?.message ?? '') })) : [];
       const retryHeader = Number.parseInt(response.headers?.get?.('Retry-After') ?? '', 10);
       const complaintId = typeof envelope?.complaintId === 'string' && PUBLIC_ID.test(envelope.complaintId) ? envelope.complaintId : null;
@@ -97,7 +97,7 @@ export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, timeout
   return {
     async health() {
       const data = await request('GET', '/health');
-      if (data.status !== 'ok') throw new ApiError('The CivicLens server reported that it is not healthy.', { code: 'malformed_response' });
+      if (data.status !== 'ok') throw new ApiError('The ProofLoop server reported that it is not healthy.', { code: 'malformed_response' });
       return { status: data.status, apiVersion: data.api_version, version: data.version };
     },
 
@@ -190,7 +190,7 @@ export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, timeout
     /** POST /complaints/{id}/upload-token. The claim code travels in the JSON body only. */
     async requestUploadToken(id, claim) {
       const data = await request('POST', `/complaints/${encodeURIComponent(id)}/upload-token`, { claim });
-      if (typeof data.uploadToken !== 'string' || !data.uploadToken) throw new ApiError('The CivicLens server sent an upload token this app could not read.', { code: 'malformed_response' });
+      if (typeof data.uploadToken !== 'string' || !data.uploadToken) throw new ApiError('The ProofLoop server sent an upload token this app could not read.', { code: 'malformed_response' });
       return { uploadToken: data.uploadToken, uploadTokenExpiresAt: data.uploadTokenExpiresAt ?? null };
     },
 
@@ -211,7 +211,7 @@ export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, timeout
     },
     async listResidentComplaints(token, { limit = 100, offset = 0 } = {}) {
       const d = await request('GET', `/residents/me/complaints?limit=${encodeURIComponent(limit)}&offset=${encodeURIComponent(offset)}`, undefined, { headers: bearer(token) });
-      if (!Array.isArray(d.items)) throw new ApiError('The CivicLens server sent a complaint list this app could not read.', { code: 'malformed_response' });
+      if (!Array.isArray(d.items)) throw new ApiError('The ProofLoop server sent a complaint list this app could not read.', { code: 'malformed_response' });
       return { items: d.items.map(toResidentComplaint), total: Number(d.total) || 0 };
     },
     /** GET /residents/me/complaints/{id}: one complaint, only if the signed-in resident owns it (else null/404). */
@@ -255,7 +255,7 @@ export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, timeout
     async staffSignIn(username, password) {
       const d = await request('POST', '/staff/sessions', { username, password });
       if (typeof d.token !== 'string' || !d.token || !d.staff || typeof d.staff.username !== 'string') {
-        throw new ApiError('The CivicLens server sent a sign-in response this app could not read.', { code: 'malformed_response' });
+        throw new ApiError('The ProofLoop server sent a sign-in response this app could not read.', { code: 'malformed_response' });
       }
       return {
         token: d.token, expiresAt: d.expiresAt ?? null,
@@ -269,7 +269,7 @@ export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, timeout
 
     async listStaffComplaints(token, { limit = 50, offset = 0 } = {}) {
       const d = await request('GET', `/staff/complaints?limit=${encodeURIComponent(limit)}&offset=${encodeURIComponent(offset)}`, undefined, { headers: staffAuth(token) });
-      if (!Array.isArray(d.items)) throw new ApiError('The CivicLens server sent a complaint list this app could not read.', { code: 'malformed_response' });
+      if (!Array.isArray(d.items)) throw new ApiError('The ProofLoop server sent a complaint list this app could not read.', { code: 'malformed_response' });
       return {
         total: Number(d.total) || 0, limit: Number(d.limit) || limit, offset: Number(d.offset) || 0,
         items: d.items.filter(i => typeof i?.id === 'string' && PUBLIC_ID.test(i.id)).map(i => ({
@@ -395,7 +395,7 @@ export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, timeout
         if (meta.gps.address) form.append('address', String(meta.gps.address));
       }
       const d = await request('POST', `/staff/work-orders/${encodeURIComponent(workOrderId)}/evidence`, form, { headers: staffAuth(token), timeout: uploadTimeoutMs });
-      if (typeof d.evidenceId !== 'string') throw new ApiError('The CivicLens server sent an upload result this app could not read.', { code: 'malformed_response' });
+      if (typeof d.evidenceId !== 'string') throw new ApiError('The ProofLoop server sent an upload result this app could not read.', { code: 'malformed_response' });
       return { evidenceId: d.evidenceId, byteSize: Number(d.byteSize) || 0, sha256: String(d.sha256 ?? ''), uploadedAt: d.uploadedAt ?? null, capturedAt: d.capturedAt ?? null, gps: d.gps ?? null };
     },
 
@@ -403,7 +403,7 @@ export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, timeout
     async fetchWorkOrderEvidence(token, workOrderId, evidenceId) {
       const response = await request('GET', `/staff/work-orders/${encodeURIComponent(workOrderId)}/evidence/${encodeURIComponent(evidenceId)}`, undefined, { headers: staffAuth(token), timeout: uploadTimeoutMs, raw: true });
       const type = String(response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
-      if (!EVIDENCE_TYPES.includes(type)) throw new ApiError('The CivicLens server sent evidence of an unexpected type, so it is not shown.', { code: 'malformed_response' });
+      if (!EVIDENCE_TYPES.includes(type)) throw new ApiError('The ProofLoop server sent evidence of an unexpected type, so it is not shown.', { code: 'malformed_response' });
       return new Blob([await response.arrayBuffer()], { type });
     },
 
@@ -413,20 +413,20 @@ export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, timeout
       if (overdue) q.set('overdue', 'true');
       if (department) q.set('department', department);
       const d = await request('GET', '/staff/work-orders?' + q, undefined, { headers: staffAuth(token) });
-      if (!Array.isArray(d.items)) throw new ApiError('The CivicLens server sent a work-order list this app could not read.', { code: 'malformed_response' });
+      if (!Array.isArray(d.items)) throw new ApiError('The ProofLoop server sent a work-order list this app could not read.', { code: 'malformed_response' });
       return { items: d.items.map(toWorkOrder).filter(Boolean), total: Number(d.total) || 0 };
     },
 
     async listDepartments(token) {
       const d = await request('GET', '/staff/departments', undefined, { headers: staffAuth(token) });
-      if (!Array.isArray(d)) throw new ApiError('The CivicLens server sent a department list this app could not read.', { code: 'malformed_response' });
+      if (!Array.isArray(d)) throw new ApiError('The ProofLoop server sent a department list this app could not read.', { code: 'malformed_response' });
       return d.filter(x => typeof x?.code === 'string').map(x => ({ code: x.code, name: String(x.name ?? x.code) }));
     },
 
     /** Supervisors and admins only (403 otherwise). Newest first. */
     async getAuditTrail(token, id) {
       const d = await request('GET', `/staff/complaints/${encodeURIComponent(id)}/audit`, undefined, { headers: staffAuth(token) });
-      if (!Array.isArray(d)) throw new ApiError('The CivicLens server sent an audit trail this app could not read.', { code: 'malformed_response' });
+      if (!Array.isArray(d)) throw new ApiError('The ProofLoop server sent an audit trail this app could not read.', { code: 'malformed_response' });
       return d.map(e => ({
         id: String(e?.id ?? ''), actorType: String(e?.actorType ?? ''), actor: e?.actor ?? null, actorName: e?.actorName ?? null,
         action: String(e?.action ?? ''), details: e?.details && typeof e.details === 'object' ? e.details : {}, at: e?.at ?? null
@@ -465,7 +465,7 @@ export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, timeout
     /** The wards this supervisor may act on, grouped by zone. Admins are city-wide. */
     async supervisorScope(token) {
       const d = await request('GET', '/staff/supervisor/scope', undefined, { headers: staffAuth(token) });
-      if (!Array.isArray(d?.zones)) throw new ApiError('The CivicLens server sent a ward list this app could not read.', { code: 'malformed_response' });
+      if (!Array.isArray(d?.zones)) throw new ApiError('The ProofLoop server sent a ward list this app could not read.', { code: 'malformed_response' });
       return {
         cityWide: d.cityWide === true, role: String(d.role ?? ''), wardCount: Number(d.wardCount) || 0,
         zones: d.zones.filter(z => Number.isInteger(z?.number)).map(z => ({
@@ -481,7 +481,7 @@ export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, timeout
       if (ward) q.set('ward', String(ward)); else if (zone) q.set('zone', String(zone));
       const query = q.toString();
       const d = await request('GET', '/staff/supervisor/dashboard' + (query ? '?' + query : ''), undefined, { headers: staffAuth(token) });
-      if (!d?.totals || !Array.isArray(d.byWard)) throw new ApiError('The CivicLens server sent a dashboard this app could not read.', { code: 'malformed_response' });
+      if (!d?.totals || !Array.isArray(d.byWard)) throw new ApiError('The ProofLoop server sent a dashboard this app could not read.', { code: 'malformed_response' });
       return {
         level: ['city', 'zone', 'ward'].includes(d.level) ? d.level : 'city', cityWide: d.cityWide === true, zone: d.zone ?? null, ward: d.ward ?? null,
         totals: toCounts(d.totals), unverifiedWard: d.unverifiedWard ? toCounts(d.unverifiedWard) : null,
@@ -512,7 +512,7 @@ export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, timeout
       if (minAgeDays !== null && minAgeDays !== '') q.set('minAgeDays', String(minAgeDays));
       if (maxAgeDays !== null && maxAgeDays !== '') q.set('maxAgeDays', String(maxAgeDays));
       const d = await request('GET', '/staff/supervisor/complaints?' + q, undefined, { headers: staffAuth(token) });
-      if (!Array.isArray(d?.items)) throw new ApiError('The CivicLens server sent a complaint list this app could not read.', { code: 'malformed_response' });
+      if (!Array.isArray(d?.items)) throw new ApiError('The ProofLoop server sent a complaint list this app could not read.', { code: 'malformed_response' });
       return {
         total: Number(d.total) || 0, items: d.items.filter(i => typeof i?.id === 'string' && PUBLIC_ID.test(i.id)).map(i => ({
           id: i.id, title: String(i.title ?? ''), category: String(i.category ?? ''), area: String(i.area ?? ''), status: String(i.status ?? ''),
@@ -526,7 +526,7 @@ export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, timeout
 
     async supervisorStaff(token) {
       const d = await request('GET', '/staff/supervisor/staff', undefined, { headers: staffAuth(token) });
-      if (!Array.isArray(d)) throw new ApiError('The CivicLens server sent a staff list this app could not read.', { code: 'malformed_response' });
+      if (!Array.isArray(d)) throw new ApiError('The ProofLoop server sent a staff list this app could not read.', { code: 'malformed_response' });
       return d.filter(x => typeof x?.username === 'string').map(x => ({
         username: x.username, displayName: String(x.displayName ?? x.username), role: String(x.role ?? ''),
         departments: Array.isArray(x.departments) ? x.departments.map(String) : []
@@ -536,7 +536,7 @@ export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, timeout
     /** Bulk allocation. All or nothing on the server; returns the per-complaint outcome. */
     async allocateComplaints(token, { complaints, department = null, assignee, priority = 'normal', dueAt = null, reason, note = '' }) {
       const d = await request('POST', '/staff/supervisor/allocations', { complaints, department, assignee, priority, dueAt, reason, note }, { headers: staffAuth(token) });
-      if (!Array.isArray(d?.results)) throw new ApiError('The CivicLens server sent an allocation result this app could not read.', { code: 'malformed_response', ambiguous: true });
+      if (!Array.isArray(d?.results)) throw new ApiError('The ProofLoop server sent an allocation result this app could not read.', { code: 'malformed_response', ambiguous: true });
       return {
         batch: String(d.batch ?? ''), changed: Number(d.changed) || 0, unchanged: Number(d.unchanged) || 0,
         results: d.results.map(r => ({ id: String(r?.id ?? ''), outcome: String(r?.outcome ?? '') }))
@@ -585,7 +585,7 @@ export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, timeout
       if (radius) q.set('radius', String(radius));
       if (days) q.set('days', String(days));
       const d = await request('GET', `/staff/complaints/${encodeURIComponent(id)}/duplicates${q.size ? '?' + q : ''}`, undefined, { headers: staffAuth(token) });
-      if (!Array.isArray(d.candidates)) throw new ApiError('The CivicLens server sent duplicate suggestions this app could not read.', { code: 'malformed_response' });
+      if (!Array.isArray(d.candidates)) throw new ApiError('The ProofLoop server sent duplicate suggestions this app could not read.', { code: 'malformed_response' });
       return {
         radiusM: Number(d.radiusM) || 0, days: Number(d.days) || 0, note: typeof d.note === 'string' ? d.note : null,
         candidates: d.candidates.filter(c => publicIdOrNull(c?.id) && DUPLICATE_LABELS.includes(c.label)).map(c => ({
@@ -623,7 +623,7 @@ export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, timeout
       if (area) q.set('area', area);
       if (status) q.set('status', status);
       const d = await request('GET', '/complaints?' + q);
-      if (!Array.isArray(d.items)) throw new ApiError('The CivicLens server sent a community list this app could not read.', { code: 'malformed_response' });
+      if (!Array.isArray(d.items)) throw new ApiError('The ProofLoop server sent a community list this app could not read.', { code: 'malformed_response' });
       const facet = list => (Array.isArray(list) ? list : []).filter(f => typeof f?.name === 'string').map(f => ({ name: f.name, count: Number(f.count) || 0 }));
       return {
         total: Number(d.total) || 0,
@@ -638,7 +638,7 @@ export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, timeout
 
     async getEvidenceAccessLog(token, id) {
       const d = await request('GET', `/staff/complaints/${encodeURIComponent(id)}/evidence/access`, undefined, { headers: staffAuth(token) });
-      if (!Array.isArray(d)) throw new ApiError('The CivicLens server sent an access log this app could not read.', { code: 'malformed_response' });
+      if (!Array.isArray(d)) throw new ApiError('The ProofLoop server sent an access log this app could not read.', { code: 'malformed_response' });
       return d.map(e => ({ username: String(e?.username ?? ''), displayName: String(e?.displayName ?? ''), action: String(e?.action ?? ''), accessedAt: e?.accessedAt ?? null }));
     },
 
@@ -685,14 +685,14 @@ export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, timeout
     /** POST /notifications/inboxes: a new citizen inbox token for this device (shown once). */
     async createInbox() {
       const d = await request('POST', '/notifications/inboxes', {});
-      if (typeof d.inboxToken !== 'string' || !/^[A-Za-z0-9_-]{20,200}$/.test(d.inboxToken)) throw new ApiError('The CivicLens server sent an inbox this app could not read.', { code: 'malformed_response' });
+      if (typeof d.inboxToken !== 'string' || !/^[A-Za-z0-9_-]{20,200}$/.test(d.inboxToken)) throw new ApiError('The ProofLoop server sent an inbox this app could not read.', { code: 'malformed_response' });
       return d.inboxToken;
     },
 
     async listNotifications(token, { limit = 30, before = null, unread = false } = {}) {
       const query = `?limit=${encodeURIComponent(limit)}${before ? '&before=' + encodeURIComponent(before) : ''}${unread ? '&unread=true' : ''}`;
       const d = await request('GET', '/notifications' + query, undefined, { headers: bearer(token) });
-      if (!Array.isArray(d.items)) throw new ApiError('The CivicLens server sent notifications this app could not read.', { code: 'malformed_response' });
+      if (!Array.isArray(d.items)) throw new ApiError('The ProofLoop server sent notifications this app could not read.', { code: 'malformed_response' });
       return {
         items: d.items.map(toNotification).filter(Boolean), unreadCount: Number(d.unreadCount) || 0,
         nextBefore: typeof d.nextBefore === 'string' && NOTIFICATION_ID.test(d.nextBefore) ? d.nextBefore : null
@@ -706,7 +706,7 @@ export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, timeout
     /** Mark one notification read (read = true) or unread. Resolves to the updated notification. */
     async markNotification(token, id, read = true) {
       const n = toNotification(await request('POST', `/notifications/${encodeURIComponent(id)}/${read ? 'read' : 'unread'}`, {}, { headers: bearer(token) }));
-      if (!n) throw new ApiError('The CivicLens server sent a notification this app could not read.', { code: 'malformed_response' });
+      if (!n) throw new ApiError('The ProofLoop server sent a notification this app could not read.', { code: 'malformed_response' });
       return n;
     },
 
@@ -725,7 +725,7 @@ export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, timeout
 
     async listPushDevices(token) {
       const d = await request('GET', '/notifications/subscriptions', undefined, { headers: bearer(token) });
-      if (!Array.isArray(d)) throw new ApiError('The CivicLens server sent a device list this app could not read.', { code: 'malformed_response' });
+      if (!Array.isArray(d)) throw new ApiError('The ProofLoop server sent a device list this app could not read.', { code: 'malformed_response' });
       return d.map(toDevice);
     },
 
@@ -741,7 +741,7 @@ export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, timeout
 
     async listFollows(token) {
       const d = await request('GET', '/notifications/follows', undefined, { headers: bearer(token) });
-      if (!Array.isArray(d)) throw new ApiError('The CivicLens server sent a follow list this app could not read.', { code: 'malformed_response' });
+      if (!Array.isArray(d)) throw new ApiError('The ProofLoop server sent a follow list this app could not read.', { code: 'malformed_response' });
       return d.filter(f => typeof f?.complaintId === 'string' && PUBLIC_ID.test(f.complaintId)).map(f => ({ complaintId: f.complaintId, followedAt: f.followedAt ?? null }));
     },
 
@@ -817,12 +817,12 @@ export function toMapPoint(p) {
 }
 
 function toResident(r) {
-  if (!r || typeof r.email !== 'string') throw new ApiError('The CivicLens server sent an account this app could not read.', { code: 'malformed_response' });
+  if (!r || typeof r.email !== 'string') throw new ApiError('The ProofLoop server sent an account this app could not read.', { code: 'malformed_response' });
   return { residentId: String(r.residentId ?? ''), email: r.email, displayName: String(r.displayName ?? r.email), demo: r.demo === true };
 }
 
 function toResidentSession(d) {
-  if (typeof d?.token !== 'string' || !d.token) throw new ApiError('The CivicLens server sent a sign-in response this app could not read.', { code: 'malformed_response' });
+  if (typeof d?.token !== 'string' || !d.token) throw new ApiError('The ProofLoop server sent a sign-in response this app could not read.', { code: 'malformed_response' });
   return { token: d.token, expiresAt: d.expiresAt ?? null, resident: toResident(d.resident) };
 }
 
@@ -876,7 +876,7 @@ export function toNotification(n) {
 }
 
 function toDevice(d) {
-  if (typeof d?.subscriptionId !== 'string' || !SUBSCRIPTION_ID.test(d.subscriptionId)) throw new ApiError('The CivicLens server sent a device this app could not read.', { code: 'malformed_response' });
+  if (typeof d?.subscriptionId !== 'string' || !SUBSCRIPTION_ID.test(d.subscriptionId)) throw new ApiError('The ProofLoop server sent a device this app could not read.', { code: 'malformed_response' });
   return {
     subscriptionId: d.subscriptionId, label: String(d.label ?? ''), createdAt: d.createdAt ?? null, lastSuccessAt: d.lastSuccessAt ?? null,
     lastFailureAt: d.lastFailureAt ?? null, failureCount: Number(d.failureCount) || 0
@@ -888,7 +888,7 @@ const EVIDENCE_TYPES = ['image/jpeg', 'video/webm', 'video/mp4'];
 /** An evidence response as a Blob, accepted only with an evidence content type (staff and owner views alike). */
 async function evidenceBlob(response) {
   const type = String(response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
-  if (!EVIDENCE_TYPES.includes(type)) throw new ApiError('The CivicLens server sent evidence of an unexpected type, so it is not shown.', { code: 'malformed_response' });
+  if (!EVIDENCE_TYPES.includes(type)) throw new ApiError('The ProofLoop server sent evidence of an unexpected type, so it is not shown.', { code: 'malformed_response' });
   return new Blob([await response.arrayBuffer()], { type });
 }
 
@@ -1005,7 +1005,7 @@ function toManagement(d) {
 /** Operational projection for staff. Only known fields are copied; no claim, token or storage data exists to copy. */
 export function toStaffComplaint(d) {
   if (typeof d?.id !== 'string' || !PUBLIC_ID.test(d.id) || !d.gps || !Array.isArray(d.timeline)) {
-    throw new ApiError('The CivicLens server sent a complaint this app could not read.', { code: 'malformed_response' });
+    throw new ApiError('The ProofLoop server sent a complaint this app could not read.', { code: 'malformed_response' });
   }
   const g = d.gps;
   const e = d.evidence;
@@ -1047,7 +1047,7 @@ export function evidenceFilename(blob) {
 
 function toEvidenceReceipt(d) {
   if (typeof d.evidenceId !== 'string' || !EVIDENCE_STATUSES.includes(d.status) || !/^[0-9a-f]{64}$/.test(String(d.sha256)) || !Number.isInteger(d.byteSize)) {
-    throw new ApiError('The CivicLens server sent an upload result this app could not read. Retry the upload to check.', { code: 'malformed_response', ambiguous: true });
+    throw new ApiError('The ProofLoop server sent an upload result this app could not read. Retry the upload to check.', { code: 'malformed_response', ambiguous: true });
   }
   return {
     evidenceId: d.evidenceId, status: d.status, mediaType: d.mediaType === 'video' ? 'video' : 'photo', contentType: String(d.contentType ?? ''),
@@ -1086,7 +1086,7 @@ function toEpochMs(value) {
 export function toCreatePayload(data) {
   const gps = data?.gps;
   if (!gps || !finite(gps.lat) || !finite(gps.lng) || Math.abs(gps.lat) > 90 || Math.abs(gps.lng) > 180) {
-    throw new ApiError('This report has no usable GPS location. The CivicLens server requires one, so it cannot be sent in server mode.', { code: 'missing_location' });
+    throw new ApiError('This report has no usable GPS location. The ProofLoop server requires one, so it cannot be sent in server mode.', { code: 'missing_location' });
   }
   if (!SOURCE_TYPES.includes(gps.sourceType)) {
     throw new ApiError('This report’s location has no recognised source (device GPS or photo EXIF), so it cannot be sent in server mode.', { code: 'missing_location' });
@@ -1127,7 +1127,7 @@ export function toCreatePayload(data) {
 
 function toReceipt(d) {
   if (typeof d.id !== 'string' || !PUBLIC_ID.test(d.id) || typeof d.claim !== 'string' || !d.claim || !d.gps || typeof d.gps !== 'object') {
-    throw new ApiError('The CivicLens server sent a receipt this app could not read. The report may have been saved; do not resubmit straight away.', { code: 'malformed_response', ambiguous: true });
+    throw new ApiError('The ProofLoop server sent a receipt this app could not read. The report may have been saved; do not resubmit straight away.', { code: 'malformed_response', ambiguous: true });
   }
   const g = d.gps;
   return {
@@ -1143,7 +1143,7 @@ function toReceipt(d) {
 
 export function toPublicRecord(d) {
   if (typeof d.id !== 'string' || !Array.isArray(d.timeline)) {
-    throw new ApiError('The CivicLens server sent a tracking record this app could not read.', { code: 'malformed_response' });
+    throw new ApiError('The ProofLoop server sent a tracking record this app could not read.', { code: 'malformed_response' });
   }
   return {
     id: d.id, category: String(d.category ?? ''), area: String(d.area ?? ''), status: String(d.status ?? ''),
@@ -1324,7 +1324,7 @@ function toAiInference(i) {
 }
 
 export function toAiAnalysis(d) {
-  if (!d || typeof d !== 'object' || !Array.isArray(d.inferences)) throw new ApiError('The CivicLens server sent AI results this app could not read.', { code: 'malformed_response' });
+  if (!d || typeof d !== 'object' || !Array.isArray(d.inferences)) throw new ApiError('The ProofLoop server sent AI results this app could not read.', { code: 'malformed_response' });
   return {
     complaintId: String(d.complaintId ?? ''), category: String(d.category ?? ''), ai: toAiStatus(d.ai),
     routing: { detectors: (Array.isArray(d.routing?.detectors) ? d.routing.detectors : []).map(String) },
@@ -1356,7 +1356,7 @@ export function toRepairAssessment(a) {
 }
 
 function toRepairAssessments(d) {
-  if (!d || typeof d !== 'object' || !Array.isArray(d.assessments)) throw new ApiError('The CivicLens server sent repair assessments this app could not read.', { code: 'malformed_response' });
+  if (!d || typeof d !== 'object' || !Array.isArray(d.assessments)) throw new ApiError('The ProofLoop server sent repair assessments this app could not read.', { code: 'malformed_response' });
   return { ai: toAiStatus(d.ai), assessments: d.assessments.map(toRepairAssessment).filter(Boolean) };
 }
 
@@ -1373,7 +1373,7 @@ const SAFE_META_KEYS = [
 
 export function toReceiptVerification(d) {
   if (!d || typeof d !== 'object' || typeof d.complaintId !== 'string' || !PUBLIC_ID.test(d.complaintId) || !CHAIN_STATUSES.includes(d.chainStatus) || !Array.isArray(d.events)) {
-    throw new ApiError('The CivicLens server sent a verification receipt this app could not read.', { code: 'malformed_response' });
+    throw new ApiError('The ProofLoop server sent a verification receipt this app could not read.', { code: 'malformed_response' });
   }
   const fail = d.failure && typeof d.failure === 'object' ? {
     eventId: typeof d.failure.eventId === 'string' ? d.failure.eventId : null,

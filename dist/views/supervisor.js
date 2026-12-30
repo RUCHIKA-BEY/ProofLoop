@@ -3,7 +3,7 @@
 // the server checks role and geographic scope on every request, so this page only shows what it returns.
 // Wards are never inferred here: complaints without a verified ward are listed for manual ward setting.
 import {esc, categories} from '../services.js';
-import {icon, workspaceShell, heading, btn, link, statusPill, notice, empty, panel, panelHead, toast, fmtDate} from '../ui.js';
+import {icon, workspaceShell, heading, btn, link, statusPill, priorityLevel, skeleton, pill, notice, empty, panel, panelHead, toast, fmtDate} from '../ui.js';
 import {setSession} from '../state.js';
 import {navigate} from '../router.js';
 import {ApiError} from '../api-client.js';
@@ -30,7 +30,7 @@ function stat(label, value, hint, tone = '') {
 }
 
 function countCells(c) {
-  return `<td>${c.total}</td><td>${c.open}</td><td>${c.resolved}</td><td>${c.pendingVerification}</td><td>${c.overdue ? `<span class="pill pill-red">${c.overdue}</span>` : '0'}</td>`;
+  return `<td>${c.total}</td><td>${c.open}</td><td>${c.resolved}</td><td>${c.pendingVerification}</td><td>${c.overdue ? pill(c.overdue, 'red', 'clock') : '0'}</td>`;
 }
 
 const COUNT_HEAD = '<th scope="col">Total</th><th scope="col">Open</th><th scope="col">Resolved</th><th scope="col">Pending verification</th><th scope="col">Overdue</th>';
@@ -56,7 +56,7 @@ function writeSelected(numbers) {
 export async function renderSupervisor(root, parts = []) {
   if (!(await usesServerRecords()) || !isSupervisor()) {
     return mount(root, 'Supervisor', `${heading({eyebrow: 'Supervisor operations', title: 'Supervisor workspace'})}
-      ${notice('Supervisor operations need a CivicLens server session with the supervisor or admin role. <a class="inline-link" href="#/login/official">Sign in with an authorised staff account</a>.', 'info', 'alert')}`);
+      ${notice('Supervisor operations need a ProofLoop server session with the supervisor or admin role. <a class="inline-link" href="#/login/official">Sign in with an authorised staff account</a>.', 'info', 'alert')}`);
   }
   const [view, value] = parts;
   if (view === 'allocate') return renderAllocate(root);
@@ -100,19 +100,19 @@ async function renderDashboard(root, zone, ward) {
   const categoryRows = d.byCategory.map(c => `<tr><th scope="row">${esc(c.category)}</th>${countCells(c)}</tr>`).join('');
   const complaintRows = list ? list.items.map(c => `<tr><td><a href="#/issue/${esc(c.id)}">${esc(c.title)}</a><small class="code-inline">${esc(c.id)}</small></td>
       <td>${statusPill(c.status)}</td><td>${c.ageDays} d</td><td>${c.assignee ? esc(c.assignee.displayName) : '—'}</td>
-      <td>${c.priority ? esc(c.priority) : '—'}${c.overdue ? ' <span class="pill pill-red">Overdue</span>' : ''}</td></tr>`).join('') : '';
+      <td>${priorityLevel(c.priority)}${c.overdue ? ' ' + pill('Overdue', 'red', 'clock') : ''}</td></tr>`).join('') : '';
 
   mount(root, 'Supervisor dashboard', `
-    ${heading({eyebrow: 'Supervisor operations', title, lead: 'Counts come from complaint records on the CivicLens server. Merged duplicates are counted once, through their main complaint.',
+    ${heading({eyebrow: 'Supervisor operations', title, lead: 'Counts come from complaint records on the ProofLoop server. Merged duplicates are counted once, through their main complaint.',
       actions: link(icon('list') + '<span>Allocate complaints</span>', '#/official/supervisor/allocate', 'primary')})}
-    <nav class="micro" aria-label="Breadcrumb">${crumbs.join(' › ')}</nav>
+    <nav class="crumbs" aria-label="Breadcrumb">${crumbs.join(icon('forward'))}</nav>
     <div class="stats" role="list">
       ${stat('Total complaints', t.total, d.level === 'city' ? (d.cityWide ? 'City-wide' : 'Across your wards') : 'In this area')}
       ${stat('Open', t.open, 'Includes disputed & reopened', 'stat-navy')}
       ${stat('Overdue', t.overdue, 'Past the due date or work-order target', 'stat-red')}
       ${stat('Resolved / awaiting check', t.resolved, `${t.pendingVerification} awaiting citizen verification`, 'stat-green')}
     </div>
-    ${d.closureSummary ? `<div class="stats" role="list">
+    ${d.closureSummary ? `<div class="stats" role="list" data-count="6">
       ${stat('Marked resolved', d.closureSummary.markedResolvedAwaitingVerification, 'Claimed, awaiting verification')}
       ${stat('Verified resolved', d.closureSummary.verifiedResolved, 'Level 1 confirmed (not 3-witness)', 'stat-green')}
       ${stat('Disputed', d.closureSummary.disputed, 'Contested — supervisor review needed', 'stat-red')}
@@ -120,23 +120,23 @@ async function renderDashboard(root, zone, ward) {
       ${stat('Unverified (silence)', d.closureSummary.provisionallyClosedUnverified, 'Provisionally closed — not verified')}
       ${stat('Flagged evidence', d.closureSummary.flaggedEvidence || 0, 'Preliminary checks — review needed', d.closureSummary.flaggedEvidence ? 'stat-red' : '')}
     </div>` : ''}
-    ${flaggedList && flaggedList.items.length ? panel(`${panelHead('Flagged repair evidence awaiting supervisor acknowledgement', `<span class="pill pill-red">${flaggedList.total}</span>`, 'Human inspection required')}
-      <p class="micro" style="padding:0 1rem .75rem">Illustrative prototype weights, not validated forensic probabilities. Open each case to inspect the breakdown and record an explicit acknowledgement before verifying or closing disputes.</p>
+    ${flaggedList && flaggedList.items.length ? panel(`${panelHead('Flagged repair evidence awaiting supervisor acknowledgement', pill(flaggedList.total, 'coral', 'alert'), 'Human inspection required')}
+      <p class="micro panel-pad">Illustrative prototype weights, not validated forensic probabilities. Open each case to inspect the breakdown and record an explicit acknowledgement before verifying or closing disputes.</p>
       <div class="table-wrap"><table class="data-table"><caption class="sr-only">Flagged repair evidence</caption><thead><tr><th scope="col">Complaint</th><th scope="col">Status</th><th scope="col">Area</th><th scope="col">Age</th></tr></thead><tbody>
-      ${flaggedList.items.map(c => `<tr><td><a href="#/issue/${esc(c.id)}">${esc(c.title)}</a><small class="code-inline">${esc(c.id)}</small></td><td>${statusPill(c.status)} <span class="pill pill-red">Flagged for human inspection</span></td><td>${esc(c.area)}</td><td>${c.ageDays} d</td></tr>`).join('')}
-      </tbody></table></div>`, 'panel-flush mt') : ''}
-    ${contestedList && contestedList.items.length ? panel(`${panelHead('Contested closures awaiting supervisor decision', `<span class="pill pill-red">${contestedList.total}</span>`, 'Human review required')}
+      ${flaggedList.items.map(c => `<tr><td><a href="#/issue/${esc(c.id)}">${esc(c.title)}</a><small class="code-inline">${esc(c.id)}</small></td><td>${statusPill(c.status)} ${pill('Flagged for human inspection', 'red', 'alert')}</td><td>${esc(c.area)}</td><td>${c.ageDays} d</td></tr>`).join('')}
+      </tbody></table></div>`, 'panel-flush panel-flagged mt') : ''}
+    ${contestedList && contestedList.items.length ? panel(`${panelHead('Contested closures awaiting supervisor decision', pill(contestedList.total, 'red', 'scale'), 'Human review required')}
       <div class="table-wrap"><table class="data-table"><caption class="sr-only">Contested closures</caption><thead><tr><th scope="col">Complaint</th><th scope="col">Status</th><th scope="col">Area</th><th scope="col">Age</th></tr></thead><tbody>
-      ${contestedList.items.map(c => `<tr><td><a href="#/issue/${esc(c.id)}">${esc(c.title)}</a><small class="code-inline">${esc(c.id)}</small></td><td>${statusPill(c.status)}${c.integrityFlagged ? ' <span class="pill pill-red">Flagged for human inspection</span>' : ''}</td><td>${esc(c.area)}</td><td>${c.ageDays} d</td></tr>`).join('')}
-      </tbody></table></div>`, 'panel-flush mt') : ''}
+      ${contestedList.items.map(c => `<tr class="is-urgent"><td><a href="#/issue/${esc(c.id)}">${esc(c.title)}</a><small class="code-inline">${esc(c.id)}</small></td><td>${statusPill(c.status)}${c.integrityFlagged ? ' ' + pill('Flagged for human inspection', 'red', 'alert') : ''}</td><td>${esc(c.area)}</td><td>${c.ageDays} d</td></tr>`).join('')}
+      </tbody></table></div>`, 'panel-flush panel-urgent mt') : ''}
     ${d.unverifiedWard ? notice(`<strong>${d.unverifiedWard.total}</strong> ${d.unverifiedWard.total === 1 ? 'complaint has' : 'complaints have'} no verified ward (${d.unverifiedWard.open} open). No official ward boundary file is loaded, so wards are not set automatically. <a href="#/official/supervisor/unverified">Set wards</a>.`, 'info', 'alert') : ''}
     ${list ? panel(`${panelHead('Unresolved complaints in this ward', `<span class="pill">${list.total}</span>`)}
       ${complaintRows ? `<div class="table-wrap"><table class="data-table"><caption class="sr-only">Unresolved complaints</caption><thead><tr><th scope="col">Complaint</th><th scope="col">Status</th><th scope="col">Age</th><th scope="col">Assigned to</th><th scope="col">Priority</th></tr></thead><tbody>${complaintRows}</tbody></table></div>` : empty('Nothing unresolved', 'Every complaint in this ward is marked resolved.')}`, 'panel-flush') : ''}
     ${zoneRows ? panel(`${panelHead('By zone', '', 'Open a zone to see its wards')}<div class="table-wrap"><table class="data-table"><caption class="sr-only">Complaints by zone</caption><thead><tr><th scope="col">Zone</th>${COUNT_HEAD}</tr></thead><tbody>${zoneRows}</tbody></table></div>`, 'panel-flush mt') : ''}
     ${deptSla && deptSla.departments.length ? panel(`${panelHead('Department SLA overview', `<span class="pill ${deptSla.totals.breached ? 'pill-red' : 'pill-green'}">${deptSla.totals.breached} breached</span>`, 'Same SLA logic as staff queue')}
-      <p class="micro" style="padding:0 1rem .6rem">${esc(deptSla.slaDisclaimer || 'Illustrative prototype targets — not official BBMP deadlines.')}</p>
+      <p class="micro panel-pad">${esc(deptSla.slaDisclaimer || 'Illustrative prototype targets — not official BBMP deadlines.')}</p>
       <div class="table-wrap"><table class="data-table"><caption class="sr-only">Department SLA overview</caption><thead><tr><th scope="col">Department</th><th scope="col">Total</th><th scope="col">Breached</th><th scope="col">Approaching</th><th scope="col">Within target</th><th scope="col">Critical / High</th></tr></thead><tbody>
-      ${deptSla.departments.map(dept => `<tr><th scope="row">${esc(dept.department)}</th><td>${dept.total}</td><td>${dept.breached ? `<span class="pill pill-red">${dept.breached}</span>` : '0'}</td><td>${dept.approaching}</td><td>${dept.withinTarget}</td><td>${dept.criticalHigh}</td></tr>`).join('')}
+      ${deptSla.departments.map(dept => `<tr><th scope="row">${esc(dept.department)}</th><td>${dept.total}</td><td>${dept.breached ? pill(dept.breached, 'red', 'alert') : '0'}</td><td>${dept.approaching}</td><td>${dept.withinTarget}</td><td>${dept.criticalHigh}</td></tr>`).join('')}
       </tbody></table></div>`, 'panel-flush mt') : ''}
     ${d.level !== 'ward' ? panel(`${panelHead('By ward', '', d.level === 'city' ? 'Wards with complaints' : 'Every ward in the zone')}${wardRows ? `<div class="table-wrap"><table class="data-table"><caption class="sr-only">Complaints by ward</caption><thead><tr><th scope="col">Ward</th>${COUNT_HEAD}</tr></thead><tbody>${wardRows}</tbody></table></div>` : empty('No complaints with a verified ward yet', 'Set wards on unverified complaints to see them here.')}`, 'panel-flush mt') : ''}
     ${panel(`${panelHead('By category')}${categoryRows ? `<div class="table-wrap"><table class="data-table"><caption class="sr-only">Complaints by category</caption><thead><tr><th scope="col">Category</th>${COUNT_HEAD}</tr></thead><tbody>${categoryRows}</tbody></table></div>` : empty('No complaints yet')}`, 'panel-flush mt')}`);
@@ -184,7 +184,7 @@ async function renderAllocate(root, {unverified = false} = {}) {
     </div>
     <section class="panel panel-flush mt">
       ${panelHead('Unresolved complaints', '<span class="pill" id="sup-total">—</span>', 'Oldest first')}
-      <div id="sup-list"><p class="micro">${unverified ? 'Loading…' : 'Select wards, then show complaints.'}</p></div>
+      <div id="sup-list"><p class="micro panel-pad">${unverified ? 'Loading…' : 'Select wards, then show complaints.'}</p></div>
     </section>
     ${unverified ? '' : `<section class="panel mt" aria-labelledby="alloc-title">
       ${panelHead('Allocate the selected complaints', '<span class="pill" id="alloc-count">0 selected</span>')}
@@ -210,11 +210,11 @@ async function renderAllocate(root, {unverified = false} = {}) {
   async function load() {
     const slot = $('sup-list');
     if (!unverified && !selected.length) {
-      slot.innerHTML = '<p class="micro">Select at least one ward.</p>';
+      slot.innerHTML = '<p class="micro panel-pad">Select at least one ward.</p>';
       $('sup-total').textContent = '—';
       return updateCounts();
     }
-    slot.innerHTML = '<p class="micro">Loading…</p>';
+    slot.innerHTML = `<div class="panel-pad">${skeleton('Loading complaints…')}</div>`;
     try {
       const list = await http.supervisorComplaints(token, {wards: selected, unverifiedWard: unverified, limit: 100, ...filters});
       $('sup-total').textContent = String(list.total);
@@ -224,8 +224,8 @@ async function renderAllocate(root, {unverified = false} = {}) {
           <td><a href="#/issue/${esc(c.id)}">${esc(c.title)}</a><small class="code-inline">${esc(c.id)}</small></td>
           <td>${c.ward ? `${esc(c.ward.number)} · ${esc(c.ward.name)}` : '<span class="pill">Unverified</span>'}</td>
           <td>${statusPill(c.status)}</td><td>${c.ageDays} d</td><td>${c.assignee ? esc(c.assignee.displayName) : '—'}</td>
-          <td>${c.priority ? esc(c.priority) : '—'}${c.dueAt ? `<small>due ${fmtDate(c.dueAt)}</small>` : ''}${c.overdue ? ' <span class="pill pill-red">Overdue</span>' : ''}</td></tr>`).join('')}</tbody></table></div>
-        ${list.total > list.items.length ? `<p class="micro">Showing the oldest ${list.items.length} of ${list.total}. Narrow the filters to see the rest.</p>` : ''}`
+          <td>${priorityLevel(c.priority)}${c.dueAt ? `<small>due ${fmtDate(c.dueAt)}</small>` : ''}${c.overdue ? ' ' + pill('Overdue', 'red', 'clock') : ''}</td></tr>`).join('')}</tbody></table></div>
+        ${list.total > list.items.length ? `<p class="micro panel-pad">Showing the oldest ${list.items.length} of ${list.total}. Narrow the filters to see the rest.</p>` : ''}`
         : empty('No unresolved complaints', unverified ? 'Every complaint has a verified ward.' : 'Nothing matches these wards and filters.');
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) return failed(root, 'Allocate complaints', err);

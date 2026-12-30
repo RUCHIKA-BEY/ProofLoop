@@ -15,9 +15,9 @@ export async function renderMapPage(root) {
   root.innerHTML = workspaceShell({title: 'City map', body: `
     ${heading({eyebrow: 'Open map · Bengaluru', title: 'City map', lead: 'Symbols show the issue type. Colour shows administrative resolution. Verification is stated separately in every popup and list row.'})}
     <section class="map-legend" aria-label="Map legend">
-      <p class="legend-item"><span class="legend-ring resolved" aria-hidden="true"></span><span><strong>Green circle</strong> · marked resolved, with no open dispute or recheck</span></p>
-      <p class="legend-item"><span class="legend-ring unresolved" aria-hidden="true"></span><span><strong>Red circle</strong> · unresolved, disputed, or awaiting reinspection</span></p>
-      <p class="legend-item"><span class="legend-cluster" aria-hidden="true">3</span><span><strong>Numbered navy cluster</strong> · several reports, which may mix statuses</span></p>
+      <p class="legend-item"><span class="legend-ring resolved" aria-hidden="true"></span><span><strong>Green circle</strong> · marked resolved, with a tick on the pin and no open dispute or recheck</span></p>
+      <p class="legend-item"><span class="legend-ring unresolved" aria-hidden="true"></span><span><strong>Red circle</strong> · peach pin, unresolved, disputed, or awaiting reinspection</span></p>
+      <p class="legend-item"><span class="legend-cluster" aria-hidden="true">3</span><span><strong>Numbered blue cluster</strong> · several reports, which may mix statuses</span></p>
     </section>
     <div class="map-layout">
       <section class="map-stage" aria-label="Map">

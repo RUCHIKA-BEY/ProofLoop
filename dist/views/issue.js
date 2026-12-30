@@ -1,7 +1,7 @@
 // Case detail: shared evidence, repair history, verification, community reviews and admin actions.
 import {api, esc, inServiceArea} from '../services.js';
 import {inspectJpegFile} from '../exif.js';
-import {icon, categoryIcon, resolutionState, workspaceShell, heading, btn, statusPill, verificationPill, priorityPill, notice, panel, panelHead, toast, fmtDate, fmtDateTime, openLightbox, coords, empty, pill} from '../ui.js';
+import {brandText, icon, categoryIcon, resolutionState, workspaceShell, heading, btn, statusPill, verificationPill, statePills, priorityPill, notice, panel, panelHead, toast, fmtDate, fmtDateTime, openLightbox, coords, empty, pill} from '../ui.js';
 import {viewer, addCleanup, state} from '../state.js';
 import {locationSourceLabel} from '../presentation.js';
 import {navigate, rerender} from '../router.js';
@@ -49,7 +49,7 @@ function figure({title, url, mediaType, gps, emptyGeo, captured, uploaded, label
 }
 
 export async function renderIssue(root, id) {
-  // Server mode, signed-in staff: the same case page, built from the CivicLens server (views/server-case.js).
+  // Server mode, signed-in staff: the same case page, built from the ProofLoop server (views/server-case.js).
   if (await usesServerRecords()) return renderServerCase(root, id);
   if (await reportMode() === 'backend') return navigate('track/' + encodeURIComponent(id));
   const v = viewer();
@@ -82,13 +82,13 @@ export async function renderIssue(root, id) {
         ${e.note ? `<p>${esc(e.note)}</p>` : ''}<p class="micro">${e.by === 'citizen' ? 'Citizen response' : 'Civic team'} · earlier records are kept</p></li>`).join('')}</ol>`
     : '<p class="micro">No verification events yet.</p>';
 
-  const timeline = d.timeline.slice().reverse().map(t => `<li><div class="tl-head"><strong>${esc(t.status)}</strong><time datetime="${esc(t.date)}">${fmtDate(t.date)}</time></div><p>${esc(t.text)}</p></li>`).join('');
+  const timeline = d.timeline.slice().reverse().map(t => `<li><div class="tl-head"><strong>${esc(t.status)}</strong><time datetime="${esc(t.date)}">${fmtDate(t.date)}</time></div><p>${esc(brandText(t.text))}</p></li>`).join('');
 
   const reviews = d.reviews.slice().reverse();
   const reviewList = reviews.length
     ? `<ul class="review-list">${reviews.map(rv => `<li class="review">
         <span class="review-avatar" aria-hidden="true">${esc((rv.author || 'N')[0].toUpperCase())}</span>
-        <div><div class="review-head"><strong>${esc(rv.author)}</strong><span class="stars" role="img" aria-label="Rated ${rv.rating} out of 5">${'★'.repeat(rv.rating)}<span class="stars-off">${'★'.repeat(5 - rv.rating)}</span></span></div>
+        <div><div class="review-head"><strong>${esc(rv.author)}</strong><span class="stars" role="img" aria-label="Rated ${rv.rating} out of 5">${icon('star').repeat(rv.rating)}<span class="stars-off">${icon('star').repeat(5 - rv.rating)}</span></span></div>
         <p>${esc(rv.text)}</p><p class="micro">${fmtDate(rv.date)}${rv.sample ? ' · illustrative sample review' : ''}</p></div>
       </li>`).join('')}</ul>`
     : empty('No community reviews yet', 'Be the first to share what you observed.');
@@ -149,7 +149,7 @@ export async function renderIssue(root, id) {
     </section>
     <section class="panel" aria-labelledby="verify-title">
       ${panelHead('Does the repair hold up?', '', 'Separate from official status')}
-      <p class="micro">Lifecycle: ${statusPill(d.status)} Verification: ${verificationPill(d.verification)}</p>
+      <p class="micro"><span class="label-pair">Lifecycle: ${statusPill(d.status)}</span> <span class="label-pair">Verification: ${verificationPill(d.verification)}</span></p>
       ${citizenActions}
       <p class="micro mt">Green circles show administrative completion only. A dispute or reinspection keeps the case red on the map.</p>
     </section>
@@ -159,7 +159,7 @@ export async function renderIssue(root, id) {
     ${heading({eyebrow: `${esc(d.id)} · ${esc(d.category)}`, title: esc(d.title), lead: `${esc(d.area)} · ${esc(d.department)}`, actions: `<a class="btn btn-secondary" href="#/${admin ? 'official' : 'resident'}/map">${icon('pin')}<span>View on map</span></a>`})}
     <div class="state-strip ${solved.className}">
       <span class="state-symbol" aria-hidden="true">${categoryIcon(d.category)}</span>
-      <div class="state-text"><p class="state-label"><strong>${esc(solved.label)}</strong></p><p class="state-sub">${statusPill(d.status)} ${verificationPill(d.verification)}</p></div>
+      <div class="state-text"><p class="state-label"><strong>${esc(solved.label)}</strong></p><p class="state-sub">${statePills(d.status, d.verification)}</p></div>
       ${d.recurrence ? `<span class="pill pill-red">${icon('refresh', 'pill-icon')}<span>${d.recurrence} recurrence record${d.recurrence === 1 ? '' : 's'}</span></span>` : ''}
     </div>
     <div class="detail-layout">

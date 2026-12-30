@@ -51,7 +51,7 @@ export async function renderIntelligence(root) {
     ).join('') + '</div>';
 
   const serverNote = isServer
-    ? notice('Connected to the CivicLens backend. Tabs load live data from authenticated API endpoints.', 'info', 'check')
+    ? notice('Connected to the ProofLoop backend. Tabs load live data from authenticated API endpoints.', 'info', 'check')
     : notice('Showing illustrative demo data. Sign in as staff and set api-config.json mode to "backend" to connect to a live server.', 'warn', 'alert');
 
   root.innerHTML = workspaceShell({title: 'Intelligence studio', body:

@@ -3,7 +3,7 @@
 // state, three-state closure status, append-only event timeline with truncated + copyable SHA-256
 // hashes, QR code pointing to this human-readable verification page, and the exact technical claim.
 import {esc} from '../services.js';
-import {icon, btn, statusPill, verificationPill, resolutionState, heading, notice, publicTopbar, fmtDateTime, pill} from '../ui.js';
+import {icon, btn, statePills, resolutionState, heading, notice, publicTopbar, publicFooter, skeleton, fmtDateTime, pill} from '../ui.js';
 import {reportMode} from '../report-gateway.js';
 import {loadApiConfig} from '../api-config.js';
 import {serverClient} from '../server-records.js';
@@ -56,7 +56,7 @@ export function renderReceiptHtml(result, {pageUrl, apiUrl = null, error = null}
     return `${notice(`<strong>Verification unavailable.</strong> ${esc(error)} No integrity badge can be shown until the server responds.`, 'warn', 'alert', 'mt')}${claimBanner}`;
   }
   if (!result) {
-    return `${notice('<strong>Verification unavailable.</strong> No complaint with that ID was found on the CivicLens server.', 'warn', 'alert', 'mt')}${claimBanner}`;
+    return `${notice('<strong>Verification unavailable.</strong> No complaint with that ID was found on the ProofLoop server.', 'warn', 'alert', 'mt')}${claimBanner}`;
   }
 
   const state_ = resolutionState({status: result.status, verification: result.verification});
@@ -67,12 +67,12 @@ export function renderReceiptHtml(result, {pageUrl, apiUrl = null, error = null}
 
   if (result.verified === true && result.chainStatus === 'verified') {
     verdictTone = 'success';
-    verdictIcon = 'check';
+    verdictIcon = 'shield';
     verdictTitle = `Hash chain verified (${result.verifiedEvents} ${result.verifiedEvents === 1 ? 'event' : 'events'})`;
     verdictBody = `Every SHA-256 link from genesis to head recomputed cleanly at ${esc(fmtDateTime(result.verifiedAt))}.`;
   } else if (result.verified === true && result.chainStatus === 'verified_from_boundary') {
     verdictTone = 'info';
-    verdictIcon = 'check';
+    verdictIcon = 'link';
     verdictTitle = `Chain verified from boundary (${result.verifiedEvents} hashed ${result.verifiedEvents === 1 ? 'event' : 'events'})`;
     verdictBody = `All hashed events from the boundary event onward verified at ${esc(fmtDateTime(result.verifiedAt))}. ${esc(result.legacyNotice || '')}`;
   } else if (result.chainStatus === 'tampered') {
@@ -89,13 +89,13 @@ export function renderReceiptHtml(result, {pageUrl, apiUrl = null, error = null}
         try { svg = renderQrSvg(pageUrl, {label: `QR code to verify resolution receipt for ${result.complaintId}`, px: 176}); } catch { svg = ''; }
         return `<section class="panel mt" id="receipt-qr" aria-labelledby="receipt-qr-title">
           <h2 id="receipt-qr-title">Independent verification QR code</h2>
-          <div class="row-actions" style="align-items:center;gap:1.25rem;flex-wrap:wrap">
-            ${svg ? `<div style="background:#fff;padding:.5rem;border:1px solid var(--border,#dce3ea);border-radius:.5rem;display:inline-flex">${svg}</div>` : ''}
-            <div style="min-width:220px;flex:1">
+          <div class="qr-row">
+            ${svg ? `<div class="qr-frame">${svg}</div>` : ''}
+            <div>
               <p class="micro">Scan on another device to open this human-readable verification page and re-run the server check live.</p>
-              <p class="micro"><strong>Verification URL:</strong> <a class="inline-link code-inline" href="${esc(pageUrl)}" style="word-break:break-all">${esc(pageUrl)}</a></p>
+              <p class="micro"><strong>Verification URL:</strong> <a class="inline-link code-inline" href="${esc(pageUrl)}">${esc(pageUrl)}</a></p>
               ${btn(icon('copy') + '<span>Copy verification URL</span>', `data-copy="${esc(pageUrl)}"`, 'secondary', 'btn-sm')}
-              ${apiUrl ? `<p class="micro mt">Raw JSON proof: <a class="inline-link code-inline" href="${esc(apiUrl)}" target="_blank" rel="noopener" style="word-break:break-all">${esc(apiUrl)}</a></p>` : ''}
+              ${apiUrl ? `<p class="micro mt">Raw JSON proof: <a class="inline-link code-inline" href="${esc(apiUrl)}" target="_blank" rel="noopener">${esc(apiUrl)}</a></p>` : ''}
             </div>
           </div>
         </section>`;
@@ -116,45 +116,47 @@ export function renderReceiptHtml(result, {pageUrl, apiUrl = null, error = null}
     if (meta.notice) extras.push(meta.notice);
     const fullHash = esc(ev.hash || '');
     const fullPrev = esc(ev.previousHash || 'GENESIS');
-    return `<li>
+    return `<li data-event="${esc(ev.eventType)}"><span class="block-num" aria-hidden="true">${esc(ev.seq)}</span><div class="chain-block">
       <div class="tl-head">
         <strong>#${esc(ev.seq)} · ${esc(label)}</strong>
         <time datetime="${esc(ev.timestamp)}">${fmtDateTime(ev.timestamp)}</time>
       </div>
       <p class="micro">Actor role: <strong>${esc(roleLabel)}</strong>${extras.length ? ` · ${esc(extras.join(' · '))}` : ''}</p>
-      <p class="micro">
-        Hash: <code class="code-inline" title="${fullHash}">${esc(shortHash(ev.hash))}</code>
-        ${btn('Copy hash', `data-copy="${fullHash}"`, 'ghost', 'btn-sm')}
-        · Prev: <code class="code-inline" title="${fullPrev}">${esc(shortHash(ev.previousHash))}</code>
-      </p>
-    </li>`;
+      <div class="hash-row">
+        <span>Hash: <code class="code-inline" title="${fullHash}">${esc(shortHash(ev.hash))}</code></span>
+        <span>Prev: <code class="code-inline" title="${fullPrev}">${esc(shortHash(ev.previousHash))}</code></span>
+        ${btn(icon('copy') + '<span>Copy hash</span>', `data-copy="${fullHash}"`, 'ghost', 'btn-sm')}
+      </div>
+    </div></li>`;
   }).join('');
 
-  return `<article class="panel mt" id="resolution-receipt" aria-labelledby="receipt-id-title" data-chain-status="${esc(result.chainStatus)}" data-verified="${String(result.verified === true)}">
+  return `<article class="panel receipt-card mt" id="resolution-receipt" aria-labelledby="receipt-id-title" data-chain-status="${esc(result.chainStatus)}" data-verified="${String(result.verified === true)}">
+      <div class="receipt-verdict" data-tone="${verdictTone}"><span class="verdict-seal">${icon(verdictIcon)}</span><div><h3>${verdictTitle}</h3><p>${verdictBody}</p></div></div>
+      <div class="receipt-inner">
       <header class="track-head">
         <div><p class="eyebrow">Hash-chained Resolution Receipt · ${esc(result.hashAlgorithm)} v${esc(result.hashVersion)}</p><h2 id="receipt-id-title" class="code-inline">${esc(result.complaintId)}</h2></div>
-        <div class="pill-row">${statusPill(result.status)}${verificationPill(result.verification)}</div>
+        <div class="pill-row">${statePills(result.status, result.verification)}</div>
       </header>
-      <p class="micro"><strong>Closure state:</strong> ${esc(state_.label)} · Checked ${esc(fmtDateTime(result.verifiedAt))}</p>
-      ${notice(`<strong>${verdictTitle}</strong><br>${verdictBody}`, verdictTone, verdictIcon, 'mt')}
+      <p class="closure-state ${state_.className}"><span class="state-dot ${state_.className}" aria-hidden="true"></span><span>Closure state: ${esc(state_.label)} <span class="micro">· Checked ${esc(fmtDateTime(result.verifiedAt))}</span></span></p>
       ${claimBanner}
       ${result.failure && result.chainStatus === 'tampered' ? `<dl class="meta-list two-col mt">
         <div><dt>Broken event</dt><dd class="code-inline">${esc(result.failure.eventId || '—')} (seq ${esc(result.failure.seq ?? '—')})</dd></div>
         <div><dt>Verified before failure</dt><dd>${esc(result.verifiedEvents)}</dd></div>
-        <div><dt>Stored hash</dt><dd class="code-inline" style="word-break:break-all">${esc(result.failure.storedHash || '—')}</dd></div>
-        <div><dt>Recomputed hash</dt><dd class="code-inline" style="word-break:break-all">${esc(result.failure.recomputedHash || '—')}</dd></div>
-        ${result.failure.expectedPrevHash !== undefined ? `<div><dt>Expected previous hash</dt><dd class="code-inline" style="word-break:break-all">${esc(result.failure.expectedPrevHash ?? 'GENESIS')}</dd></div>` : ''}
+        <div><dt>Stored hash</dt><dd class="code-inline">${esc(result.failure.storedHash || '—')}</dd></div>
+        <div><dt>Recomputed hash</dt><dd class="code-inline">${esc(result.failure.recomputedHash || '—')}</dd></div>
+        ${result.failure.expectedPrevHash !== undefined ? `<div><dt>Expected previous hash</dt><dd class="code-inline">${esc(result.failure.expectedPrevHash ?? 'GENESIS')}</dd></div>` : ''}
       </dl>` : ''}
       <footer class="track-foot mt">
         <a class="btn btn-secondary" href="#/track/${esc(result.complaintId)}">${icon('search')}<span>Back to public tracking</span></a>
         ${pill(`${result.verifiedEvents} / ${result.totalEvents} verified`, result.verified ? 'green' : 'red', result.verified ? 'check' : 'alert')}
       </footer>
+      </div>
     </article>
     ${qrBlock}
     <section class="panel mt" aria-labelledby="receipt-timeline-title">
       <h2 id="receipt-timeline-title">Cryptographic event timeline</h2>
       <p class="micro">Chronological append-only ledger events. Personal details, raw notes, staff names, and private evidence URLs are never included here.</p>
-      ${events ? `<ol class="timeline mt">${events}</ol>` : '<p class="micro mt">No hash-chained events recorded yet for this complaint.</p>'}
+      ${events ? `<ol class="chain">${events}</ol>` : '<p class="micro mt">No hash-chained events recorded yet for this complaint.</p>'}
     </section>`;
 }
 
@@ -168,8 +170,9 @@ export async function renderVerifyReceipt(root, rawId = '') {
         title: 'Resolution Receipt',
         lead: 'Verify that this complaint’s recorded lifecycle history has not been silently altered since it was written.'
       })}
-      <div id="verify-receipt-slot" role="status" aria-live="polite"><p class="micro">Verifying event hash chain for <strong>${esc(id)}</strong>…</p></div>
+      <div id="verify-receipt-slot" role="status" aria-live="polite">${skeleton(`Verifying event hash chain for <strong>${esc(id)}</strong>…`, 2)}</div>
     </main>
+    ${publicFooter()}
   </div>`;
   const slot = root.querySelector('#verify-receipt-slot');
   if (!id) {

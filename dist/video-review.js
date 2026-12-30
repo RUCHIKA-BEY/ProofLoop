@@ -248,7 +248,7 @@ export async function mountVideoReview({root, actor, records, toast}) {
     root.querySelector('#export-review')?.addEventListener('click', async () => {
       try {
         const report = await service.export(actor, clip.id);
-        save(new Blob([JSON.stringify(report, null, 2)], {type: 'application/json'}), `CivicLens-video-review-${clip.id}.json`);
+        save(new Blob([JSON.stringify(report, null, 2)], {type: 'application/json'}), `ProofLoop-video-review-${clip.id}.json`);
       } catch (error) {
         toast(error.message, 'error');
       }
@@ -256,7 +256,7 @@ export async function mountVideoReview({root, actor, records, toast}) {
     root.querySelectorAll('[data-frame]').forEach(b => b.onclick = async () => {
       try {
         const frame = await service.frame(actor, clip.id, b.dataset.frame);
-        if (frame) save(frame, `CivicLens-review-frame-${b.dataset.frame}.jpg`);
+        if (frame) save(frame, `ProofLoop-review-frame-${b.dataset.frame}.jpg`);
         else toast('No frame was saved for this observation.', 'warn');
       } catch (error) {
         toast(error.message, 'error');
@@ -272,15 +272,15 @@ export async function mountVideoReview({root, actor, records, toast}) {
     canvas.height = player.videoHeight + strip;
     const ctx = canvas.getContext('2d');
     ctx.drawImage(player, 0, 0, player.videoWidth, player.videoHeight);
-    ctx.fillStyle = '#18324A';
+    ctx.fillStyle = '#1E293B';
     ctx.fillRect(0, player.videoHeight, canvas.width, strip);
-    ctx.fillStyle = '#F07861';
+    ctx.fillStyle = '#F6B28A';
     ctx.fillRect(0, player.videoHeight, Math.max(6, canvas.width * 0.008), strip);
     const fs = Math.max(13, Math.round(canvas.width * 0.02));
     const family = 'Inter, "Segoe UI", Arial, sans-serif';
     ctx.fillStyle = '#FFFFFF';
     ctx.font = `700 ${fs}px ${family}`;
-    ctx.fillText(`NAMMA CIVICLENS · ${formatTime(at)} · MANUAL REVIEW`, fs, player.videoHeight + strip * 0.4, canvas.width - fs * 2);
+    ctx.fillText(`PROOFLOOP · ${formatTime(at)} · MANUAL REVIEW`, fs, player.videoHeight + strip * 0.4, canvas.width - fs * 2);
     ctx.font = `500 ${Math.round(fs * 0.8)}px ${family}`;
     ctx.fillStyle = '#D9D9D2';
     ctx.fillText(`${c.name} · ${kind} · not AI-classified`, fs, player.videoHeight + strip * 0.76, canvas.width - fs * 2);
