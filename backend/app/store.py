@@ -4922,6 +4922,140 @@ class ComplaintStore:
         }
 
 
+    # ---------- Task 5: Read-only Ward-Works & SLA Priority queries (no schema changes, no writes) ----------
+
+    def ward_promise_counts(self) -> tuple[dict[int, dict[str, int]], dict[str, int]]:
+        """Read-only current-state complaint counts grouped by e-Aasthi ward number and status.
+        Merged duplicates are excluded (counted once through their canonical complaint). Historical
+        events are never counted as additional complaints."""
+        by_ward: dict[int, dict[str, int]] = {}
+        missing_ward: dict[str, int] = {}
+        try:
+            with closing(self._connect()) as conn:
+                rows = conn.execute(
+                    "SELECT w.ward_number, c.status, COUNT(*) AS n "
+                    "FROM complaints c LEFT JOIN wards w ON w.pk = c.ward_pk "
+                    "WHERE c.merged_into_pk IS NULL "
+                    "GROUP BY w.ward_number, c.status"
+                ).fetchall()
+        except DB_ERRORS as exc:
+            raise StoreError("Ward complaint counts could not be read") from exc
+        for r in rows:
+            status = r["status"]
+            n = int(r["n"])
+            if r["ward_number"] is None:
+                missing_ward[status] = missing_ward.get(status, 0) + n
+            else:
+                wn = int(r["ward_number"])
+                bucket = by_ward.setdefault(wn, {})
+                bucket[status] = bucket.get(status, 0) + n
+        return by_ward, missing_ward
+
+    def _sla_rows_query(self, conn, *, where: str = "", params: tuple = ()) -> list:
+        return conn.execute(
+            "SELECT c.pk, c.public_id, c.title, c.category, c.area, c.status, c.verification, "
+            "c.department, c.priority, c.created_at, c.updated_at, "
+            "w.ward_number, w.name AS ward_name, z.zone_number, z.name AS zone_name, "
+            "(SELECT COUNT(*) FROM complaint_merges m WHERE m.canonical_pk = c.pk AND m.reverted_at IS NULL) AS recurrence_count, "
+            "(SELECT COUNT(*) FROM complaint_assignments a WHERE a.complaint_pk = c.pk) AS assignment_count, "
+            "(SELECT COUNT(*) FROM resolution_events re WHERE re.complaint_pk = c.pk AND re.event_type = 'citizen_disputed') AS dispute_event_count, "
+            "(SELECT MAX(re.created_at) FROM resolution_events re WHERE re.complaint_pk = c.pk AND re.event_type IN ('verified', 'citizen_confirmed')) AS verified_event_at, "
+            "(SELECT MAX(re.created_at) FROM resolution_events re WHERE re.complaint_pk = c.pk AND re.event_type IN ('closure_claimed', 'dispute_rejected')) AS claimed_event_at, "
+            "(SELECT MAX(re.created_at) FROM resolution_events re WHERE re.complaint_pk = c.pk AND re.event_type = 'provisionally_closed_unverified') AS provisional_event_at, "
+            "(SELECT MAX(rr.claimed_at) FROM resolution_rounds rr WHERE rr.complaint_pk = c.pk) AS latest_claim_at "
+            "FROM complaints c "
+            "LEFT JOIN wards w ON w.pk = c.ward_pk "
+            "LEFT JOIN zones z ON z.pk = w.zone_pk"
+            + where,
+            params,
+        ).fetchall()
+
+    @staticmethod
+    def _sla_row_to_input(r) -> dict:
+        status = r["status"]
+        if status == "Verified Resolved":
+            closure_ts = r["verified_event_at"] or r["claimed_event_at"] or r["latest_claim_at"] or r["updated_at"]
+        elif status == "Provisionally Closed-Unverified":
+            closure_ts = r["provisional_event_at"] or r["latest_claim_at"] or r["updated_at"]
+        elif status == "Marked Resolved":
+            closure_ts = r["claimed_event_at"] or r["latest_claim_at"] or r["updated_at"]
+        else:
+            closure_ts = None
+
+        ward_num = int(r["ward_number"]) if r["ward_number"] is not None else None
+        ward_name = r["ward_name"]
+        ward_label = f"Ward {ward_num} · {ward_name}" if ward_num is not None and ward_name else "Unassigned / unverified ward"
+        assignment_count = int(r["assignment_count"]) if r["assignment_count"] is not None else 0
+        bounce_count = max(0, assignment_count - 1)
+        return {
+            "complaint": {
+                "id": r["public_id"],
+                "title": r["title"],
+                "category": r["category"],
+                "area": r["area"],
+                "status": status,
+                "verification": r["verification"],
+                "department": r["department"],
+                "priority": r["priority"],
+                "created": r["created_at"],
+                "updated": r["updated_at"],
+                "wardNumber": ward_num,
+                "wardName": ward_name,
+                "zoneNumber": int(r["zone_number"]) if r["zone_number"] is not None else None,
+                "zoneName": r["zone_name"],
+                "wardLabel": ward_label,
+            },
+            "recurrenceCount": int(r["recurrence_count"]),
+            "disputeCount": int(r["dispute_event_count"]),
+            "closureTimestamp": closure_ts,
+            "assignmentBounceCount": bounce_count,
+        }
+
+    def sla_queue_inputs(self, staff_pk: int) -> list[dict]:
+        """Read-only SLA/priority inputs for canonical complaints in the signed-in staff member's scope."""
+        try:
+            with closing(self._connect()) as conn:
+                actor = self._actor(conn, staff_pk)
+                where = " WHERE c.merged_into_pk IS NULL"
+                params: tuple = ()
+                if not lc.has_role(actor, "supervisor"):
+                    marks = ", ".join("?" * len(actor["departmentPks"])) or "NULL"
+                    where += f" AND (c.department_pk IS NULL OR c.department_pk IN ({marks}) OR c.assigned_staff_pk = ?)"
+                    params = (*actor["departmentPks"], actor["pk"])
+                rows = self._sla_rows_query(conn, where=where, params=params)
+        except RuleViolation:
+            raise
+        except DB_ERRORS as exc:
+            raise StoreError("Priority queue data could not be read") from exc
+        return [self._sla_row_to_input(r) for r in rows]
+
+    def supervisor_sla_inputs(self, staff_pk: int) -> list[dict]:
+        """Read-only SLA/priority inputs for all canonical complaints visible to a supervisor or admin."""
+        def run(conn, actor, allowed):
+            if allowed is None:
+                where = " WHERE c.merged_into_pk IS NULL"
+                params: tuple = ()
+            else:
+                pks = list(allowed)
+                marks = ", ".join("?" * len(pks)) or "NULL"
+                where = f" WHERE c.merged_into_pk IS NULL AND c.ward_pk IN ({marks})"
+                params = tuple(pks)
+            rows = self._sla_rows_query(conn, where=where, params=params)
+            return [self._sla_row_to_input(r) for r in rows]
+        return self._supervisor_read(staff_pk, "SLA overview", run)
+
+    def public_sla_input(self, public_id: str) -> dict | None:
+        """Read-only SLA input for a single complaint (public transparency view)."""
+        try:
+            with closing(self._connect()) as conn:
+                rows = self._sla_rows_query(conn, where=" WHERE c.public_id = ?", params=(public_id,))
+        except DB_ERRORS as exc:
+            raise StoreError("SLA summary could not be read") from exc
+        if not rows:
+            return None
+        return self._sla_row_to_input(rows[0])
+
+
 def _today_ist() -> str:
     """Today's date in India (UTC+05:30, no daylight saving) as YYYY-MM-DD: work-order due dates are local dates."""
     return (datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)).date().isoformat()

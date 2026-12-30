@@ -133,6 +133,48 @@ export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, timeout
       }
     },
 
+    // ---------- Ward-Works Promise Layer & SLA Priority Engine (read-only) ----------
+
+    /** GET /wards/promises. Public read-only overview of Hebbal Division tender wards + live counts. */
+    async listWardPromises() {
+      return toWardPromisesOverview(await request('GET', '/wards/promises'));
+    },
+
+    /** GET /wards/{wardNumber}/promises. Public read-only promise view for one ward (null on 404). */
+    async getWardPromise(wardNumber) {
+      try {
+        return toWardPromiseDetail(await request('GET', `/wards/${encodeURIComponent(wardNumber)}/promises`));
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 404) return null;
+        throw err;
+      }
+    },
+
+    /** GET /complaints/{id}/sla. Public citizen-safe SLA transparency summary + ward link (null on 404). */
+    async getPublicSla(id) {
+      try {
+        return toPublicSla(await request('GET', `/complaints/${encodeURIComponent(id)}/sla`));
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 404) return null;
+        throw err;
+      }
+    },
+
+    /** GET /staff/priority-queue. Breached-first deterministic priority queue (staff token in header). */
+    async getStaffPriorityQueue(token, { category = '', department = '', slaState = '', band = '', limit = 50, offset = 0 } = {}) {
+      const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+      if (category) params.set('category', category);
+      if (department) params.set('department', department);
+      if (slaState) params.set('slaState', slaState);
+      if (band) params.set('band', band);
+      return toPriorityQueue(await request('GET', `/staff/priority-queue?${params}`, undefined, { headers: staffAuth(token) }));
+    },
+
+    /** GET /staff/supervisor/sla-departments. Department SLA counts (supervisor/admin token in header). */
+    async getSupervisorDepartmentSla(token) {
+      return toDepartmentSla(await request('GET', '/staff/supervisor/sla-departments', undefined, { headers: staffAuth(token) }));
+    },
+
     /**
      * POST /complaints/{id}/evidence as multipart/form-data. The upload token goes in the
      * Authorization header, never the URL. Safe to repeat: the server returns the existing record
@@ -1379,5 +1421,201 @@ export function toReceiptVerification(d) {
     claim: String(d.claim ?? ''),
     failure: fail,
     events
+  };
+}
+
+function toLiveCounts(c) {
+  const n = k => Number(c?.[k]) || 0;
+  return {
+    total: n('total'),
+    submitted: n('submitted'),
+    inProgress: n('inProgress'),
+    markedResolved: n('markedResolved'),
+    verifiedResolved: n('verifiedResolved'),
+    provisionallyClosedUnverified: n('provisionallyClosedUnverified'),
+    disputed: n('disputed')
+  };
+}
+
+function toWardPromisesOverview(d) {
+  if (!d || typeof d !== 'object' || !Array.isArray(d.wards)) {
+    throw new ApiError('The server sent a ward-works summary this app could not read.', { code: 'malformed_response' });
+  }
+  return {
+    tenderRef: String(d.tenderRef ?? ''),
+    tenderDate: d.tenderDate ?? null,
+    bidDue: d.bidDue ?? null,
+    sourceLabel: String(d.sourceLabel ?? ''),
+    liveDataLabel: String(d.liveDataLabel ?? ''),
+    historicalSourceLabel: String(d.historicalSourceLabel ?? ''),
+    numberingNote: String(d.numberingNote ?? ''),
+    totalWorks: Number(d.totalWorks) || 0,
+    totalEstCostLakh: Number(d.totalEstCostLakh) || 0,
+    totalEstCostLabel: String(d.totalEstCostLabel ?? 'Estimated sanctioned amount'),
+    unassignedWardComplaints: toLiveCounts(d.unassignedWardComplaints),
+    wards: d.wards.map(w => ({
+      wardNumber: Number(w.wardNumber) || 0,
+      wardName: String(w.wardName ?? ''),
+      eAasthiWardNumber: Number.isInteger(w.eAasthiWardNumber) ? w.eAasthiWardNumber : null,
+      eAasthiWardName: typeof w.eAasthiWardName === 'string' ? w.eAasthiWardName : null,
+      matchedInWardDirectory: w.matchedInWardDirectory === true,
+      workCount: Number(w.workCount) || 0,
+      totalEstCostLakh: Number(w.totalEstCostLakh) || 0,
+      liveComplaints: toLiveCounts(w.liveComplaints),
+      promiseReveal: String(w.promiseReveal ?? ''),
+      hasHistoricalBaseline: w.hasHistoricalBaseline === true
+    }))
+  };
+}
+
+function toWardPromiseDetail(d) {
+  if (!d || typeof d !== 'object' || !Array.isArray(d.works)) {
+    throw new ApiError('The server sent a ward promise record this app could not read.', { code: 'malformed_response' });
+  }
+  const hist = d.historicalBaseline && typeof d.historicalBaseline === 'object' ? d.historicalBaseline : { available: false };
+  return {
+    wardNumber: Number(d.wardNumber) || 0,
+    wardName: String(d.wardName ?? ''),
+    eAasthiWardNumber: Number.isInteger(d.eAasthiWardNumber) ? d.eAasthiWardNumber : null,
+    eAasthiWardName: typeof d.eAasthiWardName === 'string' ? d.eAasthiWardName : null,
+    matchedInWardDirectory: d.matchedInWardDirectory === true,
+    tenderRef: String(d.tenderRef ?? ''),
+    tenderDate: d.tenderDate ?? null,
+    bidDue: d.bidDue ?? null,
+    sourceLabel: String(d.sourceLabel ?? ''),
+    liveDataLabel: String(d.liveDataLabel ?? ''),
+    numberingNote: String(d.numberingNote ?? ''),
+    workCount: Number(d.workCount) || 0,
+    totalEstCostLakh: Number(d.totalEstCostLakh) || 0,
+    totalEstCostLabel: String(d.totalEstCostLabel ?? 'Estimated sanctioned amount'),
+    promiseReveal: String(d.promiseReveal ?? ''),
+    liveComplaints: toLiveCounts(d.liveComplaints),
+    works: d.works.map(w => ({
+      id: String(w.id ?? ''),
+      sl: Number.isInteger(w.sl) ? w.sl : null,
+      ward: Number(w.ward) || 0,
+      wardName: String(w.wardName ?? ''),
+      work: String(w.work ?? ''),
+      estCostLakh: Number(w.estCostLakh) || 0,
+      contractor: w.contractor ?? null,
+      completionDate: w.completionDate ?? null,
+      verificationScore: w.verificationScore ?? null,
+      contractorLabel: String(w.contractorLabel ?? 'Not in tender dataset'),
+      completionDateLabel: String(w.completionDateLabel ?? 'Not in tender dataset'),
+      verificationScoreLabel: String(w.verificationScoreLabel ?? 'Not in tender dataset')
+    })),
+    historicalBaseline: {
+      available: hist.available === true,
+      sourceLabel: String(hist.sourceLabel ?? ''),
+      wardNameInExtract: typeof hist.wardNameInExtract === 'string' ? hist.wardNameInExtract : null,
+      total: Number.isFinite(hist.total) ? Number(hist.total) : null,
+      status: hist.status && typeof hist.status === 'object' ? hist.status : {},
+      topCategories: Array.isArray(hist.topCategories) ? hist.topCategories.map(c => ({ category: String(c.category ?? ''), count: Number(c.count) || 0 })) : [],
+      note: String(hist.note ?? '')
+    }
+  };
+}
+
+function toPublicSla(d) {
+  if (!d || typeof d !== 'object' || !PUBLIC_ID.test(String(d.complaintId ?? ''))) {
+    throw new ApiError('The server sent an SLA summary this app could not read.', { code: 'malformed_response' });
+  }
+  const wl = d.wardLink && typeof d.wardLink === 'object' ? d.wardLink : {};
+  return {
+    complaintId: d.complaintId,
+    priorityBand: String(d.priorityBand ?? ''),
+    targetHours: Number(d.targetHours) || 0,
+    targetLabel: String(d.targetLabel ?? ''),
+    slaState: ['within_target', 'approaching', 'breached'].includes(d.slaState) ? d.slaState : 'within_target',
+    breached: d.breached === true,
+    frozenAtClosure: d.frozenAtClosure === true,
+    elapsedLabel: String(d.elapsedLabel ?? ''),
+    disclaimer: String(d.disclaimer ?? ''),
+    note: String(d.note ?? ''),
+    wardLink: {
+      available: wl.available === true && Number.isInteger(wl.tenderWardNumber),
+      tenderWardNumber: Number.isInteger(wl.tenderWardNumber) ? wl.tenderWardNumber : null,
+      tenderWardName: typeof wl.tenderWardName === 'string' ? wl.tenderWardName : null,
+      reason: typeof wl.reason === 'string' ? wl.reason : null
+    }
+  };
+}
+
+function toPriorityQueue(d) {
+  if (!d || typeof d !== 'object' || !Array.isArray(d.items)) {
+    throw new ApiError('The server sent a priority queue this app could not read.', { code: 'malformed_response' });
+  }
+  return {
+    algorithmVersion: String(d.algorithmVersion ?? ''),
+    computedAt: d.computedAt ?? null,
+    priorityDisclaimer: String(d.priorityDisclaimer ?? ''),
+    slaDisclaimer: String(d.slaDisclaimer ?? ''),
+    summary: {
+      total: Number(d.summary?.total) || 0,
+      breached: Number(d.summary?.breached) || 0,
+      approaching: Number(d.summary?.approaching) || 0,
+      withinTarget: Number(d.summary?.withinTarget) || 0,
+      criticalHigh: Number(d.summary?.criticalHigh) || 0
+    },
+    total: Number(d.total) || 0,
+    items: d.items.map(x => ({
+      id: String(x.id ?? ''),
+      title: String(x.title ?? ''),
+      category: String(x.category ?? ''),
+      area: String(x.area ?? ''),
+      status: String(x.status ?? ''),
+      department: String(x.department ?? ''),
+      wardLabel: String(x.wardLabel ?? 'Unassigned / unverified ward'),
+      priorityScore: Number(x.priorityScore) || 0,
+      priorityBand: String(x.priorityBand ?? ''),
+      targetHours: Number(x.targetHours) || 0,
+      targetLabel: String(x.targetLabel ?? ''),
+      slaState: String(x.slaState ?? 'within_target'),
+      breached: x.breached === true,
+      frozenAtClosure: x.frozenAtClosure === true,
+      elapsedHours: Number.isFinite(x.elapsedHours) ? Number(x.elapsedHours) : null,
+      elapsedLabel: String(x.elapsedLabel ?? ''),
+      hoursOverTarget: Number(x.hoursOverTarget) || 0,
+      explanation: String(x.explanation ?? ''),
+      assignmentBounceCount: Number.isInteger(x.assignmentBounceCount) ? x.assignmentBounceCount : null,
+      escalationNotice: typeof x.escalationNotice === 'string' ? x.escalationNotice : null,
+      escalationNoticeLabel: typeof x.escalationNoticeLabel === 'string' ? x.escalationNoticeLabel : null,
+      factors: Array.isArray(x.factors) ? x.factors.map(f => ({
+        id: String(f.id ?? ''),
+        name: String(f.name ?? ''),
+        available: f.available === true,
+        score: Number.isFinite(f.score) ? Number(f.score) : null,
+        originalWeight: Number(f.originalWeight) || 0,
+        effectiveWeight: Number(f.effectiveWeight) || 0,
+        weightedContribution: Number(f.weightedContribution) || 0,
+        explanation: String(f.explanation ?? '')
+      })) : []
+    }))
+  };
+}
+
+function toDepartmentSla(d) {
+  if (!d || typeof d !== 'object' || !Array.isArray(d.departments)) {
+    throw new ApiError('The server sent a department SLA summary this app could not read.', { code: 'malformed_response' });
+  }
+  return {
+    algorithmVersion: String(d.algorithmVersion ?? ''),
+    computedAt: d.computedAt ?? null,
+    slaDisclaimer: String(d.slaDisclaimer ?? ''),
+    totals: {
+      total: Number(d.totals?.total) || 0,
+      breached: Number(d.totals?.breached) || 0,
+      approaching: Number(d.totals?.approaching) || 0,
+      withinTarget: Number(d.totals?.withinTarget) || 0,
+      criticalHigh: Number(d.totals?.criticalHigh) || 0
+    },
+    departments: d.departments.map(dept => ({
+      department: String(dept.department ?? ''),
+      total: Number(dept.total) || 0,
+      breached: Number(dept.breached) || 0,
+      approaching: Number(dept.approaching) || 0,
+      withinTarget: Number(dept.withinTarget) || 0,
+      criticalHigh: Number(dept.criticalHigh) || 0
+    }))
   };
 }

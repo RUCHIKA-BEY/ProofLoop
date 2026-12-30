@@ -71,13 +71,15 @@ async function renderDashboard(root, zone, ward) {
   let list = null;
   let contestedList = null;
   let flaggedList = null;
+  let deptSla = null;
   try {
     d = await http.supervisorDashboard(token, {zone, ward});
     if (ward) list = await http.supervisorComplaints(token, {wards: [ward], limit: 100});
     else if (!zone) {
-      [contestedList, flaggedList] = await Promise.all([
+      [contestedList, flaggedList, deptSla] = await Promise.all([
         http.supervisorComplaints(token, {contested: true, limit: 100}),
-        http.supervisorComplaints(token, {flagged: true, limit: 100})
+        http.supervisorComplaints(token, {flagged: true, limit: 100}),
+        http.getSupervisorDepartmentSla(token).catch(() => null)
       ]);
     }
   } catch (err) {
@@ -131,6 +133,11 @@ async function renderDashboard(root, zone, ward) {
     ${list ? panel(`${panelHead('Unresolved complaints in this ward', `<span class="pill">${list.total}</span>`)}
       ${complaintRows ? `<div class="table-wrap"><table class="data-table"><caption class="sr-only">Unresolved complaints</caption><thead><tr><th scope="col">Complaint</th><th scope="col">Status</th><th scope="col">Age</th><th scope="col">Assigned to</th><th scope="col">Priority</th></tr></thead><tbody>${complaintRows}</tbody></table></div>` : empty('Nothing unresolved', 'Every complaint in this ward is marked resolved.')}`, 'panel-flush') : ''}
     ${zoneRows ? panel(`${panelHead('By zone', '', 'Open a zone to see its wards')}<div class="table-wrap"><table class="data-table"><caption class="sr-only">Complaints by zone</caption><thead><tr><th scope="col">Zone</th>${COUNT_HEAD}</tr></thead><tbody>${zoneRows}</tbody></table></div>`, 'panel-flush mt') : ''}
+    ${deptSla && deptSla.departments.length ? panel(`${panelHead('Department SLA overview', `<span class="pill ${deptSla.totals.breached ? 'pill-red' : 'pill-green'}">${deptSla.totals.breached} breached</span>`, 'Same SLA logic as staff queue')}
+      <p class="micro" style="padding:0 1rem .6rem">${esc(deptSla.slaDisclaimer || 'Illustrative prototype targets — not official BBMP deadlines.')}</p>
+      <div class="table-wrap"><table class="data-table"><caption class="sr-only">Department SLA overview</caption><thead><tr><th scope="col">Department</th><th scope="col">Total</th><th scope="col">Breached</th><th scope="col">Approaching</th><th scope="col">Within target</th><th scope="col">Critical / High</th></tr></thead><tbody>
+      ${deptSla.departments.map(dept => `<tr><th scope="row">${esc(dept.department)}</th><td>${dept.total}</td><td>${dept.breached ? `<span class="pill pill-red">${dept.breached}</span>` : '0'}</td><td>${dept.approaching}</td><td>${dept.withinTarget}</td><td>${dept.criticalHigh}</td></tr>`).join('')}
+      </tbody></table></div>`, 'panel-flush mt') : ''}
     ${d.level !== 'ward' ? panel(`${panelHead('By ward', '', d.level === 'city' ? 'Wards with complaints' : 'Every ward in the zone')}${wardRows ? `<div class="table-wrap"><table class="data-table"><caption class="sr-only">Complaints by ward</caption><thead><tr><th scope="col">Ward</th>${COUNT_HEAD}</tr></thead><tbody>${wardRows}</tbody></table></div>` : empty('No complaints with a verified ward yet', 'Set wards on unverified complaints to see them here.')}`, 'panel-flush mt') : ''}
     ${panel(`${panelHead('By category')}${categoryRows ? `<div class="table-wrap"><table class="data-table"><caption class="sr-only">Complaints by category</caption><thead><tr><th scope="col">Category</th>${COUNT_HEAD}</tr></thead><tbody>${categoryRows}</tbody></table></div>` : empty('No complaints yet')}`, 'panel-flush mt')}`);
 }

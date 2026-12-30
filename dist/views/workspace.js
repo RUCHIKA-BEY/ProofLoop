@@ -210,8 +210,10 @@ export async function renderComplaints(root, mode) {
       ? 'Neighbourhood reports you can read and review. Owner details, claim codes and private evidence are never shown here.'
       : 'Reports linked to your resident profile. Community issues are listed separately.';
   const actions = admin ? '' : mode === 'community' ? link('Claim a report', '#/resident/claim', 'secondary') : link(icon('camera') + '<span>Report an issue</span>', '#/camera', 'primary');
+  const serverPrioritySlot = admin && await usesServerRecords() ? '<div id="server-priority-queue-slot" class="mt"></div>' : '';
   mount(root, title, `
     ${heading({eyebrow: admin ? 'Operations' : 'Your workspace', title, lead, actions})}
+    ${serverPrioritySlot}
     <section class="panel panel-flush">
       ${filterBar('complaint-filter', {withVerification: admin, withCategory: true, extra: geographyFilters('complaint-filter') + (mode === 'community' ? '<div class="field"><label for="complaint-scope">Show</label><select id="complaint-scope" name="scope"><option value="">All community issues</option><option value="following">Issues I follow</option></select></div>' : '')})}
       <p class="micro filter-note">Ward and zone names follow the supplied e-Aasthi directory. Unmatched neighbourhoods remain unassigned; this directory contains no geographic boundaries.</p>
@@ -250,6 +252,40 @@ export async function renderComplaints(root, mode) {
   form.addEventListener('change', paint);
   form.addEventListener('submit', e => e.preventDefault());
   paint();
+  if (serverPrioritySlot) loadStaffPriorityQueue(root.querySelector('#server-priority-queue-slot'));
+}
+
+async function loadStaffPriorityQueue(slot) {
+  if (!slot) return;
+  const token = staffSession.get()?.token;
+  if (!token) return;
+  slot.innerHTML = `<section class="panel"><p class="micro">Loading server SLA priority queue…</p></section>`;
+  try {
+    const data = await (await serverClient())?.getStaffPriorityQueue(token, { limit: 100 });
+    if (!slot.isConnected || !data) return;
+    const stateBadge = s => s === 'breached'
+      ? '<span class="pill pill-red">Breached</span>'
+      : s === 'approaching'
+        ? '<span class="pill pill-coral">Approaching</span>'
+        : '<span class="pill pill-green">Within target</span>';
+    const rows = data.items.map(item => `<tr>
+      <td><a href="#/issue/${esc(item.id)}">${esc(item.title)}</a><small class="code-inline">${esc(item.id)}</small><small>${esc(item.explanation)}</small></td>
+      <td>${esc(item.wardLabel)}<small>${esc(item.department)}</small></td>
+      <td><strong>${esc(item.priorityBand)}</strong><small>Score ${esc(item.priorityScore)}/100</small></td>
+      <td>${stateBadge(item.slaState)}<small>${esc(item.elapsedLabel)}${item.frozenAtClosure ? ' (frozen at closure)' : ''}</small>${item.assignmentBounceCount !== null ? `<small>Reassignments: ${esc(item.assignmentBounceCount)} (read-only)</small>` : ''}</td>
+      <td>${item.breached && item.escalationNotice
+        ? `<details><summary class="micro">Escalation notice</summary><pre class="micro" style="white-space:pre-wrap;max-width:300px;margin:.35rem 0">${esc(item.escalationNotice)}</pre><button type="button" class="btn btn-secondary btn-sm" data-copy="${esc(item.escalationNotice)}">Copy notice</button><p class="micro">${esc(item.escalationNoticeLabel || 'Generated escalation notice — not sent.')}</p></details>`
+        : '<span class="micro">—</span>'}</td>
+    </tr>`).join('');
+    slot.innerHTML = `<section class="panel panel-flush" aria-label="SLA priority queue" data-priority-queue>
+      ${panelHead('SLA priority queue (breached first)', `<span class="pill ${data.summary.breached ? 'pill-red' : 'pill-green'}">${data.summary.breached} breached · ${data.summary.approaching} approaching</span>`, 'Compute-on-read · deterministic')}
+      <p class="micro" style="padding:0 1rem .6rem">${esc(data.priorityDisclaimer)} ${esc(data.slaDisclaimer)} Notice templates are generated text only — nothing is sent.</p>
+      ${rows ? `<div class="table-wrap"><table class="data-table"><caption class="sr-only">SLA priority queue</caption><thead><tr><th scope="col">Complaint &amp; factors</th><th scope="col">Ward / department</th><th scope="col">Priority</th><th scope="col">SLA state &amp; age</th><th scope="col">Escalation notice</th></tr></thead><tbody>${rows}</tbody></table></div>` : empty('No complaints in queue', 'No canonical complaints are in your scope right now.')}
+    </section>`;
+  } catch (err) {
+    if (!slot.isConnected) return;
+    slot.innerHTML = notice(esc(err instanceof ApiError ? err.message : 'The SLA priority queue could not be loaded.'), 'warn', 'alert');
+  }
 }
 
 // ---------- Community issues across Bengaluru (server mode) ----------

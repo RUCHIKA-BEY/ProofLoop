@@ -57,7 +57,7 @@ export async function renderEntry(root) {
             <input id="entry-track-id" name="id" autocomplete="off" spellcheck="false" placeholder="${server ? 'NCL-2026-XXXXXX' : 'NCL-2026-DEMO01'}" required>
             <button class="btn btn-primary" type="submit">Track issue</button>
           </form>
-          ${server ? `<p class="row-actions entry-passerby"><a class="inline-link" href="#/camera" data-entry="report">${icon('camera')}<span>Report an issue, no account needed</span></a> <a class="inline-link" href="#/my-reports" data-entry="device-reports">${icon('list')}<span>Reports on This Device</span></a></p>` : ''}
+          ${server ? `<p class="row-actions entry-passerby"><a class="inline-link" href="#/camera" data-entry="report">${icon('camera')}<span>Report an issue, no account needed</span></a> <a class="inline-link" href="#/my-reports" data-entry="device-reports">${icon('list')}<span>Reports on This Device</span></a> <a class="inline-link" href="#/wards" data-entry="ward-works">${icon('layers')}<span>Ward works &amp; promises</span></a></p>` : `<p class="micro entry-sample">Public transparency: <a class="inline-link" href="#/wards">Ward works &amp; promises</a></p>`}
         </section>
         ${residentCard}
         ${adminCard}
@@ -132,6 +132,7 @@ async function renderServerTrack(root, id) {
       + trackResult(record, false, { canRespond })
       + witnessSummaryPanel(record.witnessSummary)
       + citizenIntegrityPanel(record.evidenceIntegrity)
+      + '<div id="public-sla-slot" class="mt"></div>'
       + (canRespond ? verifyForm(record) : '')
       + `<p class="mt"><a class="btn btn-secondary" href="#/notifications/follow/${esc(record.id)}" id="track-notify">${icon('bell')}<span>Get notified about this report</span></a> <span class="micro">Needs the private claim code from the receipt.</span></p>`
       + publicEvidencePanel(record)
@@ -144,7 +145,33 @@ async function renderServerTrack(root, id) {
     wireVerifyForm(root, record);
     wireOwnerEvidence(root, record);
     wirePublicEvidence(root, record);
+    loadPublicSlaCard(root.querySelector('#public-sla-slot'), record.id);
   }
+}
+
+async function loadPublicSlaCard(slot, id) {
+  if (!slot) return;
+  try {
+    const sla = await (await serverClient())?.getPublicSla(id);
+    if (!slot.isConnected || !sla) return;
+    const stateLabel = sla.slaState === 'breached' ? 'Target breached' : sla.slaState === 'approaching' ? 'Approaching target' : 'Within target';
+    const stateTone = sla.slaState === 'breached' ? 'pill-red' : sla.slaState === 'approaching' ? 'pill-coral' : 'pill-green';
+    const wardHtml = sla.wardLink?.available
+      ? `<a class="inline-link" href="#/wards/${esc(sla.wardLink.tenderWardNumber)}">View Ward ${esc(sla.wardLink.tenderWardNumber)} · ${esc(sla.wardLink.tenderWardName)} promise page ${icon('forward')}</a>`
+      : `<span class="micro">${esc(sla.wardLink?.reason || 'No verified ward link available for this complaint.')}</span>`;
+    slot.innerHTML = `<section class="panel" aria-label="Response target status" data-public-sla>
+      <div class="panel-head"><div><p class="eyebrow">SLA transparency · public</p><h2>Illustrative response target</h2></div>
+        <div class="panel-head-right"><span class="pill ${stateTone}">${esc(stateLabel)}</span></div></div>
+      <dl class="meta-list two-col">
+        <div><dt>Priority band</dt><dd>${esc(sla.priorityBand)}</dd></div>
+        <div><dt>Illustrative target</dt><dd>${esc(sla.targetLabel)}</dd></div>
+        <div><dt>Elapsed time</dt><dd>${esc(sla.elapsedLabel)}${sla.frozenAtClosure ? ' (stopped at closure)' : ''}</dd></div>
+        <div><dt>Ward works link</dt><dd>${wardHtml}</dd></div>
+      </dl>
+      <p class="micro mt">${esc(sla.note)}</p>
+      <p class="micro"><strong>${esc(sla.disclaimer)}</strong></p>
+    </section>`;
+  } catch { /* best-effort public transparency panel */ }
 }
 
 // The reporter's own photo or video (server mode). It is private: the server streams it through the same
