@@ -1,4 +1,4 @@
-// Chooses between local mode (browser storage, the default) and backend mode (the CivicLens API).
+// Chooses between local mode (browser storage, the default) and backend mode (the ProofLoop API).
 // Read from api-config.json next to index.html. Backend mode is used only when the file says so
 // explicitly with a valid http(s) baseUrl. A missing file means local mode. A file that is present
 // but invalid gives mode "invalid", which blocks reporting and tracking with an error rather than
@@ -19,7 +19,7 @@ export function parseApiConfig(raw) {
 }
 
 function invalid(problem) {
-  return {mode: 'invalid', baseUrl: null, problem: 'The CivicLens API configuration is invalid: ' + problem};
+  return {mode: 'invalid', baseUrl: null, problem: 'The ProofLoop API configuration is invalid: ' + problem};
 }
 
 function normaliseBaseUrl(value) {

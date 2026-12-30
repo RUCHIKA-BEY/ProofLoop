@@ -1,0 +1,6219 @@
+{
+  "source": "citizen-grievances_part_8.csv supplied by Rich 30 Dec 2026",
+  "rows": 25065,
+  "date_range": [
+    "2020-02-08 01:01:00",
+    "2020-05-21 12:17:00"
+  ],
+  "note": "Historical aggregates only; staff names/remarks omitted; part 8 only, not complete BBMP history; no closure timestamps or evidence fields.",
+  "overall": {
+    "total": 25065,
+    "status": {
+      "Rejected": 2192,
+      "Closed": 22173,
+      "Registered": 109,
+      "Resolved": 582,
+      "Long Term Solution": 3,
+      "ReOpen": 3,
+      "Non Relevant": 3
+    },
+    "category": {
+      "Electrical": 7572,
+      "Solid Waste (Garbage) Related": 7456,
+      "Road Maintenance(Engg)": 4387,
+      "Health Dept": 1429,
+      "veterinary": 1318,
+      "Forest": 849,
+      "Revenue Department": 573,
+      "Others": 459,
+      "CORONA COVID19": 257,
+      "Storm  Water Drain(SWD)": 227,
+      "Sanitation": 167,
+      "Parks and Play grounds": 152,
+      "Lakes": 110,
+      "Advertisement": 44,
+      "Town Planning": 20,
+      "Welfare Schemes": 15,
+      "Estate": 14,
+      "Education": 6,
+      "Optical Fiber Cables (OFC)": 5,
+      "Markets": 3,
+      "Road Infrastructure": 2
+    },
+    "subcategory_top": {
+      "Street Light Not Working": 7061,
+      "Garbage vehicle not arrived": 2350,
+      "Garbage dump": 2172,
+      "Potholes": 1652,
+      "Animal birth control/neutering of stray dogs": 1235,
+      "Road side drains": 901,
+      "Sweeping not done": 851,
+      "Others": 556,
+      "Garbage dumping in vacant sites": 525,
+      "Burning of Garbage in Open Space": 518
+    }
+  },
+  "by_ward": {
+    "A.Narayanapura": {
+      "total": 167,
+      "status": {
+        "Closed": 161,
+        "Rejected": 4,
+        "Resolved": 2
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 86,
+        "Electrical": 37,
+        "Road Maintenance(Engg)": 25,
+        "Health Dept": 7,
+        "veterinary": 6,
+        "Revenue Department": 1,
+        "Lakes": 1,
+        "Storm  Water Drain(SWD)": 1,
+        "Sanitation": 1,
+        "Forest": 1,
+        "Others": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 37,
+        "Garbage vehicle not arrived": 29,
+        "Garbage dump": 28,
+        "footpath encroachment": 8,
+        "Burning of Garbage in Open Space": 7,
+        "Garbage dumping in vacant sites": 7,
+        "Sweeping not done": 7,
+        "Potholes": 6,
+        "Footpath": 4,
+        "Animal birth control/neutering of stray dogs": 3
+      }
+    },
+    "Adugodi": {
+      "total": 36,
+      "status": {
+        "Closed": 35,
+        "Resolved": 1
+      },
+      "category": {
+        "Electrical": 18,
+        "Solid Waste (Garbage) Related": 6,
+        "Road Maintenance(Engg)": 3,
+        "Sanitation": 3,
+        "CORONA COVID19": 2,
+        "veterinary": 2,
+        "Forest": 1,
+        "Health Dept": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 17,
+        "Garbage vehicle not arrived": 3,
+        "Urination in Public/Open Defecation": 3,
+        "Sweeping not done": 2,
+        "Animal birth control/neutering of stray dogs": 2,
+        "Potholes": 1,
+        "Overcharging": 1,
+        "Garbage dump": 1,
+        "Government regulations not being followed": 1,
+        "Street Lights Switched On During Day Time": 1
+      }
+    },
+    "Agaram": {
+      "total": 61,
+      "status": {
+        "Closed": 53,
+        "Rejected": 8
+      },
+      "category": {
+        "Electrical": 25,
+        "Solid Waste (Garbage) Related": 12,
+        "Road Maintenance(Engg)": 9,
+        "Health Dept": 6,
+        "veterinary": 4,
+        "Forest": 2,
+        "CORONA COVID19": 1,
+        "Storm  Water Drain(SWD)": 1,
+        "Revenue Department": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 22,
+        "Sweeping not done": 4,
+        "Road side drains": 4,
+        "Increase in mosquito density": 3,
+        "Garbage vehicle not arrived": 3,
+        "Animal birth control/neutering of stray dogs": 3,
+        "Burning of Garbage in Open Space": 2,
+        "obstructions Branches / Trees.": 2,
+        "Debris Removal / Construction Material": 2,
+        "Requirement For New Street Lights": 2
+      }
+    },
+    "Agrahara Dasarahalli": {
+      "total": 50,
+      "status": {
+        "Rejected": 12,
+        "Closed": 38
+      },
+      "category": {
+        "Electrical": 14,
+        "Solid Waste (Garbage) Related": 12,
+        "Road Maintenance(Engg)": 9,
+        "veterinary": 5,
+        "Forest": 4,
+        "Others": 3,
+        "Revenue Department": 2,
+        "Health Dept": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 14,
+        "Garbage dump": 7,
+        "Animal birth control/neutering of stray dogs": 5,
+        "Removal of dead/fallen trees": 4,
+        "Potholes": 4,
+        "Others": 3,
+        "Burning of Garbage in Open Space": 2,
+        "Garbage vehicle not arrived": 2,
+        "Debris Removal / Construction Material": 2,
+        "footpath encroachment": 2
+      }
+    },
+    "Anjanapur": {
+      "total": 167,
+      "status": {
+        "Closed": 149,
+        "Rejected": 14,
+        "Registered": 4
+      },
+      "category": {
+        "Electrical": 69,
+        "Solid Waste (Garbage) Related": 37,
+        "Road Maintenance(Engg)": 27,
+        "veterinary": 12,
+        "Health Dept": 9,
+        "Forest": 5,
+        "Revenue Department": 2,
+        "Storm  Water Drain(SWD)": 1,
+        "Sanitation": 1,
+        "Parks and Play grounds": 1,
+        "Advertisement": 1,
+        "Lakes": 1,
+        "Others": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 65,
+        "Potholes": 14,
+        "Animal birth control/neutering of stray dogs": 11,
+        "Garbage vehicle not arrived": 10,
+        "Garbage dump": 8,
+        "Road side drains": 7,
+        "Dead animal(s)": 7,
+        "Sweeping not done": 5,
+        "Garbage dumping in vacant sites": 4,
+        "Road cutting": 4
+      }
+    },
+    "Arakere": {
+      "total": 298,
+      "status": {
+        "Closed": 264,
+        "Rejected": 24,
+        "Registered": 9,
+        "Resolved": 1
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 96,
+        "Electrical": 78,
+        "Road Maintenance(Engg)": 51,
+        "veterinary": 26,
+        "Health Dept": 13,
+        "Forest": 10,
+        "CORONA COVID19": 6,
+        "Storm  Water Drain(SWD)": 5,
+        "Revenue Department": 4,
+        "Others": 4,
+        "Lakes": 2,
+        "Parks and Play grounds": 2,
+        "Estate": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 72,
+        "Garbage dump": 33,
+        "Potholes": 25,
+        "Garbage vehicle not arrived": 24,
+        "Animal birth control/neutering of stray dogs": 23,
+        "Garbage dumping in vacant sites": 14,
+        "Sweeping not done": 10,
+        "Burning of Garbage in Open Space": 9,
+        "Road side drains": 8,
+        "Footpath": 5
+      }
+    },
+    "Aramane Nagar": {
+      "total": 80,
+      "status": {
+        "Rejected": 12,
+        "Closed": 63,
+        "Resolved": 5
+      },
+      "category": {
+        "Electrical": 31,
+        "Solid Waste (Garbage) Related": 14,
+        "Road Maintenance(Engg)": 12,
+        "Forest": 6,
+        "Revenue Department": 5,
+        "Others": 3,
+        "Health Dept": 2,
+        "veterinary": 2,
+        "Parks and Play grounds": 2,
+        "CORONA COVID19": 1,
+        "Advertisement": 1,
+        "Welfare Schemes": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 26,
+        "Garbage vehicle not arrived": 8,
+        "Others": 4,
+        "Removal of dead/fallen trees": 3,
+        "Road side drains": 3,
+        "Khata Services (Registration, Transfer, Bifurcation and Amalgamation)": 3,
+        "Potholes": 3,
+        "Requirement For New Street Lights": 3,
+        "obstructions Branches / Trees.": 3,
+        "Footpath": 3
+      }
+    },
+    "Attiguppe": {
+      "total": 111,
+      "status": {
+        "Closed": 98,
+        "Resolved": 3,
+        "Rejected": 9,
+        "Registered": 1
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 50,
+        "Electrical": 25,
+        "veterinary": 12,
+        "Health Dept": 9,
+        "Forest": 5,
+        "Road Maintenance(Engg)": 4,
+        "Others": 2,
+        "Estate": 1,
+        "Parks and Play grounds": 1,
+        "Town Planning": 1,
+        "Advertisement": 1
+      },
+      "subcategory_top": {
+        "Garbage vehicle not arrived": 24,
+        "Street Light Not Working": 22,
+        "Animal birth control/neutering of stray dogs": 11,
+        "Garbage dump": 11,
+        "Sweeping not done": 5,
+        "Garbage dumping in vacant sites": 4,
+        "Spraying": 4,
+        "obstructions Branches / Trees.": 3,
+        "Dead animal(s)": 3,
+        "Increase in mosquito density": 2
+      }
+    },
+    "Azad Nagar": {
+      "total": 16,
+      "status": {
+        "Closed": 15,
+        "Rejected": 1
+      },
+      "category": {
+        "Electrical": 10,
+        "Revenue Department": 2,
+        "Others": 1,
+        "Health Dept": 1,
+        "Solid Waste (Garbage) Related": 1,
+        "Road Maintenance(Engg)": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 10,
+        "Unable to generate the property tax challan": 2,
+        "Others": 1,
+        "Air/Noise pollution": 1,
+        "Garbage vehicle not arrived": 1,
+        "Potholes": 1
+      }
+    },
+    "BTM Layout": {
+      "total": 320,
+      "status": {
+        "Closed": 277,
+        "Rejected": 26,
+        "Resolved": 17
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 188,
+        "Electrical": 48,
+        "Road Maintenance(Engg)": 28,
+        "Forest": 16,
+        "Health Dept": 9,
+        "veterinary": 9,
+        "Others": 8,
+        "Parks and Play grounds": 5,
+        "CORONA COVID19": 3,
+        "Sanitation": 2,
+        "Lakes": 2,
+        "Storm  Water Drain(SWD)": 1,
+        "Revenue Department": 1
+      },
+      "subcategory_top": {
+        "Garbage vehicle not arrived": 105,
+        "Street Light Not Working": 47,
+        "Garbage dump": 43,
+        "Sweeping not done": 15,
+        "Removal of dead/fallen trees": 12,
+        "Others": 10,
+        "Animal birth control/neutering of stray dogs": 9,
+        "Dead animal(s)": 7,
+        "Potholes": 7,
+        "Debris Removal / Construction Material": 7
+      }
+    },
+    "Bagalagunte": {
+      "total": 210,
+      "status": {
+        "Closed": 199,
+        "Registered": 3,
+        "Rejected": 3,
+        "Resolved": 5
+      },
+      "category": {
+        "Electrical": 72,
+        "Solid Waste (Garbage) Related": 55,
+        "Road Maintenance(Engg)": 39,
+        "veterinary": 12,
+        "Health Dept": 9,
+        "Forest": 7,
+        "Storm  Water Drain(SWD)": 7,
+        "Revenue Department": 3,
+        "Others": 2,
+        "Parks and Play grounds": 2,
+        "CORONA COVID19": 1,
+        "Welfare Schemes": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 67,
+        "Garbage vehicle not arrived": 20,
+        "Garbage dump": 16,
+        "Potholes": 16,
+        "Road side drains": 12,
+        "Animal birth control/neutering of stray dogs": 12,
+        "Sweeping not done": 10,
+        "Removal of dead/fallen trees": 6,
+        "Maintenance of SWD": 4,
+        "Requirement For New Street Lights": 4
+      }
+    },
+    "Banashankari Temple Ward": {
+      "total": 19,
+      "status": {
+        "Resolved": 3,
+        "Closed": 15,
+        "Rejected": 1
+      },
+      "category": {
+        "Electrical": 7,
+        "Solid Waste (Garbage) Related": 4,
+        "Forest": 3,
+        "Road Maintenance(Engg)": 2,
+        "Revenue Department": 1,
+        "Health Dept": 1,
+        "veterinary": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 7,
+        "Removal of dead/fallen trees": 2,
+        "Sweeping not done": 2,
+        "obstructions Branches / Trees.": 1,
+        "Complaint against SW collector/ SWM official for violation of SWM Rules": 1,
+        "Unable to Generate the receipt after property tax payment.": 1,
+        "Spraying": 1,
+        "Garbage dump": 1,
+        "Potholes": 1,
+        "Animal birth control/neutering of stray dogs": 1
+      }
+    },
+    "Banaswadi": {
+      "total": 313,
+      "status": {
+        "Closed": 274,
+        "Rejected": 32,
+        "Resolved": 7
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 113,
+        "Electrical": 102,
+        "Road Maintenance(Engg)": 28,
+        "Forest": 18,
+        "veterinary": 17,
+        "Health Dept": 14,
+        "Revenue Department": 8,
+        "Storm  Water Drain(SWD)": 4,
+        "Parks and Play grounds": 4,
+        "Others": 2,
+        "Sanitation": 2,
+        "CORONA COVID19": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 97,
+        "Garbage dump": 33,
+        "Sweeping not done": 24,
+        "Garbage vehicle not arrived": 20,
+        "Animal birth control/neutering of stray dogs": 15,
+        "Potholes": 10,
+        "obstructions Branches / Trees.": 10,
+        "Burning of Garbage in Open Space": 10,
+        "Garbage dumping in vacant sites": 9,
+        "Spraying": 7
+      }
+    },
+    "Bapuji Nagar": {
+      "total": 24,
+      "status": {
+        "Closed": 20,
+        "Rejected": 4
+      },
+      "category": {
+        "Electrical": 9,
+        "CORONA COVID19": 5,
+        "Road Maintenance(Engg)": 5,
+        "Health Dept": 3,
+        "Solid Waste (Garbage) Related": 2
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 9,
+        "Others": 2,
+        "Garbage dump": 2,
+        "Government regulations not being followed": 2,
+        "Road side drains": 2,
+        "footpath encroachment": 2,
+        "Unhygienic premises in Hotel etc": 1,
+        "Overcharging": 1,
+        "Spraying": 1,
+        "Debris Removal / Construction Material": 1
+      }
+    },
+    "Basavanagudi": {
+      "total": 108,
+      "status": {
+        "Closed": 84,
+        "Resolved": 9,
+        "Rejected": 15
+      },
+      "category": {
+        "Electrical": 32,
+        "Road Maintenance(Engg)": 19,
+        "Solid Waste (Garbage) Related": 18,
+        "veterinary": 11,
+        "Forest": 10,
+        "Health Dept": 10,
+        "Sanitation": 2,
+        "Parks and Play grounds": 2,
+        "CORONA COVID19": 1,
+        "Revenue Department": 1,
+        "Others": 1,
+        "Advertisement": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 29,
+        "Animal birth control/neutering of stray dogs": 11,
+        "Potholes": 8,
+        "obstructions Branches / Trees.": 7,
+        "Garbage dump": 6,
+        "Air/Noise pollution": 5,
+        "footpath encroachment": 5,
+        "Dead animal(s)": 4,
+        "Sweeping not done": 3,
+        "Removal of dead/fallen trees": 3
+      }
+    },
+    "Basavanapura": {
+      "total": 254,
+      "status": {
+        "Closed": 233,
+        "Rejected": 18,
+        "Resolved": 3
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 85,
+        "Electrical": 81,
+        "Road Maintenance(Engg)": 45,
+        "veterinary": 12,
+        "Others": 8,
+        "Forest": 5,
+        "Health Dept": 5,
+        "CORONA COVID19": 4,
+        "Revenue Department": 4,
+        "Sanitation": 2,
+        "Lakes": 2,
+        "Storm  Water Drain(SWD)": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 76,
+        "Garbage vehicle not arrived": 41,
+        "Potholes": 17,
+        "Garbage dump": 17,
+        "Road side drains": 13,
+        "Animal birth control/neutering of stray dogs": 12,
+        "Garbage dumping in vacant sites": 10,
+        "Others": 9,
+        "Sweeping not done": 5,
+        "Road cutting": 5
+      }
+    },
+    "Basaveshwara Nagar": {
+      "total": 50,
+      "status": {
+        "Closed": 49,
+        "Resolved": 1
+      },
+      "category": {
+        "Electrical": 14,
+        "Health Dept": 13,
+        "Road Maintenance(Engg)": 8,
+        "Solid Waste (Garbage) Related": 7,
+        "veterinary": 3,
+        "Revenue Department": 2,
+        "Forest": 2,
+        "CORONA COVID19": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 14,
+        "Spraying": 7,
+        "Debris Removal / Construction Material": 3,
+        "Animal birth control/neutering of stray dogs": 3,
+        "Garbage dump": 3,
+        "Potholes": 2,
+        "Garbage transfer not as per norms & area not kept clean": 2,
+        "Unhygienic premises in Hotel etc": 2,
+        "Fogging": 2,
+        "Road side drains": 2
+      }
+    },
+    "Begur": {
+      "total": 570,
+      "status": {
+        "Closed": 505,
+        "Rejected": 57,
+        "Registered": 7,
+        "ReOpen": 1
+      },
+      "category": {
+        "Electrical": 162,
+        "Road Maintenance(Engg)": 143,
+        "Solid Waste (Garbage) Related": 111,
+        "Revenue Department": 45,
+        "veterinary": 38,
+        "Health Dept": 19,
+        "Others": 12,
+        "Forest": 11,
+        "Storm  Water Drain(SWD)": 10,
+        "Lakes": 9,
+        "CORONA COVID19": 5,
+        "Sanitation": 2,
+        "Estate": 1,
+        "Parks and Play grounds": 1,
+        "Road Infrastructure": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 153,
+        "Potholes": 77,
+        "Garbage vehicle not arrived": 41,
+        "Animal birth control/neutering of stray dogs": 35,
+        "Road side drains": 29,
+        "Garbage dump": 22,
+        "Khata Services (Registration, Transfer, Bifurcation and Amalgamation)": 22,
+        "Burning of Garbage in Open Space": 18,
+        "Road cutting": 16,
+        "Unable to generate the property tax challan": 15
+      }
+    },
+    "Bellandur": {
+      "total": 541,
+      "status": {
+        "Closed": 495,
+        "Rejected": 43,
+        "Resolved": 3
+      },
+      "category": {
+        "Road Maintenance(Engg)": 176,
+        "Solid Waste (Garbage) Related": 152,
+        "Electrical": 60,
+        "Health Dept": 50,
+        "veterinary": 43,
+        "Revenue Department": 23,
+        "Others": 12,
+        "Lakes": 6,
+        "CORONA COVID19": 6,
+        "Sanitation": 5,
+        "Forest": 3,
+        "Storm  Water Drain(SWD)": 2,
+        "Parks and Play grounds": 2,
+        "Markets": 1
+      },
+      "subcategory_top": {
+        "Potholes": 74,
+        "Street Light Not Working": 55,
+        "Garbage vehicle not arrived": 49,
+        "Animal birth control/neutering of stray dogs": 42,
+        "Garbage dump": 38,
+        "Road cutting": 33,
+        "Air/Noise pollution": 20,
+        "Road side drains": 19,
+        "Garbage dumping in vacant sites": 18,
+        "Footpath": 17
+      }
+    },
+    "Benniganahalli": {
+      "total": 107,
+      "status": {
+        "Closed": 98,
+        "Rejected": 9
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 37,
+        "Electrical": 36,
+        "Road Maintenance(Engg)": 19,
+        "CORONA COVID19": 3,
+        "veterinary": 3,
+        "Revenue Department": 2,
+        "Storm  Water Drain(SWD)": 2,
+        "Parks and Play grounds": 2,
+        "Health Dept": 1,
+        "Others": 1,
+        "Forest": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 33,
+        "Garbage dump": 14,
+        "Burning of Garbage in Open Space": 10,
+        "Garbage vehicle not arrived": 6,
+        "footpath encroachment": 6,
+        "Potholes": 4,
+        "Road side drains": 3,
+        "Animal birth control/neutering of stray dogs": 3,
+        "Sweeping not done": 3,
+        "Garbage dumping in vacant sites": 3
+      }
+    },
+    "Bharathi Nagar": {
+      "total": 49,
+      "status": {
+        "Resolved": 1,
+        "Closed": 46,
+        "Rejected": 2
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 19,
+        "Electrical": 15,
+        "Road Maintenance(Engg)": 5,
+        "Health Dept": 4,
+        "veterinary": 3,
+        "Forest": 1,
+        "Others": 1,
+        "Revenue Department": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 14,
+        "Garbage dump": 7,
+        "Sweeping not done": 6,
+        "Spraying": 3,
+        "Garbage vehicle not arrived": 3,
+        "Animal birth control/neutering of stray dogs": 3,
+        "Debris Removal / Construction Material": 3,
+        "Garbage transfer not as per norms & area not kept clean": 2,
+        "obstructions Branches / Trees.": 1,
+        "Public dustbins not cleaned": 1
+      }
+    },
+    "Bilekahalli": {
+      "total": 239,
+      "status": {
+        "Rejected": 18,
+        "Closed": 216,
+        "Resolved": 1,
+        "Registered": 4
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 95,
+        "Electrical": 50,
+        "Road Maintenance(Engg)": 49,
+        "Health Dept": 12,
+        "veterinary": 10,
+        "Storm  Water Drain(SWD)": 6,
+        "Revenue Department": 6,
+        "Forest": 4,
+        "Lakes": 3,
+        "Sanitation": 1,
+        "CORONA COVID19": 1,
+        "Others": 1,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 47,
+        "Garbage vehicle not arrived": 41,
+        "Garbage dump": 27,
+        "Potholes": 22,
+        "Road side drains": 11,
+        "Animal birth control/neutering of stray dogs": 9,
+        "Burning of Garbage in Open Space": 9,
+        "Increase in mosquito density": 7,
+        "Sweeping not done": 7,
+        "Road cutting": 5
+      }
+    },
+    "Binnipet": {
+      "total": 32,
+      "status": {
+        "Closed": 30,
+        "Resolved": 1,
+        "Rejected": 1
+      },
+      "category": {
+        "Electrical": 9,
+        "Solid Waste (Garbage) Related": 9,
+        "Health Dept": 5,
+        "Road Maintenance(Engg)": 4,
+        "veterinary": 3,
+        "Revenue Department": 1,
+        "Sanitation": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 9,
+        "Garbage dump": 6,
+        "Animal birth control/neutering of stray dogs": 3,
+        "Potholes": 2,
+        "Delay in issue of Trade licence": 2,
+        "Spraying": 1,
+        "Khata Services (Registration, Transfer, Bifurcation and Amalgamation)": 1,
+        "Road side drains": 1,
+        "Fogging": 1,
+        "Debris Removal / Construction Material": 1
+      }
+    },
+    "Bommanahalli": {
+      "total": 120,
+      "status": {
+        "Closed": 109,
+        "Rejected": 11
+      },
+      "category": {
+        "Electrical": 41,
+        "Solid Waste (Garbage) Related": 36,
+        "Road Maintenance(Engg)": 23,
+        "Health Dept": 9,
+        "Revenue Department": 4,
+        "veterinary": 4,
+        "Others": 2,
+        "Storm  Water Drain(SWD)": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 38,
+        "Potholes": 15,
+        "Garbage vehicle not arrived": 14,
+        "Burning of Garbage in Open Space": 7,
+        "Increase in mosquito density": 6,
+        "Garbage dump": 6,
+        "Sweeping not done": 5,
+        "Animal birth control/neutering of stray dogs": 4,
+        "water leakage on road": 2,
+        "Khata Services (Registration, Transfer, Bifurcation and Amalgamation)": 2
+      }
+    },
+    "Byatarayanapura": {
+      "total": 242,
+      "status": {
+        "Closed": 209,
+        "Resolved": 10,
+        "Rejected": 22,
+        "Registered": 1
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 77,
+        "Electrical": 58,
+        "Road Maintenance(Engg)": 55,
+        "Health Dept": 17,
+        "Forest": 11,
+        "veterinary": 10,
+        "Others": 6,
+        "Revenue Department": 3,
+        "Sanitation": 2,
+        "Parks and Play grounds": 1,
+        "Storm  Water Drain(SWD)": 1,
+        "Road Infrastructure": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 55,
+        "Road side drains": 28,
+        "Garbage dump": 18,
+        "Sweeping not done": 16,
+        "Garbage vehicle not arrived": 15,
+        "Animal birth control/neutering of stray dogs": 9,
+        "Burning of Garbage in Open Space": 9,
+        "Potholes": 9,
+        "obstructions Branches / Trees.": 6,
+        "Increase in mosquito density": 6
+      }
+    },
+    "Byrasandra": {
+      "total": 68,
+      "status": {
+        "Closed": 62,
+        "Resolved": 3,
+        "Rejected": 3
+      },
+      "category": {
+        "Electrical": 24,
+        "Solid Waste (Garbage) Related": 22,
+        "Road Maintenance(Engg)": 6,
+        "Parks and Play grounds": 5,
+        "Health Dept": 5,
+        "Forest": 4,
+        "CORONA COVID19": 1,
+        "veterinary": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 23,
+        "Garbage dump": 14,
+        "Sweeping not done": 4,
+        "Issues Related to Parks/Medians/Circles/Island.": 3,
+        "footpath encroachment": 3,
+        "Environmental protection": 2,
+        "obstructions Branches / Trees.": 2,
+        "Garbage vehicle not arrived": 2,
+        "Removal of dead/fallen trees": 2,
+        "Road cutting": 2
+      }
+    },
+    "C.V.Raman Nagar": {
+      "total": 134,
+      "status": {
+        "Closed": 122,
+        "Rejected": 12
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 37,
+        "Electrical": 30,
+        "Road Maintenance(Engg)": 30,
+        "veterinary": 13,
+        "Revenue Department": 7,
+        "Storm  Water Drain(SWD)": 5,
+        "Parks and Play grounds": 4,
+        "CORONA COVID19": 3,
+        "Lakes": 3,
+        "Forest": 1,
+        "Health Dept": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 30,
+        "Potholes": 16,
+        "Garbage dump": 12,
+        "Animal birth control/neutering of stray dogs": 12,
+        "Garbage vehicle not arrived": 12,
+        "Sweeping not done": 5,
+        "Footpath": 4,
+        "Maintenance of SWD": 4,
+        "Garbage dumping in vacant sites": 4,
+        "Road side drains": 3
+      }
+    },
+    "Chalavadipalya": {
+      "total": 10,
+      "status": {
+        "Closed": 10
+      },
+      "category": {
+        "Electrical": 4,
+        "veterinary": 2,
+        "Solid Waste (Garbage) Related": 2,
+        "Health Dept": 1,
+        "Road Maintenance(Engg)": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 4,
+        "Animal birth control/neutering of stray dogs": 2,
+        "Garbage dumping in vacant sites": 1,
+        "Sweeping not done": 1,
+        "Fogging": 1,
+        "Road side drains": 1
+      }
+    },
+    "Chamrajpet": {
+      "total": 50,
+      "status": {
+        "Closed": 47,
+        "Rejected": 3
+      },
+      "category": {
+        "Electrical": 16,
+        "Road Maintenance(Engg)": 12,
+        "Solid Waste (Garbage) Related": 10,
+        "Forest": 4,
+        "veterinary": 3,
+        "Advertisement": 2,
+        "Storm  Water Drain(SWD)": 1,
+        "Revenue Department": 1,
+        "Health Dept": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 16,
+        "Potholes": 5,
+        "Garbage dump": 4,
+        "Animal birth control/neutering of stray dogs": 3,
+        "Removal of dead/fallen trees": 3,
+        "Debris Removal / Construction Material": 2,
+        "footpath encroachment": 2,
+        "Overhanging cables": 2,
+        "Flex and banners": 2,
+        "Maintenance of SWD": 1
+      }
+    },
+    "Chikkalasandra": {
+      "total": 104,
+      "status": {
+        "Closed": 83,
+        "Rejected": 19,
+        "Registered": 1,
+        "Resolved": 1
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 30,
+        "Electrical": 30,
+        "Road Maintenance(Engg)": 27,
+        "veterinary": 9,
+        "Health Dept": 3,
+        "Others": 2,
+        "Revenue Department": 1,
+        "Parks and Play grounds": 1,
+        "Forest": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 30,
+        "water stagnation": 13,
+        "Garbage vehicle not arrived": 9,
+        "Animal birth control/neutering of stray dogs": 7,
+        "Garbage dump": 6,
+        "Sweeping not done": 5,
+        "Potholes": 4,
+        "Road cutting": 3,
+        "Garbage dumping in vacant sites": 3,
+        "Road side drains": 3
+      }
+    },
+    "Chikpete": {
+      "total": 87,
+      "status": {
+        "Closed": 77,
+        "Resolved": 10
+      },
+      "category": {
+        "Road Maintenance(Engg)": 34,
+        "Electrical": 27,
+        "Solid Waste (Garbage) Related": 20,
+        "Health Dept": 6
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 26,
+        "Garbage dump": 14,
+        "Potholes": 11,
+        "Road side drains": 7,
+        "Road cutting": 5,
+        "Debris Removal / Construction Material": 5,
+        "Delay in issue of Trade licence": 3,
+        "Footpath": 2,
+        "Sweeping not done": 2,
+        "water stagnation": 2
+      }
+    },
+    "Chokkasandra": {
+      "total": 82,
+      "status": {
+        "Closed": 77,
+        "Rejected": 5
+      },
+      "category": {
+        "Electrical": 41,
+        "Solid Waste (Garbage) Related": 17,
+        "Road Maintenance(Engg)": 13,
+        "veterinary": 3,
+        "CORONA COVID19": 2,
+        "Storm  Water Drain(SWD)": 2,
+        "Health Dept": 2,
+        "Sanitation": 2
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 37,
+        "Road side drains": 6,
+        "Garbage vehicle not arrived": 4,
+        "Burning of Garbage in Open Space": 4,
+        "Potholes": 4,
+        "Garbage dump": 3,
+        "Animal birth control/neutering of stray dogs": 3,
+        "Garbage transfer not as per norms & area not kept clean": 3,
+        "Road cutting": 3,
+        "Requirement For New Street Lights": 2
+      }
+    },
+    "Chowdeshwari Ward": {
+      "total": 57,
+      "status": {
+        "Closed": 50,
+        "Rejected": 6,
+        "Resolved": 1
+      },
+      "category": {
+        "Electrical": 23,
+        "Solid Waste (Garbage) Related": 12,
+        "Road Maintenance(Engg)": 7,
+        "veterinary": 3,
+        "Health Dept": 3,
+        "Revenue Department": 3,
+        "Town Planning": 2,
+        "Others": 2,
+        "CORONA COVID19": 1,
+        "Forest": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 19,
+        "Garbage vehicle not arrived": 6,
+        "Requirement For New Street Lights": 4,
+        "Potholes": 4,
+        "Animal birth control/neutering of stray dogs": 3,
+        "Garbage dump": 3,
+        "Construction not done as per approved plan (Building Bye Law Violations)": 2,
+        "Unable to generate the property tax challan": 2,
+        "Sweeping not done": 2,
+        "Others": 2
+      }
+    },
+    "Cottonpet": {
+      "total": 35,
+      "status": {
+        "Closed": 34,
+        "Resolved": 1
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 11,
+        "Road Maintenance(Engg)": 9,
+        "Electrical": 8,
+        "veterinary": 3,
+        "Health Dept": 2,
+        "Sanitation": 1,
+        "Revenue Department": 1
+      },
+      "subcategory_top": {
+        "Garbage dump": 7,
+        "Street Light Not Working": 6,
+        "Potholes": 4,
+        "Animal birth control/neutering of stray dogs": 3,
+        "Debris Removal / Construction Material": 3,
+        "Earthing Issue relate to Electric Poles/Panel Boards": 2,
+        "Complaint against SW collector/ SWM official for violation of SWM Rules": 1,
+        "Spraying": 1,
+        "Garbage dumping in vacant sites": 1,
+        "Urination in Public/Open Defecation": 1
+      }
+    },
+    "Dattathreya Temple": {
+      "total": 57,
+      "status": {
+        "Closed": 49,
+        "Resolved": 1,
+        "Rejected": 7
+      },
+      "category": {
+        "Electrical": 21,
+        "Solid Waste (Garbage) Related": 13,
+        "Health Dept": 8,
+        "Road Maintenance(Engg)": 6,
+        "Forest": 2,
+        "veterinary": 2,
+        "Storm  Water Drain(SWD)": 2,
+        "Others": 2,
+        "Revenue Department": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 20,
+        "Garbage dump": 7,
+        "Garbage vehicle not arrived": 3,
+        "Potholes": 2,
+        "Removal of dead/fallen trees": 2,
+        "Increase in mosquito density": 2,
+        "Spraying": 2,
+        "Animal birth control/neutering of stray dogs": 2,
+        "Fogging": 2,
+        "Unhygienic premises in Hotel etc": 2
+      }
+    },
+    "Dayananda Nagar": {
+      "total": 32,
+      "status": {
+        "Closed": 29,
+        "Resolved": 3
+      },
+      "category": {
+        "Electrical": 11,
+        "Health Dept": 6,
+        "Solid Waste (Garbage) Related": 5,
+        "Road Maintenance(Engg)": 3,
+        "Revenue Department": 3,
+        "veterinary": 2,
+        "CORONA COVID19": 1,
+        "Sanitation": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 11,
+        "Garbage dump": 3,
+        "Increase in mosquito density": 2,
+        "Spraying": 2,
+        "Animal birth control/neutering of stray dogs": 2,
+        "Discrepancy In Khata Certificate and Khata Extract": 2,
+        "Road side drains": 2,
+        "footpath encroachment": 1,
+        "Government regulations not being followed": 1,
+        "Unable to generate the property tax challan": 1
+      }
+    },
+    "Deepanjali Nagar": {
+      "total": 59,
+      "status": {
+        "Rejected": 10,
+        "Closed": 47,
+        "Resolved": 2
+      },
+      "category": {
+        "Electrical": 25,
+        "Road Maintenance(Engg)": 18,
+        "Solid Waste (Garbage) Related": 6,
+        "Revenue Department": 2,
+        "CORONA COVID19": 2,
+        "Forest": 2,
+        "veterinary": 2,
+        "Storm  Water Drain(SWD)": 1,
+        "Health Dept": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 21,
+        "Potholes": 9,
+        "Road side drains": 3,
+        "Footpath": 3,
+        "Street Lights Switched On During Day Time": 2,
+        "Garbage vehicle not arrived": 2,
+        "obstructions Branches / Trees.": 2,
+        "Garbage dump": 2,
+        "Animal birth control/neutering of stray dogs": 2,
+        "Requirement For New Street Lights": 2
+      }
+    },
+    "Devarajeevanahalli": {
+      "total": 22,
+      "status": {
+        "Closed": 21,
+        "Rejected": 1
+      },
+      "category": {
+        "Electrical": 12,
+        "Solid Waste (Garbage) Related": 6,
+        "Road Maintenance(Engg)": 2,
+        "veterinary": 1,
+        "Health Dept": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 12,
+        "Garbage dump": 5,
+        "Animal birth control/neutering of stray dogs": 1,
+        "Potholes": 1,
+        "Burning of Garbage in Open Space": 1,
+        "Air/Noise pollution": 1,
+        "Footpath": 1
+      }
+    },
+    "Devasandra": {
+      "total": 59,
+      "status": {
+        "Rejected": 5,
+        "Closed": 54
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 32,
+        "Road Maintenance(Engg)": 10,
+        "Electrical": 10,
+        "Health Dept": 3,
+        "veterinary": 2,
+        "Revenue Department": 1,
+        "Lakes": 1
+      },
+      "subcategory_top": {
+        "Garbage dump": 11,
+        "Street Light Not Working": 10,
+        "Garbage vehicle not arrived": 9,
+        "Potholes": 5,
+        "Garbage dumping in vacant sites": 3,
+        "Burning of Garbage in Open Space": 3,
+        "Dead animal(s)": 3,
+        "Animal birth control/neutering of stray dogs": 2,
+        "Road cutting": 2,
+        "Air/Noise pollution": 2
+      }
+    },
+    "Dharmarayaswamy Temple Ward": {
+      "total": 95,
+      "status": {
+        "Closed": 74,
+        "Rejected": 13,
+        "Resolved": 8
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 37,
+        "Road Maintenance(Engg)": 25,
+        "Electrical": 20,
+        "Health Dept": 6,
+        "Others": 3,
+        "Welfare Schemes": 1,
+        "Forest": 1,
+        "veterinary": 1,
+        "Advertisement": 1
+      },
+      "subcategory_top": {
+        "Garbage dump": 22,
+        "Street Light Not Working": 20,
+        "Debris Removal / Construction Material": 7,
+        "Road cutting": 5,
+        "Dead animal(s)": 4,
+        "Spraying": 4,
+        "Road side drains": 3,
+        "Garbage vehicle not arrived": 3,
+        "Potholes": 3,
+        "Others": 3
+      }
+    },
+    "Dodda Bidarkallu": {
+      "total": 214,
+      "status": {
+        "Closed": 198,
+        "Rejected": 13,
+        "Registered": 3
+      },
+      "category": {
+        "Electrical": 116,
+        "Road Maintenance(Engg)": 48,
+        "Solid Waste (Garbage) Related": 16,
+        "Health Dept": 12,
+        "veterinary": 5,
+        "Others": 5,
+        "Storm  Water Drain(SWD)": 2,
+        "Revenue Department": 2,
+        "Parks and Play grounds": 2,
+        "Forest": 2,
+        "Lakes": 1,
+        "CORONA COVID19": 1,
+        "Sanitation": 1,
+        "Advertisement": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 107,
+        "Road side drains": 21,
+        "Potholes": 13,
+        "Requirement For New Street Lights": 8,
+        "Garbage vehicle not arrived": 7,
+        "Others": 5,
+        "Animal birth control/neutering of stray dogs": 4,
+        "Increase in mosquito density": 4,
+        "water stagnation": 4,
+        "Road cutting": 4
+      }
+    },
+    "Doddabommasandra": {
+      "total": 63,
+      "status": {
+        "Closed": 58,
+        "Rejected": 4,
+        "Resolved": 1
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 23,
+        "Electrical": 20,
+        "Road Maintenance(Engg)": 8,
+        "Health Dept": 3,
+        "veterinary": 3,
+        "CORONA COVID19": 2,
+        "Storm  Water Drain(SWD)": 1,
+        "Forest": 1,
+        "Others": 1,
+        "Sanitation": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 20,
+        "Garbage dump": 8,
+        "Sweeping not done": 5,
+        "Garbage dumping in vacant sites": 4,
+        "Garbage vehicle not arrived": 4,
+        "Potholes": 4,
+        "Animal birth control/neutering of stray dogs": 3,
+        "Spraying": 2,
+        "Fogging": 1,
+        "Sewerage water left in SWD": 1
+      }
+    },
+    "Doddanekkundi": {
+      "total": 317,
+      "status": {
+        "Closed": 289,
+        "Rejected": 12,
+        "Resolved": 14,
+        "Registered": 2
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 113,
+        "Road Maintenance(Engg)": 65,
+        "Electrical": 58,
+        "Health Dept": 23,
+        "veterinary": 19,
+        "Revenue Department": 9,
+        "Forest": 7,
+        "CORONA COVID19": 6,
+        "Parks and Play grounds": 6,
+        "Others": 4,
+        "Sanitation": 2,
+        "Lakes": 2,
+        "Advertisement": 2,
+        "Storm  Water Drain(SWD)": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 52,
+        "Garbage vehicle not arrived": 39,
+        "Potholes": 24,
+        "Garbage dump": 23,
+        "Animal birth control/neutering of stray dogs": 17,
+        "Garbage dumping in vacant sites": 15,
+        "Burning of Garbage in Open Space": 13,
+        "Road side drains": 12,
+        "Sweeping not done": 10,
+        "Road cutting": 10
+      }
+    },
+    "Domlur": {
+      "total": 62,
+      "status": {
+        "Closed": 52,
+        "Rejected": 9,
+        "Resolved": 1
+      },
+      "category": {
+        "Electrical": 23,
+        "Solid Waste (Garbage) Related": 18,
+        "Road Maintenance(Engg)": 5,
+        "Health Dept": 5,
+        "veterinary": 4,
+        "Forest": 4,
+        "Others": 1,
+        "Storm  Water Drain(SWD)": 1,
+        "Sanitation": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 20,
+        "Dead animal(s)": 5,
+        "Animal birth control/neutering of stray dogs": 4,
+        "Garbage vehicle not arrived": 4,
+        "Potholes": 3,
+        "obstructions Branches / Trees.": 3,
+        "Burning of Garbage in Open Space": 3,
+        "Complaint against SW collector/ SWM official for violation of SWM Rules": 2,
+        "Sweeping not done": 2,
+        "Fogging": 2
+      }
+    },
+    "Dr.Rajkumar Ward": {
+      "total": 40,
+      "status": {
+        "Closed": 36,
+        "Rejected": 4
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 14,
+        "Electrical": 10,
+        "Road Maintenance(Engg)": 7,
+        "veterinary": 4,
+        "Health Dept": 2,
+        "Forest": 1,
+        "CORONA COVID19": 1,
+        "Storm  Water Drain(SWD)": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 10,
+        "Garbage dump": 9,
+        "Animal birth control/neutering of stray dogs": 4,
+        "Footpath": 2,
+        "Garbage vehicle not arrived": 2,
+        "Potholes": 2,
+        "Dead animal(s)": 2,
+        "Unhygienic premises in Hotel etc": 2,
+        "Debris Removal / Construction Material": 2,
+        "Removal of dead/fallen trees": 1
+      }
+    },
+    "Ejipura": {
+      "total": 107,
+      "status": {
+        "Closed": 98,
+        "Rejected": 5,
+        "Resolved": 4
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 55,
+        "veterinary": 13,
+        "Road Maintenance(Engg)": 11,
+        "Health Dept": 9,
+        "Electrical": 8,
+        "Storm  Water Drain(SWD)": 3,
+        "Forest": 3,
+        "Revenue Department": 2,
+        "CORONA COVID19": 1,
+        "Others": 1,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Garbage vehicle not arrived": 24,
+        "Garbage dump": 13,
+        "Animal birth control/neutering of stray dogs": 12,
+        "Street Light Not Working": 8,
+        "Sweeping not done": 6,
+        "Dead animal(s)": 4,
+        "Road side drains": 3,
+        "Increase in mosquito density": 3,
+        "water stagnation": 3,
+        "Others": 2
+      }
+    },
+    "Gali Anjaneya Swamy Temple Ward": {
+      "total": 31,
+      "status": {
+        "Closed": 26,
+        "Resolved": 2,
+        "Rejected": 2,
+        "Registered": 1
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 10,
+        "Electrical": 9,
+        "Road Maintenance(Engg)": 7,
+        "Forest": 2,
+        "Sanitation": 2,
+        "Advertisement": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 9,
+        "Burning of Garbage in Open Space": 5,
+        "Road side drains": 4,
+        "Dead animal(s)": 2,
+        "obstructions Branches / Trees.": 2,
+        "Potholes": 2,
+        "Urination in Public/Open Defecation": 2,
+        "Garbage dump": 1,
+        "Garbage vehicle not arrived": 1,
+        "Sweeping not done": 1
+      }
+    },
+    "Gandhi Nagar": {
+      "total": 78,
+      "status": {
+        "Closed": 65,
+        "Rejected": 11,
+        "Resolved": 2
+      },
+      "category": {
+        "Electrical": 25,
+        "Solid Waste (Garbage) Related": 23,
+        "Road Maintenance(Engg)": 13,
+        "Health Dept": 5,
+        "Forest": 4,
+        "veterinary": 3,
+        "Revenue Department": 2,
+        "Sanitation": 2,
+        "Storm  Water Drain(SWD)": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 25,
+        "Garbage dump": 11,
+        "Potholes": 4,
+        "Animal birth control/neutering of stray dogs": 3,
+        "Unhygienic premises in Hotel etc": 3,
+        "Sweeping not done": 3,
+        "Unable to Generate the receipt after property tax payment.": 2,
+        "footpath encroachment": 2,
+        "Dead animal(s)": 2,
+        "Garbage vehicle not arrived": 2
+      }
+    },
+    "Ganeshmandira Ward": {
+      "total": 114,
+      "status": {
+        "Closed": 99,
+        "Rejected": 10,
+        "Resolved": 5
+      },
+      "category": {
+        "Electrical": 48,
+        "Solid Waste (Garbage) Related": 31,
+        "Road Maintenance(Engg)": 15,
+        "Forest": 6,
+        "veterinary": 5,
+        "Health Dept": 5,
+        "Revenue Department": 1,
+        "Storm  Water Drain(SWD)": 1,
+        "Others": 1,
+        "Town Planning": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 47,
+        "Garbage vehicle not arrived": 9,
+        "Sweeping not done": 9,
+        "Garbage dump": 7,
+        "Animal birth control/neutering of stray dogs": 5,
+        "Removal of dead/fallen trees": 4,
+        "footpath encroachment": 4,
+        "Debris Removal / Construction Material": 4,
+        "Air/Noise pollution": 3,
+        "Garbage dumping in vacant sites": 3
+      }
+    },
+    "Ganga Nagar": {
+      "total": 62,
+      "status": {
+        "Closed": 52,
+        "Rejected": 6,
+        "Resolved": 3,
+        "Long Term Solution": 1
+      },
+      "category": {
+        "Electrical": 23,
+        "Solid Waste (Garbage) Related": 15,
+        "Road Maintenance(Engg)": 9,
+        "Health Dept": 5,
+        "Others": 3,
+        "Revenue Department": 2,
+        "veterinary": 2,
+        "Forest": 1,
+        "Advertisement": 1,
+        "Sanitation": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 21,
+        "Garbage vehicle not arrived": 4,
+        "Sweeping not done": 3,
+        "Others": 3,
+        "Garbage dump": 3,
+        "footpath encroachment": 3,
+        "Dead animal(s)": 2,
+        "Road side drains": 2,
+        "Spraying": 2,
+        "Road cutting": 2
+      }
+    },
+    "Gangenahalli": {
+      "total": 29,
+      "status": {
+        "Rejected": 2,
+        "Closed": 24,
+        "Resolved": 3
+      },
+      "category": {
+        "Electrical": 17,
+        "Solid Waste (Garbage) Related": 4,
+        "Road Maintenance(Engg)": 3,
+        "Forest": 3,
+        "Others": 2
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 16,
+        "Others": 2,
+        "Potholes": 2,
+        "Removal of dead/fallen trees": 2,
+        "Road cutting": 1,
+        "Garbage nuisance while transporting": 1,
+        "Garbage dump": 1,
+        "obstructions Branches / Trees.": 1,
+        "Street Lights Switched On During Day Time": 1,
+        "Segregation of waste is not done": 1
+      }
+    },
+    "Garudacharpalya": {
+      "total": 151,
+      "status": {
+        "Closed": 135,
+        "Resolved": 3,
+        "Rejected": 11,
+        "Registered": 2
+      },
+      "category": {
+        "Road Maintenance(Engg)": 60,
+        "Solid Waste (Garbage) Related": 40,
+        "Electrical": 20,
+        "Health Dept": 10,
+        "Others": 5,
+        "veterinary": 4,
+        "Lakes": 4,
+        "Revenue Department": 3,
+        "Forest": 2,
+        "Advertisement": 2,
+        "Storm  Water Drain(SWD)": 1
+      },
+      "subcategory_top": {
+        "Potholes": 29,
+        "Street Light Not Working": 17,
+        "Garbage dump": 12,
+        "Burning of Garbage in Open Space": 8,
+        "Footpath": 7,
+        "Garbage vehicle not arrived": 6,
+        "footpath encroachment": 6,
+        "Garbage dumping in vacant sites": 5,
+        "Others": 5,
+        "Animal birth control/neutering of stray dogs": 4
+      }
+    },
+    "Gayathri Nagar": {
+      "total": 30,
+      "status": {
+        "Closed": 27,
+        "Rejected": 3
+      },
+      "category": {
+        "Electrical": 12,
+        "Solid Waste (Garbage) Related": 8,
+        "Road Maintenance(Engg)": 6,
+        "veterinary": 2,
+        "Parks and Play grounds": 1,
+        "Forest": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 11,
+        "Road side drains": 3,
+        "Sweeping not done": 3,
+        "Potholes": 2,
+        "Animal birth control/neutering of stray dogs": 2,
+        "Garbage dump": 2,
+        "Garbage vehicle not arrived": 2,
+        "Environmental protection": 1,
+        "Debris Removal / Construction Material": 1,
+        "obstructions Branches / Trees.": 1
+      }
+    },
+    "Giri Nagar": {
+      "total": 172,
+      "status": {
+        "Rejected": 28,
+        "Closed": 131,
+        "Resolved": 13
+      },
+      "category": {
+        "Electrical": 53,
+        "Solid Waste (Garbage) Related": 50,
+        "Road Maintenance(Engg)": 30,
+        "Forest": 14,
+        "veterinary": 10,
+        "Health Dept": 9,
+        "Storm  Water Drain(SWD)": 3,
+        "Revenue Department": 1,
+        "CORONA COVID19": 1,
+        "Town Planning": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 52,
+        "Garbage dump": 22,
+        "Potholes": 11,
+        "obstructions Branches / Trees.": 11,
+        "Sweeping not done": 10,
+        "Animal birth control/neutering of stray dogs": 8,
+        "Garbage vehicle not arrived": 8,
+        "Footpath": 6,
+        "Complaint against SW collector/ SWM official for violation of SWM Rules": 5,
+        "footpath encroachment": 4
+      }
+    },
+    "Gottigere": {
+      "total": 304,
+      "status": {
+        "Closed": 275,
+        "Registered": 5,
+        "Rejected": 23,
+        "ReOpen": 1
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 129,
+        "Electrical": 78,
+        "Road Maintenance(Engg)": 39,
+        "Health Dept": 19,
+        "veterinary": 17,
+        "Revenue Department": 6,
+        "Forest": 5,
+        "CORONA COVID19": 2,
+        "Sanitation": 2,
+        "Storm  Water Drain(SWD)": 2,
+        "Parks and Play grounds": 2,
+        "Lakes": 2,
+        "Others": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 73,
+        "Garbage dump": 73,
+        "Potholes": 18,
+        "Animal birth control/neutering of stray dogs": 17,
+        "Garbage vehicle not arrived": 16,
+        "Sweeping not done": 10,
+        "Garbage dumping in vacant sites": 9,
+        "Dead animal(s)": 9,
+        "Road side drains": 7,
+        "Spraying": 6
+      }
+    },
+    "Govindraja Nagara": {
+      "total": 57,
+      "status": {
+        "Closed": 49,
+        "Resolved": 3,
+        "Rejected": 5
+      },
+      "category": {
+        "Electrical": 22,
+        "Solid Waste (Garbage) Related": 11,
+        "Road Maintenance(Engg)": 8,
+        "veterinary": 6,
+        "Revenue Department": 4,
+        "Forest": 4,
+        "CORONA COVID19": 1,
+        "Others": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 22,
+        "Garbage dump": 5,
+        "Animal birth control/neutering of stray dogs": 5,
+        "Potholes": 3,
+        "Garbage vehicle not arrived": 2,
+        "Unable to generate the property tax challan": 2,
+        "Complaint against SW collector/ SWM official for violation of SWM Rules": 2,
+        "obstructions Branches / Trees.": 2,
+        "Unable to Generate the receipt after property tax payment.": 2,
+        "Road side drains": 2
+      }
+    },
+    "Gurappanapalya": {
+      "total": 55,
+      "status": {
+        "Closed": 54,
+        "Rejected": 1
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 38,
+        "Electrical": 8,
+        "Road Maintenance(Engg)": 6,
+        "Health Dept": 3
+      },
+      "subcategory_top": {
+        "Garbage vehicle not arrived": 16,
+        "Garbage dump": 8,
+        "Sweeping not done": 8,
+        "Street Light Not Working": 6,
+        "Street Lights Switched On During Day Time": 2,
+        "Debris Removal / Construction Material": 2,
+        "Increase in mosquito density": 2,
+        "Public dustbins not cleaned": 2,
+        "Garbage transfer not as per norms & area not kept clean": 2,
+        "Road cutting": 2
+      }
+    },
+    "H.M.T": {
+      "total": 58,
+      "status": {
+        "Closed": 54,
+        "Rejected": 4
+      },
+      "category": {
+        "Electrical": 14,
+        "Road Maintenance(Engg)": 14,
+        "Solid Waste (Garbage) Related": 12,
+        "veterinary": 5,
+        "Health Dept": 4,
+        "Forest": 4,
+        "CORONA COVID19": 2,
+        "Others": 2,
+        "Sanitation": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 14,
+        "Animal birth control/neutering of stray dogs": 5,
+        "Potholes": 5,
+        "Garbage dump": 4,
+        "Others": 4,
+        "footpath encroachment": 4,
+        "Garbage dumping in vacant sites": 3,
+        "Removal of dead/fallen trees": 2,
+        "obstructions Branches / Trees.": 2,
+        "Sweeping not done": 2
+      }
+    },
+    "HAL Airport": {
+      "total": 86,
+      "status": {
+        "Closed": 77,
+        "Rejected": 7,
+        "Resolved": 2
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 35,
+        "Electrical": 23,
+        "Road Maintenance(Engg)": 15,
+        "Health Dept": 4,
+        "Storm  Water Drain(SWD)": 2,
+        "veterinary": 2,
+        "Forest": 2,
+        "CORONA COVID19": 1,
+        "Revenue Department": 1,
+        "Others": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 21,
+        "Garbage dump": 20,
+        "Road side drains": 5,
+        "Potholes": 5,
+        "Sweeping not done": 4,
+        "Garbage vehicle not arrived": 4,
+        "footpath encroachment": 3,
+        "Increase in mosquito density": 3,
+        "Garbage dumping in vacant sites": 3,
+        "Others": 2
+      }
+    },
+    "HBR Layout": {
+      "total": 247,
+      "status": {
+        "Closed": 221,
+        "Rejected": 25,
+        "Resolved": 1
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 94,
+        "Electrical": 68,
+        "Road Maintenance(Engg)": 44,
+        "veterinary": 17,
+        "Health Dept": 8,
+        "Others": 3,
+        "Storm  Water Drain(SWD)": 3,
+        "Forest": 3,
+        "Sanitation": 2,
+        "Revenue Department": 2,
+        "Lakes": 1,
+        "CORONA COVID19": 1,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 63,
+        "Garbage vehicle not arrived": 24,
+        "Sweeping not done": 21,
+        "Garbage dump": 21,
+        "Animal birth control/neutering of stray dogs": 17,
+        "Potholes": 17,
+        "Road side drains": 11,
+        "Dead animal(s)": 6,
+        "footpath encroachment": 6,
+        "Garbage dumping in vacant sites": 6
+      }
+    },
+    "HSR Layout": {
+      "total": 605,
+      "status": {
+        "Rejected": 71,
+        "Closed": 516,
+        "Registered": 18
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 264,
+        "Electrical": 126,
+        "Road Maintenance(Engg)": 77,
+        "Health Dept": 45,
+        "Others": 21,
+        "Forest": 20,
+        "veterinary": 20,
+        "Storm  Water Drain(SWD)": 10,
+        "CORONA COVID19": 8,
+        "Parks and Play grounds": 5,
+        "Revenue Department": 5,
+        "Optical Fiber Cables (OFC)": 1,
+        "Town Planning": 1,
+        "Sanitation": 1,
+        "Lakes": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 116,
+        "Garbage vehicle not arrived": 93,
+        "Garbage dump": 68,
+        "Sweeping not done": 40,
+        "Potholes": 29,
+        "Others": 25,
+        "Garbage dumping in vacant sites": 21,
+        "Animal birth control/neutering of stray dogs": 20,
+        "Air/Noise pollution": 16,
+        "Dead animal(s)": 14
+      }
+    },
+    "Hagadooru": {
+      "total": 264,
+      "status": {
+        "Closed": 225,
+        "Rejected": 36,
+        "Resolved": 3
+      },
+      "category": {
+        "Road Maintenance(Engg)": 77,
+        "Solid Waste (Garbage) Related": 63,
+        "Electrical": 45,
+        "Health Dept": 22,
+        "Revenue Department": 14,
+        "veterinary": 14,
+        "Others": 9,
+        "Lakes": 6,
+        "Sanitation": 5,
+        "Parks and Play grounds": 4,
+        "Town Planning": 3,
+        "Education": 1,
+        "Forest": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 37,
+        "Potholes": 25,
+        "Garbage dump": 23,
+        "Road side drains": 14,
+        "Burning of Garbage in Open Space": 11,
+        "Garbage vehicle not arrived": 10,
+        "Animal birth control/neutering of stray dogs": 10,
+        "Others": 9,
+        "Khata Services (Registration, Transfer, Bifurcation and Amalgamation)": 8,
+        "Spraying": 7
+      }
+    },
+    "Hampi Nagar": {
+      "total": 66,
+      "status": {
+        "Closed": 56,
+        "Rejected": 5,
+        "Resolved": 5
+      },
+      "category": {
+        "Electrical": 30,
+        "Solid Waste (Garbage) Related": 13,
+        "Forest": 5,
+        "veterinary": 5,
+        "Road Maintenance(Engg)": 5,
+        "Health Dept": 4,
+        "CORONA COVID19": 2,
+        "Revenue Department": 1,
+        "Others": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 29,
+        "Animal birth control/neutering of stray dogs": 5,
+        "Removal of dead/fallen trees": 4,
+        "Garbage dump": 4,
+        "Others": 3,
+        "Garbage vehicle not arrived": 3,
+        "Unhygienic premises in Hotel etc": 2,
+        "Garbage dumping in vacant sites": 2,
+        "Potholes": 2,
+        "Discrepancy In Khata Certificate and Khata Extract": 1
+      }
+    },
+    "Hanumantha Nagar": {
+      "total": 60,
+      "status": {
+        "Resolved": 8,
+        "Closed": 48,
+        "Rejected": 4
+      },
+      "category": {
+        "Electrical": 15,
+        "Solid Waste (Garbage) Related": 12,
+        "Forest": 9,
+        "Road Maintenance(Engg)": 8,
+        "veterinary": 7,
+        "Health Dept": 6,
+        "Sanitation": 1,
+        "Others": 1,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 13,
+        "obstructions Branches / Trees.": 6,
+        "Animal birth control/neutering of stray dogs": 6,
+        "Sweeping not done": 4,
+        "Potholes": 3,
+        "Road side drains": 3,
+        "Removal of dead/fallen trees": 3,
+        "Garbage dump": 3,
+        "Dead animal(s)": 3,
+        "Unhygienic premises in Hotel etc": 3
+      }
+    },
+    "Hebbal": {
+      "total": 98,
+      "status": {
+        "Closed": 82,
+        "Rejected": 12,
+        "Resolved": 4
+      },
+      "category": {
+        "Electrical": 37,
+        "Solid Waste (Garbage) Related": 20,
+        "Road Maintenance(Engg)": 18,
+        "veterinary": 10,
+        "Forest": 6,
+        "Health Dept": 3,
+        "Others": 3,
+        "CORONA COVID19": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 36,
+        "Animal birth control/neutering of stray dogs": 10,
+        "Potholes": 6,
+        "Garbage vehicle not arrived": 5,
+        "Road side drains": 5,
+        "footpath encroachment": 4,
+        "Sweeping not done": 3,
+        "Garbage dumping in vacant sites": 3,
+        "obstructions Branches / Trees.": 3,
+        "Others": 3
+      }
+    },
+    "Hegganahalli": {
+      "total": 52,
+      "status": {
+        "Closed": 43,
+        "Rejected": 9
+      },
+      "category": {
+        "Electrical": 20,
+        "Solid Waste (Garbage) Related": 10,
+        "Health Dept": 8,
+        "CORONA COVID19": 7,
+        "Road Maintenance(Engg)": 3,
+        "veterinary": 2,
+        "Others": 2
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 19,
+        "Government regulations not being followed": 4,
+        "Garbage dump": 3,
+        "Others": 3,
+        "Garbage vehicle not arrived": 3,
+        "Animal birth control/neutering of stray dogs": 2,
+        "Air/Noise pollution": 2,
+        "Some other person affected from COVID": 2,
+        "Potholes": 2,
+        "Increase in mosquito density": 2
+      }
+    },
+    "Hemmigepura": {
+      "total": 379,
+      "status": {
+        "Closed": 335,
+        "Rejected": 38,
+        "Resolved": 6
+      },
+      "category": {
+        "Electrical": 194,
+        "Solid Waste (Garbage) Related": 56,
+        "Road Maintenance(Engg)": 49,
+        "Others": 25,
+        "veterinary": 15,
+        "Health Dept": 13,
+        "Forest": 9,
+        "Revenue Department": 5,
+        "Sanitation": 4,
+        "Parks and Play grounds": 4,
+        "Storm  Water Drain(SWD)": 2,
+        "Estate": 1,
+        "CORONA COVID19": 1,
+        "Advertisement": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 185,
+        "Others": 26,
+        "Potholes": 23,
+        "Garbage vehicle not arrived": 21,
+        "Animal birth control/neutering of stray dogs": 14,
+        "Road side drains": 12,
+        "Garbage dump": 10,
+        "Dead animal(s)": 9,
+        "Sweeping not done": 8,
+        "Spraying": 6
+      }
+    },
+    "Herohalli": {
+      "total": 208,
+      "status": {
+        "Closed": 188,
+        "Rejected": 18,
+        "Resolved": 2
+      },
+      "category": {
+        "Electrical": 98,
+        "Road Maintenance(Engg)": 39,
+        "Solid Waste (Garbage) Related": 39,
+        "veterinary": 7,
+        "Others": 6,
+        "Health Dept": 4,
+        "Forest": 4,
+        "CORONA COVID19": 3,
+        "Revenue Department": 3,
+        "Storm  Water Drain(SWD)": 1,
+        "Parks and Play grounds": 1,
+        "Education": 1,
+        "Town Planning": 1,
+        "Sanitation": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 92,
+        "Garbage vehicle not arrived": 15,
+        "Potholes": 13,
+        "Road side drains": 11,
+        "Animal birth control/neutering of stray dogs": 7,
+        "Others": 7,
+        "Dead animal(s)": 7,
+        "Road cutting": 5,
+        "Requirement For New Street Lights": 5,
+        "Sweeping not done": 4
+      }
+    },
+    "Hombegowda Nagar": {
+      "total": 106,
+      "status": {
+        "Closed": 92,
+        "Rejected": 10,
+        "Resolved": 4
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 32,
+        "Electrical": 31,
+        "Health Dept": 14,
+        "Road Maintenance(Engg)": 13,
+        "veterinary": 5,
+        "Forest": 4,
+        "Revenue Department": 3,
+        "Others": 3,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 28,
+        "Garbage vehicle not arrived": 11,
+        "Garbage dump": 10,
+        "Increase in mosquito density": 9,
+        "Sweeping not done": 9,
+        "Potholes": 6,
+        "Animal birth control/neutering of stray dogs": 5,
+        "Others": 3,
+        "Spraying": 2,
+        "Khata Services (Registration, Transfer, Bifurcation and Amalgamation)": 2
+      }
+    },
+    "Hongasandra": {
+      "total": 110,
+      "status": {
+        "Closed": 102,
+        "Rejected": 8
+      },
+      "category": {
+        "Electrical": 37,
+        "Solid Waste (Garbage) Related": 33,
+        "Road Maintenance(Engg)": 21,
+        "veterinary": 8,
+        "Health Dept": 7,
+        "Others": 2,
+        "CORONA COVID19": 1,
+        "Sanitation": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 33,
+        "Garbage vehicle not arrived": 10,
+        "Potholes": 9,
+        "Animal birth control/neutering of stray dogs": 8,
+        "Garbage dump": 6,
+        "Garbage dumping in vacant sites": 6,
+        "Burning of Garbage in Open Space": 6,
+        "Road side drains": 6,
+        "Spraying": 4,
+        "Requirement For New Street Lights": 4
+      }
+    },
+    "Hoodi": {
+      "total": 330,
+      "status": {
+        "Closed": 297,
+        "Rejected": 20,
+        "Resolved": 13
+      },
+      "category": {
+        "Electrical": 111,
+        "Road Maintenance(Engg)": 78,
+        "Solid Waste (Garbage) Related": 66,
+        "Health Dept": 20,
+        "veterinary": 17,
+        "Others": 10,
+        "Forest": 9,
+        "Revenue Department": 6,
+        "CORONA COVID19": 5,
+        "Storm  Water Drain(SWD)": 4,
+        "Sanitation": 1,
+        "Optical Fiber Cables (OFC)": 1,
+        "Lakes": 1,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 85,
+        "Potholes": 37,
+        "Requirement For New Street Lights": 23,
+        "Road side drains": 19,
+        "Garbage dump": 19,
+        "Garbage vehicle not arrived": 17,
+        "Animal birth control/neutering of stray dogs": 15,
+        "Garbage dumping in vacant sites": 13,
+        "Others": 12,
+        "Increase in mosquito density": 12
+      }
+    },
+    "Horamavu": {
+      "total": 607,
+      "status": {
+        "Closed": 570,
+        "Rejected": 31,
+        "Resolved": 6
+      },
+      "category": {
+        "Electrical": 187,
+        "Road Maintenance(Engg)": 175,
+        "Solid Waste (Garbage) Related": 136,
+        "veterinary": 29,
+        "Health Dept": 24,
+        "Others": 10,
+        "Forest": 9,
+        "Sanitation": 8,
+        "CORONA COVID19": 7,
+        "Storm  Water Drain(SWD)": 7,
+        "Lakes": 5,
+        "Revenue Department": 4,
+        "Estate": 2,
+        "Parks and Play grounds": 2,
+        "Town Planning": 1,
+        "Advertisement": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 172,
+        "Potholes": 66,
+        "Garbage vehicle not arrived": 49,
+        "Road side drains": 48,
+        "Animal birth control/neutering of stray dogs": 29,
+        "Garbage dump": 28,
+        "Road cutting": 22,
+        "Burning of Garbage in Open Space": 20,
+        "Others": 15,
+        "water stagnation": 14
+      }
+    },
+    "Hosahalli": {
+      "total": 48,
+      "status": {
+        "Closed": 39,
+        "Resolved": 5,
+        "Rejected": 4
+      },
+      "category": {
+        "Electrical": 15,
+        "Road Maintenance(Engg)": 11,
+        "Solid Waste (Garbage) Related": 10,
+        "Forest": 8,
+        "Health Dept": 2,
+        "veterinary": 1,
+        "CORONA COVID19": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 13,
+        "Garbage dump": 6,
+        "Debris Removal / Construction Material": 4,
+        "obstructions Branches / Trees.": 4,
+        "Removal of dead/fallen trees": 4,
+        "Potholes": 4,
+        "Complaint against SW collector/ SWM official for violation of SWM Rules": 2,
+        "Road side drains": 2,
+        "Sweeping not done": 1,
+        "Animal birth control/neutering of stray dogs": 1
+      }
+    },
+    "Hosakerehalli": {
+      "total": 100,
+      "status": {
+        "Closed": 90,
+        "Resolved": 7,
+        "Rejected": 3
+      },
+      "category": {
+        "Electrical": 40,
+        "Road Maintenance(Engg)": 23,
+        "Solid Waste (Garbage) Related": 14,
+        "Health Dept": 7,
+        "veterinary": 6,
+        "Forest": 6,
+        "Revenue Department": 2,
+        "Parks and Play grounds": 1,
+        "Storm  Water Drain(SWD)": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 38,
+        "Potholes": 8,
+        "Animal birth control/neutering of stray dogs": 6,
+        "Road side drains": 6,
+        "Removal of dead/fallen trees": 4,
+        "Road cutting": 3,
+        "Garbage dump": 3,
+        "Increase in mosquito density": 3,
+        "Spraying": 3,
+        "Garbage dumping in vacant sites": 3
+      }
+    },
+    "Hoysala Nagar": {
+      "total": 182,
+      "status": {
+        "Closed": 148,
+        "Rejected": 31,
+        "Resolved": 3
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 53,
+        "Electrical": 44,
+        "Road Maintenance(Engg)": 36,
+        "Forest": 19,
+        "Health Dept": 17,
+        "veterinary": 4,
+        "Sanitation": 4,
+        "Storm  Water Drain(SWD)": 2,
+        "CORONA COVID19": 1,
+        "Parks and Play grounds": 1,
+        "Revenue Department": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 44,
+        "Garbage dump": 17,
+        "Garbage vehicle not arrived": 14,
+        "obstructions Branches / Trees.": 11,
+        "Potholes": 10,
+        "Increase in mosquito density": 10,
+        "Removal of dead/fallen trees": 8,
+        "Sweeping not done": 7,
+        "footpath encroachment": 7,
+        "Road side drains": 5
+      }
+    },
+    "J.P.Nagar": {
+      "total": 155,
+      "status": {
+        "Closed": 134,
+        "Rejected": 11,
+        "Resolved": 10
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 52,
+        "Electrical": 48,
+        "Road Maintenance(Engg)": 17,
+        "Forest": 13,
+        "veterinary": 10,
+        "Health Dept": 9,
+        "Parks and Play grounds": 2,
+        "CORONA COVID19": 2,
+        "Revenue Department": 1,
+        "Storm  Water Drain(SWD)": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 45,
+        "Garbage vehicle not arrived": 22,
+        "Garbage dump": 13,
+        "Animal birth control/neutering of stray dogs": 9,
+        "obstructions Branches / Trees.": 9,
+        "Sweeping not done": 7,
+        "Potholes": 6,
+        "Dead animal(s)": 5,
+        "Removal of dead/fallen trees": 4,
+        "Road cutting": 3
+      }
+    },
+    "J.P.Park": {
+      "total": 105,
+      "status": {
+        "Closed": 97,
+        "Rejected": 8
+      },
+      "category": {
+        "Electrical": 28,
+        "Solid Waste (Garbage) Related": 25,
+        "veterinary": 18,
+        "Road Maintenance(Engg)": 16,
+        "Health Dept": 10,
+        "Forest": 3,
+        "Others": 2,
+        "CORONA COVID19": 1,
+        "Storm  Water Drain(SWD)": 1,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 27,
+        "Animal birth control/neutering of stray dogs": 17,
+        "Garbage dump": 12,
+        "Potholes": 7,
+        "Increase in mosquito density": 7,
+        "Debris Removal / Construction Material": 4,
+        "Garbage vehicle not arrived": 4,
+        "Footpath": 3,
+        "Others": 3,
+        "Sweeping not done": 2
+      }
+    },
+    "Jagajeevanram Nagar": {
+      "total": 15,
+      "status": {
+        "Closed": 12,
+        "Rejected": 1,
+        "Resolved": 2
+      },
+      "category": {
+        "Health Dept": 3,
+        "Solid Waste (Garbage) Related": 3,
+        "Storm  Water Drain(SWD)": 2,
+        "Electrical": 2,
+        "Road Maintenance(Engg)": 2,
+        "Sanitation": 2,
+        "veterinary": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 2,
+        "Public toilet(s) cleaning": 2,
+        "Garbage thrown in storm water drain": 1,
+        "Spraying": 1,
+        "Increase in mosquito density": 1,
+        "Sewerage water left in SWD": 1,
+        "Animal birth control/neutering of stray dogs": 1,
+        "Burning of Garbage in Open Space": 1,
+        "footpath encroachment": 1,
+        "Delay in issue of Trade licence": 1
+      }
+    },
+    "Jakkasandra": {
+      "total": 63,
+      "status": {
+        "Closed": 57,
+        "Resolved": 4,
+        "Rejected": 2
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 26,
+        "Electrical": 15,
+        "Road Maintenance(Engg)": 8,
+        "Forest": 4,
+        "Health Dept": 4,
+        "veterinary": 3,
+        "CORONA COVID19": 1,
+        "Others": 1,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 15,
+        "Garbage vehicle not arrived": 10,
+        "Garbage dump": 8,
+        "Potholes": 5,
+        "Burning of Garbage in Open Space": 4,
+        "Removal of dead/fallen trees": 3,
+        "Increase in mosquito density": 2,
+        "Spraying": 2,
+        "Animal birth control/neutering of stray dogs": 2,
+        "Debris Removal / Construction Material": 2
+      }
+    },
+    "Jakkur": {
+      "total": 260,
+      "status": {
+        "Closed": 227,
+        "Rejected": 24,
+        "Resolved": 9
+      },
+      "category": {
+        "Electrical": 102,
+        "Solid Waste (Garbage) Related": 51,
+        "Road Maintenance(Engg)": 50,
+        "Health Dept": 14,
+        "Forest": 9,
+        "CORONA COVID19": 9,
+        "Revenue Department": 6,
+        "Others": 6,
+        "veterinary": 6,
+        "Storm  Water Drain(SWD)": 5,
+        "Estate": 1,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 93,
+        "Garbage vehicle not arrived": 24,
+        "Potholes": 17,
+        "Road side drains": 12,
+        "Garbage dump": 11,
+        "Others": 8,
+        "Requirement For New Street Lights": 6,
+        "Garbage dumping in vacant sites": 6,
+        "Government regulations not being followed": 6,
+        "water stagnation": 6
+      }
+    },
+    "Jalahalli": {
+      "total": 51,
+      "status": {
+        "Closed": 46,
+        "Rejected": 5
+      },
+      "category": {
+        "Road Maintenance(Engg)": 11,
+        "Solid Waste (Garbage) Related": 10,
+        "Electrical": 9,
+        "veterinary": 8,
+        "Forest": 4,
+        "Health Dept": 4,
+        "Others": 3,
+        "Revenue Department": 1,
+        "CORONA COVID19": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 7,
+        "Animal birth control/neutering of stray dogs": 7,
+        "Potholes": 5,
+        "Others": 4,
+        "obstructions Branches / Trees.": 3,
+        "Garbage vehicle not arrived": 3,
+        "Sweeping not done": 2,
+        "Footpath": 2,
+        "Spraying": 2,
+        "Garbage dumping in vacant sites": 2
+      }
+    },
+    "Jaraganahalli": {
+      "total": 54,
+      "status": {
+        "Closed": 43,
+        "Rejected": 11
+      },
+      "category": {
+        "Electrical": 20,
+        "Road Maintenance(Engg)": 16,
+        "Solid Waste (Garbage) Related": 8,
+        "Revenue Department": 3,
+        "veterinary": 3,
+        "Estate": 1,
+        "Health Dept": 1,
+        "Others": 1,
+        "Forest": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 18,
+        "Debris Removal / Construction Material": 5,
+        "Road cutting": 5,
+        "footpath encroachment": 3,
+        "Dead animal(s)": 2,
+        "Street Lights Switched On During Day Time": 2,
+        "Sweeping not done": 2,
+        "Animal birth control/neutering of stray dogs": 2,
+        "Khata Services (Registration, Transfer, Bifurcation and Amalgamation)": 2,
+        "Complaint against SW collector/ SWM official for violation of SWM Rules": 1
+      }
+    },
+    "Jayachamarajendra Nagar": {
+      "total": 57,
+      "status": {
+        "Closed": 55,
+        "Rejected": 1,
+        "Resolved": 1
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 22,
+        "Electrical": 19,
+        "Road Maintenance(Engg)": 6,
+        "veterinary": 5,
+        "Health Dept": 2,
+        "Storm  Water Drain(SWD)": 1,
+        "Others": 1,
+        "Forest": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 17,
+        "Garbage dump": 9,
+        "Garbage vehicle not arrived": 6,
+        "Animal birth control/neutering of stray dogs": 4,
+        "Sweeping not done": 3,
+        "Potholes": 2,
+        "Street Lights Switched On During Day Time": 2,
+        "Burning of Garbage in Open Space": 2,
+        "Maintenance of SWD": 1,
+        "water stagnation": 1
+      }
+    },
+    "Jayamahal": {
+      "total": 47,
+      "status": {
+        "Resolved": 2,
+        "Closed": 35,
+        "Rejected": 10
+      },
+      "category": {
+        "Electrical": 15,
+        "Road Maintenance(Engg)": 9,
+        "Solid Waste (Garbage) Related": 8,
+        "Others": 7,
+        "Health Dept": 4,
+        "Forest": 3,
+        "Sanitation": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 15,
+        "Others": 7,
+        "Road side drains": 5,
+        "Garbage dump": 3,
+        "obstructions Branches / Trees.": 2,
+        "Potholes": 2,
+        "Spraying": 2,
+        "Burning of Garbage in Open Space": 2,
+        "Removal of dead/fallen trees": 1,
+        "Unhygienic premises in Hotel etc": 1
+      }
+    },
+    "Jayanagar East": {
+      "total": 58,
+      "status": {
+        "Closed": 47,
+        "Rejected": 4,
+        "Resolved": 7
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 21,
+        "Electrical": 13,
+        "Forest": 7,
+        "Road Maintenance(Engg)": 6,
+        "Health Dept": 3,
+        "veterinary": 3,
+        "CORONA COVID19": 2,
+        "Others": 2,
+        "Revenue Department": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 13,
+        "Garbage vehicle not arrived": 8,
+        "Garbage dump": 6,
+        "Removal of dead/fallen trees": 6,
+        "Garbage dumping in vacant sites": 3,
+        "Increase in mosquito density": 2,
+        "Government regulations not being followed": 2,
+        "Others": 2,
+        "Dead animal(s)": 2,
+        "Potholes": 2
+      }
+    },
+    "Jayangar": {
+      "total": 99,
+      "status": {
+        "Closed": 84,
+        "Rejected": 11,
+        "Resolved": 4
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 43,
+        "Electrical": 19,
+        "Road Maintenance(Engg)": 17,
+        "Health Dept": 6,
+        "Forest": 5,
+        "veterinary": 4,
+        "Parks and Play grounds": 2,
+        "CORONA COVID19": 1,
+        "Revenue Department": 1,
+        "Others": 1
+      },
+      "subcategory_top": {
+        "Garbage dump": 20,
+        "Street Light Not Working": 19,
+        "Garbage vehicle not arrived": 13,
+        "Potholes": 8,
+        "Sweeping not done": 5,
+        "Animal birth control/neutering of stray dogs": 4,
+        "Footpath": 4,
+        "Road side drains": 3,
+        "Unhygienic premises in Hotel etc": 3,
+        "Removal of dead/fallen trees": 3
+      }
+    },
+    "Jeevanbhima Nagar": {
+      "total": 169,
+      "status": {
+        "Closed": 157,
+        "Rejected": 12
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 75,
+        "Electrical": 35,
+        "Road Maintenance(Engg)": 29,
+        "Health Dept": 14,
+        "Forest": 8,
+        "CORONA COVID19": 2,
+        "Others": 2,
+        "Storm  Water Drain(SWD)": 1,
+        "Sanitation": 1,
+        "veterinary": 1,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Garbage vehicle not arrived": 41,
+        "Street Light Not Working": 31,
+        "Garbage dump": 19,
+        "Potholes": 12,
+        "Sweeping not done": 9,
+        "Increase in mosquito density": 5,
+        "Removal of dead/fallen trees": 5,
+        "Debris Removal / Construction Material": 5,
+        "Road side drains": 4,
+        "Others": 4
+      }
+    },
+    "Jnanabharathi Ward": {
+      "total": 447,
+      "status": {
+        "Closed": 428,
+        "Rejected": 18,
+        "Resolved": 1
+      },
+      "category": {
+        "Electrical": 185,
+        "Solid Waste (Garbage) Related": 122,
+        "Road Maintenance(Engg)": 64,
+        "veterinary": 22,
+        "Health Dept": 15,
+        "Forest": 12,
+        "Others": 7,
+        "Storm  Water Drain(SWD)": 5,
+        "Revenue Department": 4,
+        "CORONA COVID19": 3,
+        "Sanitation": 3,
+        "Advertisement": 3,
+        "Lakes": 1,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 176,
+        "Garbage vehicle not arrived": 50,
+        "Potholes": 27,
+        "Animal birth control/neutering of stray dogs": 22,
+        "Garbage dump": 22,
+        "Road side drains": 18,
+        "Sweeping not done": 15,
+        "Garbage dumping in vacant sites": 14,
+        "Others": 9,
+        "Debris Removal / Construction Material": 9
+      }
+    },
+    "Jogupalya": {
+      "total": 82,
+      "status": {
+        "Resolved": 2,
+        "Rejected": 23,
+        "Closed": 57
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 22,
+        "Road Maintenance(Engg)": 19,
+        "Electrical": 15,
+        "Health Dept": 13,
+        "Forest": 6,
+        "Storm  Water Drain(SWD)": 3,
+        "veterinary": 2,
+        "CORONA COVID19": 1,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 12,
+        "Garbage vehicle not arrived": 8,
+        "Garbage dump": 7,
+        "Road side drains": 4,
+        "obstructions Branches / Trees.": 4,
+        "Fogging": 4,
+        "Increase in mosquito density": 4,
+        "Potholes": 4,
+        "Road cutting": 4,
+        "Debris Removal / Construction Material": 3
+      }
+    },
+    "K.R.Market": {
+      "total": 33,
+      "status": {
+        "Closed": 28,
+        "Rejected": 5
+      },
+      "category": {
+        "Electrical": 11,
+        "Road Maintenance(Engg)": 8,
+        "Solid Waste (Garbage) Related": 7,
+        "CORONA COVID19": 2,
+        "Others": 1,
+        "Forest": 1,
+        "veterinary": 1,
+        "Sanitation": 1,
+        "Health Dept": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 10,
+        "Garbage dump": 3,
+        "Potholes": 3,
+        "Others": 2,
+        "footpath encroachment": 2,
+        "Stockout": 1,
+        "Removal of dead/fallen trees": 1,
+        "Dead animal(s)": 1,
+        "Animal birth control/neutering of stray dogs": 1,
+        "Urination in Public/Open Defecation": 1
+      }
+    },
+    "K.R.Puram": {
+      "total": 249,
+      "status": {
+        "Rejected": 28,
+        "Closed": 213,
+        "Resolved": 7,
+        "Registered": 1
+      },
+      "category": {
+        "Electrical": 62,
+        "Health Dept": 55,
+        "Solid Waste (Garbage) Related": 51,
+        "Road Maintenance(Engg)": 39,
+        "veterinary": 18,
+        "Forest": 7,
+        "Revenue Department": 5,
+        "Lakes": 5,
+        "Storm  Water Drain(SWD)": 3,
+        "CORONA COVID19": 2,
+        "Others": 1,
+        "Sanitation": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 58,
+        "Increase in mosquito density": 35,
+        "Animal birth control/neutering of stray dogs": 18,
+        "Potholes": 17,
+        "Garbage dump": 15,
+        "Garbage vehicle not arrived": 14,
+        "Fogging": 12,
+        "Road side drains": 11,
+        "Sweeping not done": 9,
+        "Spraying": 6
+      }
+    },
+    "Kacharakanahalli": {
+      "total": 83,
+      "status": {
+        "Closed": 75,
+        "Rejected": 7,
+        "Resolved": 1
+      },
+      "category": {
+        "Electrical": 31,
+        "Solid Waste (Garbage) Related": 27,
+        "Road Maintenance(Engg)": 11,
+        "Forest": 5,
+        "Health Dept": 4,
+        "veterinary": 2,
+        "Others": 1,
+        "Storm  Water Drain(SWD)": 1,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 30,
+        "Garbage vehicle not arrived": 12,
+        "Garbage dump": 7,
+        "Road side drains": 4,
+        "obstructions Branches / Trees.": 4,
+        "Sweeping not done": 3,
+        "Potholes": 2,
+        "Unhygienic premises in Hotel etc": 2,
+        "Animal birth control/neutering of stray dogs": 2,
+        "Footpath": 2
+      }
+    },
+    "Kadugodi": {
+      "total": 237,
+      "status": {
+        "Closed": 208,
+        "Rejected": 28,
+        "Resolved": 1
+      },
+      "category": {
+        "Road Maintenance(Engg)": 79,
+        "Solid Waste (Garbage) Related": 65,
+        "Electrical": 35,
+        "Health Dept": 13,
+        "veterinary": 13,
+        "Revenue Department": 9,
+        "Others": 6,
+        "Sanitation": 6,
+        "Storm  Water Drain(SWD)": 3,
+        "CORONA COVID19": 2,
+        "Advertisement": 2,
+        "Parks and Play grounds": 2,
+        "Welfare Schemes": 1,
+        "Forest": 1
+      },
+      "subcategory_top": {
+        "Garbage dump": 40,
+        "Potholes": 34,
+        "Street Light Not Working": 28,
+        "Road side drains": 20,
+        "Animal birth control/neutering of stray dogs": 13,
+        "footpath encroachment": 10,
+        "Others": 7,
+        "Burning of Garbage in Open Space": 7,
+        "Khata Services (Registration, Transfer, Bifurcation and Amalgamation)": 6,
+        "Requirement For New Street Lights": 6
+      }
+    },
+    "Kadugondanahalli": {
+      "total": 43,
+      "status": {
+        "Closed": 42,
+        "Rejected": 1
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 23,
+        "Electrical": 9,
+        "Road Maintenance(Engg)": 4,
+        "Health Dept": 3,
+        "veterinary": 2,
+        "CORONA COVID19": 1,
+        "Revenue Department": 1
+      },
+      "subcategory_top": {
+        "Garbage vehicle not arrived": 11,
+        "Garbage dump": 11,
+        "Street Light Not Working": 8,
+        "Debris Removal / Construction Material": 3,
+        "Spraying": 2,
+        "Animal birth control/neutering of stray dogs": 2,
+        "Dead animal(s)": 1,
+        "Government regulations not being followed": 1,
+        "Fogging": 1,
+        "Unable to Generate the receipt after property tax payment.": 1
+      }
+    },
+    "Kamakshipalya": {
+      "total": 57,
+      "status": {
+        "Closed": 54,
+        "Rejected": 2,
+        "Resolved": 1
+      },
+      "category": {
+        "Electrical": 16,
+        "veterinary": 11,
+        "Health Dept": 11,
+        "Road Maintenance(Engg)": 8,
+        "Solid Waste (Garbage) Related": 7,
+        "Forest": 2,
+        "Sanitation": 1,
+        "Revenue Department": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 16,
+        "Animal birth control/neutering of stray dogs": 11,
+        "Garbage vehicle not arrived": 3,
+        "Fogging": 3,
+        "Spraying": 3,
+        "Potholes": 3,
+        "Garbage dump": 3,
+        "Increase in mosquito density": 2,
+        "Road side drains": 2,
+        "obstructions Branches / Trees.": 1
+      }
+    },
+    "Kammanahalli": {
+      "total": 47,
+      "status": {
+        "Closed": 36,
+        "Rejected": 11
+      },
+      "category": {
+        "Electrical": 21,
+        "Solid Waste (Garbage) Related": 12,
+        "Forest": 4,
+        "Road Maintenance(Engg)": 3,
+        "veterinary": 3,
+        "CORONA COVID19": 1,
+        "Others": 1,
+        "Health Dept": 1,
+        "Storm  Water Drain(SWD)": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 20,
+        "Garbage dump": 6,
+        "Garbage vehicle not arrived": 4,
+        "Animal birth control/neutering of stray dogs": 3,
+        "Footpath": 2,
+        "obstructions Branches / Trees.": 2,
+        "Removal of dead/fallen trees": 2,
+        "Government regulations not being followed": 1,
+        "Garbage dumping in vacant sites": 1,
+        "Others": 1
+      }
+    },
+    "Karisandra": {
+      "total": 34,
+      "status": {
+        "Closed": 30,
+        "Resolved": 2,
+        "Rejected": 2
+      },
+      "category": {
+        "Electrical": 20,
+        "Solid Waste (Garbage) Related": 5,
+        "Road Maintenance(Engg)": 4,
+        "Forest": 2,
+        "CORONA COVID19": 1,
+        "veterinary": 1,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 20,
+        "Potholes": 3,
+        "Garbage dump": 2,
+        "Garbage vehicle not arrived": 2,
+        "obstructions Branches / Trees.": 1,
+        "Government regulations not being followed": 1,
+        "Removal of dead/fallen trees": 1,
+        "Animal birth control/neutering of stray dogs": 1,
+        "Sweeping not done": 1,
+        "Issues Related to Parks/Medians/Circles/Island.": 1
+      }
+    },
+    "Katriguppe": {
+      "total": 103,
+      "status": {
+        "Closed": 86,
+        "Rejected": 11,
+        "Resolved": 6
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 49,
+        "Electrical": 23,
+        "Forest": 8,
+        "Health Dept": 6,
+        "Others": 6,
+        "Road Maintenance(Engg)": 4,
+        "veterinary": 4,
+        "Parks and Play grounds": 2,
+        "Revenue Department": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 22,
+        "Garbage vehicle not arrived": 21,
+        "Garbage dump": 9,
+        "Others": 6,
+        "obstructions Branches / Trees.": 5,
+        "Garbage nuisance while transporting": 5,
+        "Sweeping not done": 4,
+        "Increase in mosquito density": 3,
+        "Animal birth control/neutering of stray dogs": 3,
+        "Garbage transfer not as per norms & area not kept clean": 3
+      }
+    },
+    "Kavalbyrasandra": {
+      "total": 239,
+      "status": {
+        "Closed": 228,
+        "Rejected": 8,
+        "Long Term Solution": 1,
+        "Resolved": 2
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 109,
+        "Electrical": 81,
+        "Road Maintenance(Engg)": 16,
+        "Health Dept": 13,
+        "veterinary": 9,
+        "Forest": 6,
+        "Sanitation": 3,
+        "CORONA COVID19": 1,
+        "Storm  Water Drain(SWD)": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 73,
+        "Garbage vehicle not arrived": 44,
+        "Garbage dump": 30,
+        "Sweeping not done": 14,
+        "Potholes": 7,
+        "Animal birth control/neutering of stray dogs": 7,
+        "Requirement For New Street Lights": 7,
+        "Spraying": 7,
+        "Garbage dumping in vacant sites": 7,
+        "Debris Removal / Construction Material": 6
+      }
+    },
+    "Kaveripura": {
+      "total": 61,
+      "status": {
+        "Closed": 54,
+        "Rejected": 6,
+        "Resolved": 1
+      },
+      "category": {
+        "Electrical": 19,
+        "Solid Waste (Garbage) Related": 15,
+        "Road Maintenance(Engg)": 11,
+        "veterinary": 7,
+        "Health Dept": 3,
+        "CORONA COVID19": 2,
+        "Storm  Water Drain(SWD)": 1,
+        "Lakes": 1,
+        "Others": 1,
+        "Revenue Department": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 19,
+        "Garbage dump": 10,
+        "Animal birth control/neutering of stray dogs": 7,
+        "Sweeping not done": 3,
+        "Others": 3,
+        "Potholes": 3,
+        "Debris Removal / Construction Material": 3,
+        "footpath encroachment": 2,
+        "Increase in mosquito density": 2,
+        "Road side drains": 2
+      }
+    },
+    "Kempapura Agrahara": {
+      "total": 17,
+      "status": {
+        "Closed": 16,
+        "Rejected": 1
+      },
+      "category": {
+        "Electrical": 6,
+        "Road Maintenance(Engg)": 6,
+        "Solid Waste (Garbage) Related": 3,
+        "Others": 1,
+        "CORONA COVID19": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 4,
+        "Potholes": 3,
+        "Others": 2,
+        "Garbage dump": 2,
+        "Street Lights Switched On During Day Time": 2,
+        "Garbage vehicle not arrived": 1,
+        "Road side drains": 1,
+        "Footpath": 1,
+        "Debris Removal / Construction Material": 1
+      }
+    },
+    "Kempegowda Ward": {
+      "total": 109,
+      "status": {
+        "Closed": 102,
+        "Rejected": 6,
+        "Resolved": 1
+      },
+      "category": {
+        "Electrical": 41,
+        "Road Maintenance(Engg)": 22,
+        "Solid Waste (Garbage) Related": 21,
+        "Revenue Department": 8,
+        "veterinary": 6,
+        "Health Dept": 5,
+        "Others": 3,
+        "Sanitation": 1,
+        "CORONA COVID19": 1,
+        "Forest": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 41,
+        "Potholes": 9,
+        "Garbage dump": 7,
+        "Road side drains": 6,
+        "Garbage vehicle not arrived": 6,
+        "Khata Services (Registration, Transfer, Bifurcation and Amalgamation)": 5,
+        "Animal birth control/neutering of stray dogs": 5,
+        "Others": 4,
+        "Discrepancy In Khata Certificate and Khata Extract": 3,
+        "Dead animal(s)": 2
+      }
+    },
+    "Kengeri": {
+      "total": 112,
+      "status": {
+        "Closed": 100,
+        "Resolved": 7,
+        "Rejected": 5
+      },
+      "category": {
+        "Electrical": 37,
+        "Road Maintenance(Engg)": 22,
+        "Solid Waste (Garbage) Related": 15,
+        "Health Dept": 9,
+        "Sanitation": 8,
+        "Revenue Department": 7,
+        "Forest": 5,
+        "veterinary": 3,
+        "Storm  Water Drain(SWD)": 3,
+        "CORONA COVID19": 2,
+        "Others": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 33,
+        "Potholes": 8,
+        "Garbage vehicle not arrived": 7,
+        "Urination in Public/Open Defecation": 7,
+        "Khata Services (Registration, Transfer, Bifurcation and Amalgamation)": 5,
+        "Spraying": 4,
+        "Road side drains": 4,
+        "Footpath": 4,
+        "obstructions Branches / Trees.": 3,
+        "Animal birth control/neutering of stray dogs": 3
+      }
+    },
+    "Kodigehalli": {
+      "total": 159,
+      "status": {
+        "Closed": 148,
+        "Resolved": 3,
+        "Rejected": 8
+      },
+      "category": {
+        "Electrical": 59,
+        "Solid Waste (Garbage) Related": 43,
+        "Road Maintenance(Engg)": 28,
+        "veterinary": 6,
+        "Forest": 5,
+        "Revenue Department": 5,
+        "Health Dept": 5,
+        "Others": 3,
+        "CORONA COVID19": 2,
+        "Storm  Water Drain(SWD)": 1,
+        "Sanitation": 1,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 54,
+        "Garbage dump": 19,
+        "Garbage vehicle not arrived": 9,
+        "Potholes": 8,
+        "Sweeping not done": 7,
+        "Animal birth control/neutering of stray dogs": 6,
+        "Road side drains": 6,
+        "Others": 5,
+        "footpath encroachment": 5,
+        "Khata Services (Registration, Transfer, Bifurcation and Amalgamation)": 4
+      }
+    },
+    "Konanakunte": {
+      "total": 293,
+      "status": {
+        "Closed": 257,
+        "Registered": 16,
+        "Rejected": 20
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 109,
+        "Electrical": 54,
+        "Road Maintenance(Engg)": 52,
+        "veterinary": 20,
+        "Forest": 17,
+        "Health Dept": 13,
+        "Others": 9,
+        "Lakes": 8,
+        "Sanitation": 3,
+        "Parks and Play grounds": 2,
+        "CORONA COVID19": 2,
+        "Revenue Department": 2,
+        "Storm  Water Drain(SWD)": 2
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 49,
+        "Garbage vehicle not arrived": 47,
+        "Potholes": 20,
+        "Animal birth control/neutering of stray dogs": 20,
+        "Garbage dump": 19,
+        "Sweeping not done": 17,
+        "Road side drains": 14,
+        "Removal of dead/fallen trees": 13,
+        "Others": 10,
+        "Footpath": 8
+      }
+    },
+    "Konena Agrahara": {
+      "total": 97,
+      "status": {
+        "Closed": 84,
+        "Rejected": 13
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 38,
+        "Electrical": 24,
+        "Road Maintenance(Engg)": 17,
+        "Storm  Water Drain(SWD)": 4,
+        "Others": 4,
+        "Health Dept": 4,
+        "Forest": 3,
+        "veterinary": 3
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 21,
+        "Sweeping not done": 12,
+        "Garbage vehicle not arrived": 12,
+        "Potholes": 9,
+        "Garbage dump": 7,
+        "Others": 4,
+        "Road side drains": 4,
+        "Sewerage water left in SWD": 3,
+        "Unhygienic premises in Hotel etc": 3,
+        "Footpath": 3
+      }
+    },
+    "Koramangala": {
+      "total": 194,
+      "status": {
+        "Closed": 160,
+        "Rejected": 19,
+        "Resolved": 15
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 79,
+        "Road Maintenance(Engg)": 37,
+        "Electrical": 32,
+        "Forest": 16,
+        "Health Dept": 11,
+        "veterinary": 8,
+        "CORONA COVID19": 3,
+        "Revenue Department": 2,
+        "Parks and Play grounds": 2,
+        "Optical Fiber Cables (OFC)": 1,
+        "Others": 1,
+        "Advertisement": 1,
+        "Welfare Schemes": 1
+      },
+      "subcategory_top": {
+        "Garbage dump": 35,
+        "Street Light Not Working": 29,
+        "Garbage vehicle not arrived": 18,
+        "Potholes": 12,
+        "Removal of dead/fallen trees": 8,
+        "obstructions Branches / Trees.": 8,
+        "Animal birth control/neutering of stray dogs": 8,
+        "Sweeping not done": 7,
+        "Garbage dumping in vacant sites": 6,
+        "Footpath": 6
+      }
+    },
+    "Kottigepalya": {
+      "total": 246,
+      "status": {
+        "Closed": 239,
+        "Rejected": 7
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 84,
+        "Electrical": 82,
+        "Road Maintenance(Engg)": 33,
+        "veterinary": 22,
+        "Forest": 12,
+        "Health Dept": 6,
+        "Others": 3,
+        "Sanitation": 2,
+        "Revenue Department": 1,
+        "Town Planning": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 78,
+        "Garbage vehicle not arrived": 30,
+        "Animal birth control/neutering of stray dogs": 22,
+        "Potholes": 18,
+        "Garbage dump": 17,
+        "Sweeping not done": 12,
+        "Garbage dumping in vacant sites": 9,
+        "Burning of Garbage in Open Space": 9,
+        "obstructions Branches / Trees.": 7,
+        "Debris Removal / Construction Material": 6
+      }
+    },
+    "Kumaraswamy Layout": {
+      "total": 149,
+      "status": {
+        "Closed": 123,
+        "Resolved": 14,
+        "Rejected": 12
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 45,
+        "Electrical": 42,
+        "Road Maintenance(Engg)": 26,
+        "Forest": 14,
+        "Health Dept": 9,
+        "Others": 4,
+        "veterinary": 3,
+        "CORONA COVID19": 2,
+        "Revenue Department": 1,
+        "Storm  Water Drain(SWD)": 1,
+        "Parks and Play grounds": 1,
+        "Sanitation": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 39,
+        "Garbage dump": 20,
+        "Garbage vehicle not arrived": 15,
+        "obstructions Branches / Trees.": 10,
+        "Potholes": 10,
+        "Others": 5,
+        "Removal of dead/fallen trees": 4,
+        "Road side drains": 4,
+        "Unhygienic premises in Hotel etc": 4,
+        "Debris Removal / Construction Material": 4
+      }
+    },
+    "Kushal Nagar": {
+      "total": 23,
+      "status": {
+        "Closed": 20,
+        "Rejected": 2,
+        "Resolved": 1
+      },
+      "category": {
+        "Electrical": 10,
+        "Solid Waste (Garbage) Related": 6,
+        "veterinary": 3,
+        "Sanitation": 1,
+        "Forest": 1,
+        "Health Dept": 1,
+        "Road Maintenance(Engg)": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 10,
+        "Garbage vehicle not arrived": 3,
+        "Animal birth control/neutering of stray dogs": 2,
+        "Anti Rabies Vaccination of stray dogs": 1,
+        "Public toilet(s) blockage": 1,
+        "Garbage nuisance while transporting": 1,
+        "obstructions Branches / Trees.": 1,
+        "Sweeping not done": 1,
+        "Unhygienic premises in Hotel etc": 1,
+        "Footpath": 1
+      }
+    },
+    "Kuvempu Nagar": {
+      "total": 127,
+      "status": {
+        "Closed": 120,
+        "Rejected": 4,
+        "Resolved": 3
+      },
+      "category": {
+        "Electrical": 55,
+        "Solid Waste (Garbage) Related": 27,
+        "Road Maintenance(Engg)": 22,
+        "veterinary": 8,
+        "Health Dept": 5,
+        "Forest": 4,
+        "CORONA COVID19": 3,
+        "Parks and Play grounds": 1,
+        "Revenue Department": 1,
+        "Storm  Water Drain(SWD)": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 46,
+        "Potholes": 13,
+        "Requirement For New Street Lights": 7,
+        "Animal birth control/neutering of stray dogs": 7,
+        "Garbage dump": 6,
+        "Garbage vehicle not arrived": 6,
+        "Garbage dumping in vacant sites": 5,
+        "Sweeping not done": 4,
+        "Road side drains": 4,
+        "Dead animal(s)": 3
+      }
+    },
+    "Laggere": {
+      "total": 108,
+      "status": {
+        "Closed": 99,
+        "Rejected": 8,
+        "Non Relevant": 1
+      },
+      "category": {
+        "Electrical": 46,
+        "Solid Waste (Garbage) Related": 29,
+        "Road Maintenance(Engg)": 15,
+        "Health Dept": 8,
+        "Others": 4,
+        "veterinary": 3,
+        "Revenue Department": 1,
+        "CORONA COVID19": 1,
+        "Town Planning": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 44,
+        "Garbage vehicle not arrived": 9,
+        "Garbage dump": 7,
+        "Road side drains": 7,
+        "Others": 5,
+        "Spraying": 5,
+        "Animal birth control/neutering of stray dogs": 3,
+        "Burning of Garbage in Open Space": 3,
+        "footpath encroachment": 3,
+        "Complaint against SW collector/ SWM official for violation of SWM Rules": 3
+      }
+    },
+    "Lakkasandra": {
+      "total": 30,
+      "status": {
+        "Closed": 27,
+        "Rejected": 3
+      },
+      "category": {
+        "Electrical": 11,
+        "Solid Waste (Garbage) Related": 10,
+        "Road Maintenance(Engg)": 4,
+        "CORONA COVID19": 1,
+        "Storm  Water Drain(SWD)": 1,
+        "Sanitation": 1,
+        "Others": 1,
+        "Health Dept": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 11,
+        "Garbage dump": 5,
+        "Garbage vehicle not arrived": 3,
+        "Debris Removal / Construction Material": 2,
+        "Others": 2,
+        "Potholes": 2,
+        "Maintenance of SWD": 1,
+        "Garbage nuisance while transporting": 1,
+        "Urination in Public/Open Defecation": 1,
+        "Delay in issue of Trade licence": 1
+      }
+    },
+    "Lakshmidevi Nagar": {
+      "total": 31,
+      "status": {
+        "Closed": 29,
+        "Rejected": 2
+      },
+      "category": {
+        "Electrical": 11,
+        "Road Maintenance(Engg)": 6,
+        "Solid Waste (Garbage) Related": 6,
+        "Health Dept": 3,
+        "Revenue Department": 2,
+        "CORONA COVID19": 1,
+        "Forest": 1,
+        "Sanitation": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 11,
+        "Garbage dump": 4,
+        "Potholes": 3,
+        "Road side drains": 3,
+        "Increase in mosquito density": 2,
+        "Garbage vehicle not arrived": 2,
+        "Government regulations not being followed": 1,
+        "Unable to generate the property tax challan": 1,
+        "obstructions Branches / Trees.": 1,
+        "Spraying": 1
+      }
+    },
+    "Lingarajapuram": {
+      "total": 55,
+      "status": {
+        "Closed": 46,
+        "Rejected": 8,
+        "Non Relevant": 1
+      },
+      "category": {
+        "Electrical": 19,
+        "Solid Waste (Garbage) Related": 17,
+        "Road Maintenance(Engg)": 11,
+        "veterinary": 3,
+        "Revenue Department": 1,
+        "Storm  Water Drain(SWD)": 1,
+        "Health Dept": 1,
+        "Others": 1,
+        "Advertisement": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 19,
+        "Sweeping not done": 5,
+        "Garbage dump": 4,
+        "Potholes": 4,
+        "Garbage vehicle not arrived": 3,
+        "Animal birth control/neutering of stray dogs": 3,
+        "Dead animal(s)": 2,
+        "water stagnation": 2,
+        "Road side drains": 2,
+        "Burning of Garbage in Open Space": 1
+      }
+    },
+    "Madiwala": {
+      "total": 127,
+      "status": {
+        "Closed": 110,
+        "Rejected": 13,
+        "Resolved": 4
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 63,
+        "Electrical": 22,
+        "Road Maintenance(Engg)": 21,
+        "Health Dept": 6,
+        "veterinary": 6,
+        "Forest": 5,
+        "CORONA COVID19": 2,
+        "Sanitation": 1,
+        "Welfare Schemes": 1
+      },
+      "subcategory_top": {
+        "Garbage vehicle not arrived": 29,
+        "Street Light Not Working": 20,
+        "Garbage dump": 18,
+        "Potholes": 7,
+        "Sweeping not done": 6,
+        "Animal birth control/neutering of stray dogs": 6,
+        "Road side drains": 5,
+        "Debris Removal / Construction Material": 3,
+        "Removal of dead/fallen trees": 3,
+        "Spraying": 2
+      }
+    },
+    "Mahalakshmipuram": {
+      "total": 65,
+      "status": {
+        "Rejected": 2,
+        "Closed": 62,
+        "Resolved": 1
+      },
+      "category": {
+        "Electrical": 22,
+        "Solid Waste (Garbage) Related": 20,
+        "Road Maintenance(Engg)": 7,
+        "Forest": 4,
+        "CORONA COVID19": 3,
+        "veterinary": 3,
+        "Health Dept": 3,
+        "Others": 1,
+        "Markets": 1,
+        "Revenue Department": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 20,
+        "Garbage dump": 7,
+        "Garbage vehicle not arrived": 5,
+        "Garbage dumping in vacant sites": 3,
+        "Dead animal(s)": 3,
+        "Animal birth control/neutering of stray dogs": 3,
+        "Others": 2,
+        "Removal of dead/fallen trees": 2,
+        "Road side drains": 2,
+        "obstructions Branches / Trees.": 2
+      }
+    },
+    "Mallasandra": {
+      "total": 41,
+      "status": {
+        "Closed": 36,
+        "Resolved": 4,
+        "Rejected": 1
+      },
+      "category": {
+        "Electrical": 27,
+        "Solid Waste (Garbage) Related": 5,
+        "veterinary": 3,
+        "Road Maintenance(Engg)": 2,
+        "Revenue Department": 2,
+        "CORONA COVID19": 1,
+        "Others": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 27,
+        "Animal birth control/neutering of stray dogs": 3,
+        "Garbage vehicle not arrived": 3,
+        "Others": 2,
+        "footpath encroachment": 1,
+        "Unable to Generate the receipt after property tax payment.": 1,
+        "Unable to generate the property tax challan": 1,
+        "Road side drains": 1,
+        "Sweeping not done": 1,
+        "Garbage transfer not as per norms & area not kept clean": 1
+      }
+    },
+    "Malleshwaram": {
+      "total": 95,
+      "status": {
+        "Closed": 85,
+        "Rejected": 9,
+        "Resolved": 1
+      },
+      "category": {
+        "Electrical": 33,
+        "Solid Waste (Garbage) Related": 29,
+        "Road Maintenance(Engg)": 8,
+        "Health Dept": 7,
+        "veterinary": 6,
+        "Forest": 4,
+        "Town Planning": 3,
+        "Revenue Department": 2,
+        "Others": 1,
+        "Welfare Schemes": 1,
+        "Advertisement": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 31,
+        "Garbage dump": 15,
+        "Animal birth control/neutering of stray dogs": 6,
+        "Potholes": 5,
+        "Garbage vehicle not arrived": 4,
+        "obstructions Branches / Trees.": 3,
+        "Dead animal(s)": 2,
+        "Road side drains": 2,
+        "Air/Noise pollution": 2,
+        "Noise during Building Construction": 2
+      }
+    },
+    "Mangammanapalya": {
+      "total": 271,
+      "status": {
+        "Closed": 244,
+        "Rejected": 23,
+        "Registered": 2,
+        "Resolved": 2
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 103,
+        "Electrical": 54,
+        "Road Maintenance(Engg)": 50,
+        "Health Dept": 21,
+        "veterinary": 14,
+        "CORONA COVID19": 9,
+        "Lakes": 7,
+        "Others": 5,
+        "Storm  Water Drain(SWD)": 3,
+        "Forest": 2,
+        "Sanitation": 2,
+        "Revenue Department": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 50,
+        "Garbage vehicle not arrived": 34,
+        "Garbage dump": 18,
+        "Burning of Garbage in Open Space": 18,
+        "Garbage dumping in vacant sites": 16,
+        "Road side drains": 14,
+        "Animal birth control/neutering of stray dogs": 14,
+        "Potholes": 12,
+        "Others": 11,
+        "Air/Noise pollution": 10
+      }
+    },
+    "Manorayanapalya": {
+      "total": 77,
+      "status": {
+        "Closed": 57,
+        "Rejected": 13,
+        "Resolved": 7
+      },
+      "category": {
+        "Electrical": 29,
+        "Solid Waste (Garbage) Related": 22,
+        "Road Maintenance(Engg)": 13,
+        "Forest": 7,
+        "veterinary": 2,
+        "Others": 2,
+        "Health Dept": 1,
+        "Storm  Water Drain(SWD)": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 29,
+        "Garbage dump": 5,
+        "obstructions Branches / Trees.": 5,
+        "Dead animal(s)": 4,
+        "Garbage vehicle not arrived": 4,
+        "Road side drains": 4,
+        "Potholes": 3,
+        "Garbage nuisance while transporting": 2,
+        "Animal birth control/neutering of stray dogs": 2,
+        "Debris Removal / Construction Material": 2
+      }
+    },
+    "Marappana Palya": {
+      "total": 68,
+      "status": {
+        "Closed": 62,
+        "Rejected": 6
+      },
+      "category": {
+        "Electrical": 26,
+        "Solid Waste (Garbage) Related": 19,
+        "veterinary": 6,
+        "Health Dept": 5,
+        "Road Maintenance(Engg)": 5,
+        "Forest": 2,
+        "Sanitation": 2,
+        "Others": 1,
+        "Markets": 1,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 24,
+        "Garbage dump": 8,
+        "Animal birth control/neutering of stray dogs": 6,
+        "Burning of Garbage in Open Space": 3,
+        "Dead animal(s)": 3,
+        "Issues related Snakes/Birds/Monkeys": 2,
+        "Garbage dumping in vacant sites": 2,
+        "Urination in Public/Open Defecation": 2,
+        "Road cutting": 2,
+        "Fogging": 1
+      }
+    },
+    "Marathalli": {
+      "total": 65,
+      "status": {
+        "Closed": 59,
+        "Rejected": 5,
+        "Resolved": 1
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 20,
+        "Electrical": 15,
+        "Road Maintenance(Engg)": 8,
+        "veterinary": 7,
+        "Health Dept": 7,
+        "Revenue Department": 4,
+        "Forest": 2,
+        "Sanitation": 1,
+        "Advertisement": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 15,
+        "Garbage vehicle not arrived": 11,
+        "Animal birth control/neutering of stray dogs": 6,
+        "Potholes": 4,
+        "Increase in mosquito density": 3,
+        "Garbage dump": 2,
+        "Garbage dumping in vacant sites": 2,
+        "Unable to generate the property tax challan": 2,
+        "Burning of Garbage in Open Space": 2,
+        "Road side drains": 2
+      }
+    },
+    "Marenahalli": {
+      "total": 72,
+      "status": {
+        "Closed": 67,
+        "Rejected": 4,
+        "Resolved": 1
+      },
+      "category": {
+        "Electrical": 22,
+        "Solid Waste (Garbage) Related": 21,
+        "Road Maintenance(Engg)": 15,
+        "Health Dept": 5,
+        "Forest": 4,
+        "veterinary": 4,
+        "Revenue Department": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 22,
+        "Garbage vehicle not arrived": 6,
+        "Garbage dump": 5,
+        "Sweeping not done": 5,
+        "Debris Removal / Construction Material": 4,
+        "Animal birth control/neutering of stray dogs": 4,
+        "Increase in mosquito density": 3,
+        "Road side drains": 3,
+        "Potholes": 3,
+        "Road cutting": 3
+      }
+    },
+    "Maruthi Mandira Ward": {
+      "total": 45,
+      "status": {
+        "Closed": 41,
+        "Rejected": 4
+      },
+      "category": {
+        "Electrical": 23,
+        "Solid Waste (Garbage) Related": 9,
+        "Road Maintenance(Engg)": 4,
+        "Forest": 3,
+        "Health Dept": 2,
+        "veterinary": 2,
+        "CORONA COVID19": 1,
+        "Others": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 21,
+        "Garbage vehicle not arrived": 3,
+        "Removal of dead/fallen trees": 3,
+        "Garbage dumping in vacant sites": 2,
+        "Sweeping not done": 2,
+        "Animal birth control/neutering of stray dogs": 2,
+        "Debris Removal / Construction Material": 2,
+        "Dead animal(s)": 1,
+        "Spraying": 1,
+        "Government regulations not being followed": 1
+      }
+    },
+    "Maruthi Seva Nagar": {
+      "total": 89,
+      "status": {
+        "Closed": 85,
+        "Rejected": 4
+      },
+      "category": {
+        "Electrical": 35,
+        "Solid Waste (Garbage) Related": 34,
+        "Road Maintenance(Engg)": 7,
+        "Health Dept": 5,
+        "veterinary": 4,
+        "Forest": 2,
+        "Storm  Water Drain(SWD)": 1,
+        "Revenue Department": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 34,
+        "Garbage vehicle not arrived": 17,
+        "Garbage dump": 11,
+        "Potholes": 6,
+        "Animal birth control/neutering of stray dogs": 4,
+        "Increase in mosquito density": 2,
+        "Removal of dead/fallen trees": 2,
+        "Complaint against SW collector/ SWM official for violation of SWM Rules": 2,
+        "Maintenance of SWD": 1,
+        "Fogging": 1
+      }
+    },
+    "Mathikere": {
+      "total": 71,
+      "status": {
+        "Closed": 56,
+        "Rejected": 15
+      },
+      "category": {
+        "Electrical": 28,
+        "Solid Waste (Garbage) Related": 26,
+        "veterinary": 5,
+        "Road Maintenance(Engg)": 5,
+        "Health Dept": 5,
+        "Forest": 1,
+        "Others": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 26,
+        "Garbage dump": 12,
+        "Garbage vehicle not arrived": 7,
+        "Animal birth control/neutering of stray dogs": 3,
+        "Garbage transfer not as per norms & area not kept clean": 3,
+        "Spraying": 2,
+        "Sweeping not done": 2,
+        "Anti Rabies Vaccination of stray dogs": 2,
+        "Road side drains": 2,
+        "Requirement For New Street Lights": 1
+      }
+    },
+    "Moodalapalya": {
+      "total": 58,
+      "status": {
+        "Closed": 51,
+        "Rejected": 6,
+        "Resolved": 1
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 17,
+        "Electrical": 17,
+        "Road Maintenance(Engg)": 11,
+        "veterinary": 5,
+        "Health Dept": 3,
+        "Welfare Schemes": 2,
+        "CORONA COVID19": 1,
+        "Forest": 1,
+        "Others": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 16,
+        "Garbage dump": 5,
+        "Animal birth control/neutering of stray dogs": 5,
+        "Garbage dumping in vacant sites": 5,
+        "Sweeping not done": 4,
+        "Debris Removal / Construction Material": 3,
+        "Potholes": 3,
+        "Onti Mane": 2,
+        "Garbage vehicle not arrived": 2,
+        "footpath encroachment": 2
+      }
+    },
+    "Muneshwara Nagar": {
+      "total": 16,
+      "status": {
+        "Rejected": 1,
+        "Closed": 15
+      },
+      "category": {
+        "Electrical": 8,
+        "CORONA COVID19": 3,
+        "Solid Waste (Garbage) Related": 3,
+        "Health Dept": 1,
+        "veterinary": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 6,
+        "Others": 2,
+        "Street Lights Switched On During Day Time": 2,
+        "Unhygienic premises in Hotel etc": 1,
+        "Some other person affected from COVID": 1,
+        "Dead animal(s)": 1,
+        "Garbage dump": 1,
+        "Garbage vehicle not arrived": 1,
+        "Animal birth control/neutering of stray dogs": 1
+      }
+    },
+    "Nagapura": {
+      "total": 85,
+      "status": {
+        "Rejected": 10,
+        "Closed": 74,
+        "Resolved": 1
+      },
+      "category": {
+        "Electrical": 28,
+        "Solid Waste (Garbage) Related": 15,
+        "veterinary": 13,
+        "Road Maintenance(Engg)": 11,
+        "Forest": 6,
+        "Health Dept": 4,
+        "Others": 4,
+        "Parks and Play grounds": 2,
+        "Advertisement": 1,
+        "Sanitation": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 26,
+        "Animal birth control/neutering of stray dogs": 12,
+        "obstructions Branches / Trees.": 5,
+        "Garbage dump": 5,
+        "Others": 4,
+        "Road side drains": 4,
+        "Garbage vehicle not arrived": 4,
+        "water stagnation": 2,
+        "Potholes": 2,
+        "Public dustbins not cleaned": 2
+      }
+    },
+    "Nagarabhavi": {
+      "total": 85,
+      "status": {
+        "Closed": 74,
+        "Resolved": 2,
+        "Rejected": 9
+      },
+      "category": {
+        "Electrical": 31,
+        "Solid Waste (Garbage) Related": 30,
+        "Road Maintenance(Engg)": 11,
+        "veterinary": 6,
+        "Forest": 3,
+        "Revenue Department": 2,
+        "Others": 1,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 30,
+        "Sweeping not done": 7,
+        "Garbage dump": 6,
+        "Animal birth control/neutering of stray dogs": 6,
+        "Garbage vehicle not arrived": 5,
+        "Potholes": 5,
+        "Garbage dumping in vacant sites": 5,
+        "Removal of dead/fallen trees": 3,
+        "Complaint against SW collector/ SWM official for violation of SWM Rules": 3,
+        "Road side drains": 2
+      }
+    },
+    "Nagavara": {
+      "total": 69,
+      "status": {
+        "Closed": 63,
+        "Rejected": 6
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 19,
+        "Electrical": 16,
+        "Health Dept": 15,
+        "Road Maintenance(Engg)": 12,
+        "veterinary": 4,
+        "Others": 2,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 13,
+        "Garbage dump": 7,
+        "Garbage vehicle not arrived": 7,
+        "Air/Noise pollution": 6,
+        "Potholes": 5,
+        "Animal birth control/neutering of stray dogs": 4,
+        "Sweeping not done": 3,
+        "Requirement For New Street Lights": 3,
+        "Fogging": 3,
+        "Road side drains": 2
+      }
+    },
+    "Nandini Layout": {
+      "total": 72,
+      "status": {
+        "Closed": 69,
+        "Rejected": 3
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 26,
+        "Electrical": 24,
+        "Road Maintenance(Engg)": 9,
+        "veterinary": 5,
+        "Forest": 3,
+        "Parks and Play grounds": 2,
+        "CORONA COVID19": 1,
+        "Sanitation": 1,
+        "Health Dept": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 22,
+        "Garbage dump": 12,
+        "Garbage vehicle not arrived": 5,
+        "Dead animal(s)": 4,
+        "Sweeping not done": 3,
+        "footpath encroachment": 3,
+        "Animal birth control/neutering of stray dogs": 3,
+        "Removal of dead/fallen trees": 2,
+        "Potholes": 2,
+        "Debris Removal / Construction Material": 2
+      }
+    },
+    "Nayandanahalli": {
+      "total": 41,
+      "status": {
+        "Closed": 36,
+        "Resolved": 1,
+        "Rejected": 4
+      },
+      "category": {
+        "Electrical": 17,
+        "Road Maintenance(Engg)": 13,
+        "Health Dept": 6,
+        "Solid Waste (Garbage) Related": 2,
+        "Revenue Department": 1,
+        "Lakes": 1,
+        "veterinary": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 16,
+        "Potholes": 5,
+        "Road cutting": 3,
+        "Fogging": 2,
+        "Footpath": 2,
+        "Road side drains": 2,
+        "Unable to Generate the receipt after property tax payment.": 1,
+        "Debris Removal / Construction Material": 1,
+        "Spraying": 1,
+        "Street Lights Switched On During Day Time": 1
+      }
+    },
+    "Neelasandra": {
+      "total": 18,
+      "status": {
+        "Closed": 13,
+        "Rejected": 5
+      },
+      "category": {
+        "Electrical": 8,
+        "Road Maintenance(Engg)": 4,
+        "Solid Waste (Garbage) Related": 3,
+        "Health Dept": 2,
+        "veterinary": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 8,
+        "Increase in mosquito density": 2,
+        "Road side drains": 2,
+        "Garbage dump": 1,
+        "Garbage vehicle not arrived": 1,
+        "Garbage dumping in vacant sites": 1,
+        "Animal birth control/neutering of stray dogs": 1,
+        "Debris Removal / Construction Material": 1,
+        "Potholes": 1
+      }
+    },
+    "Newthippasandra": {
+      "total": 167,
+      "status": {
+        "Closed": 147,
+        "Rejected": 17,
+        "Resolved": 2,
+        "Non Relevant": 1
+      },
+      "category": {
+        "Electrical": 57,
+        "Solid Waste (Garbage) Related": 54,
+        "Road Maintenance(Engg)": 29,
+        "Forest": 8,
+        "veterinary": 5,
+        "Health Dept": 5,
+        "Others": 3,
+        "Revenue Department": 2,
+        "Sanitation": 1,
+        "Storm  Water Drain(SWD)": 1,
+        "Parks and Play grounds": 1,
+        "Lakes": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 51,
+        "Garbage vehicle not arrived": 19,
+        "Garbage dump": 17,
+        "Potholes": 7,
+        "Sweeping not done": 6,
+        "footpath encroachment": 6,
+        "Animal birth control/neutering of stray dogs": 5,
+        "Road side drains": 5,
+        "obstructions Branches / Trees.": 4,
+        "Dead animal(s)": 3
+      }
+    },
+    "Okalipuram": {
+      "total": 29,
+      "status": {
+        "Closed": 23,
+        "Rejected": 6
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 9,
+        "Road Maintenance(Engg)": 8,
+        "Electrical": 6,
+        "Health Dept": 5,
+        "Revenue Department": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 6,
+        "Increase in mosquito density": 4,
+        "Potholes": 4,
+        "Garbage dump": 4,
+        "footpath encroachment": 3,
+        "Complaint against SW collector/ SWM official for violation of SWM Rules": 2,
+        "Garbage vehicle not arrived": 2,
+        "Sweeping not done": 1,
+        "Fogging": 1,
+        "Debris Removal / Construction Material": 1
+      }
+    },
+    "Padarayanapura": {
+      "total": 16,
+      "status": {
+        "Closed": 14,
+        "Rejected": 2
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 10,
+        "Electrical": 2,
+        "Road Maintenance(Engg)": 2,
+        "CORONA COVID19": 1,
+        "Health Dept": 1
+      },
+      "subcategory_top": {
+        "Garbage dump": 4,
+        "Garbage vehicle not arrived": 4,
+        "Sweeping not done": 2,
+        "Street Light Not Working": 2,
+        "Some other person affected from COVID": 1,
+        "footpath encroachment": 1,
+        "Delay in issue of Trade licence": 1,
+        "Debris Removal / Construction Material": 1
+      }
+    },
+    "Padmanabha Nagar": {
+      "total": 136,
+      "status": {
+        "Closed": 124,
+        "Resolved": 4,
+        "Rejected": 8
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 54,
+        "Electrical": 44,
+        "Road Maintenance(Engg)": 17,
+        "veterinary": 6,
+        "Storm  Water Drain(SWD)": 4,
+        "Health Dept": 3,
+        "Forest": 3,
+        "Others": 2,
+        "Revenue Department": 1,
+        "CORONA COVID19": 1,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 42,
+        "Garbage dump": 19,
+        "Garbage vehicle not arrived": 17,
+        "Potholes": 8,
+        "Sweeping not done": 5,
+        "Garbage dumping in vacant sites": 5,
+        "Garbage nuisance while transporting": 4,
+        "Animal birth control/neutering of stray dogs": 4,
+        "Maintenance of SWD": 3,
+        "Removal of dead/fallen trees": 3
+      }
+    },
+    "Pattabhiram Nagar": {
+      "total": 154,
+      "status": {
+        "Closed": 131,
+        "Resolved": 16,
+        "Rejected": 7
+      },
+      "category": {
+        "Electrical": 59,
+        "Solid Waste (Garbage) Related": 52,
+        "Forest": 16,
+        "Road Maintenance(Engg)": 11,
+        "Health Dept": 7,
+        "veterinary": 4,
+        "Others": 2,
+        "Parks and Play grounds": 2,
+        "Revenue Department": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 57,
+        "Garbage dump": 24,
+        "Garbage vehicle not arrived": 9,
+        "obstructions Branches / Trees.": 8,
+        "Removal of dead/fallen trees": 8,
+        "Sweeping not done": 7,
+        "Potholes": 6,
+        "Dead animal(s)": 4,
+        "Complaint against SW collector/ SWM official for violation of SWM Rules": 4,
+        "Animal birth control/neutering of stray dogs": 4
+      }
+    },
+    "Peenya Industrial Area": {
+      "total": 60,
+      "status": {
+        "Closed": 51,
+        "Rejected": 9
+      },
+      "category": {
+        "Electrical": 23,
+        "Solid Waste (Garbage) Related": 15,
+        "Road Maintenance(Engg)": 13,
+        "CORONA COVID19": 3,
+        "Storm  Water Drain(SWD)": 2,
+        "veterinary": 2,
+        "Others": 1,
+        "Health Dept": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 22,
+        "Potholes": 9,
+        "Burning of Garbage in Open Space": 7,
+        "Garbage dumping in vacant sites": 3,
+        "Others": 3,
+        "Garbage vehicle not arrived": 2,
+        "Road side drains": 2,
+        "Sewerage water left in SWD": 1,
+        "water stagnation": 1,
+        "Government regulations not being followed": 1
+      }
+    },
+    "Prakash Nagar": {
+      "total": 14,
+      "status": {
+        "Closed": 14
+      },
+      "category": {
+        "Electrical": 7,
+        "Road Maintenance(Engg)": 4,
+        "veterinary": 3
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 7,
+        "Animal birth control/neutering of stray dogs": 3,
+        "footpath encroachment": 2,
+        "Road cutting": 1,
+        "Road side drains": 1
+      }
+    },
+    "Pulikeshi Nagar": {
+      "total": 77,
+      "status": {
+        "Closed": 74,
+        "Resolved": 2,
+        "Rejected": 1
+      },
+      "category": {
+        "Road Maintenance(Engg)": 22,
+        "Solid Waste (Garbage) Related": 21,
+        "Electrical": 17,
+        "veterinary": 6,
+        "Forest": 4,
+        "Health Dept": 3,
+        "Revenue Department": 1,
+        "CORONA COVID19": 1,
+        "Others": 1,
+        "Advertisement": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 17,
+        "Footpath": 12,
+        "Garbage dump": 9,
+        "Animal birth control/neutering of stray dogs": 6,
+        "Garbage vehicle not arrived": 6,
+        "Sweeping not done": 4,
+        "Road side drains": 4,
+        "Potholes": 3,
+        "Road cutting": 2,
+        "obstructions Branches / Trees.": 2
+      }
+    },
+    "Puttenahalli": {
+      "total": 169,
+      "status": {
+        "Closed": 159,
+        "Rejected": 8,
+        "Registered": 2
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 72,
+        "Road Maintenance(Engg)": 45,
+        "Electrical": 19,
+        "veterinary": 10,
+        "Health Dept": 7,
+        "Revenue Department": 6,
+        "Others": 3,
+        "Storm  Water Drain(SWD)": 2,
+        "Forest": 2,
+        "Sanitation": 2,
+        "CORONA COVID19": 1
+      },
+      "subcategory_top": {
+        "Garbage vehicle not arrived": 26,
+        "Garbage dump": 21,
+        "Street Light Not Working": 19,
+        "Potholes": 19,
+        "Animal birth control/neutering of stray dogs": 10,
+        "Dead animal(s)": 8,
+        "Road cutting": 7,
+        "Road side drains": 7,
+        "Sweeping not done": 6,
+        "Khata Services (Registration, Transfer, Bifurcation and Amalgamation)": 4
+      }
+    },
+    "Radhakrishna Temple": {
+      "total": 128,
+      "status": {
+        "Rejected": 8,
+        "Closed": 113,
+        "Resolved": 7
+      },
+      "category": {
+        "Electrical": 46,
+        "Solid Waste (Garbage) Related": 40,
+        "Road Maintenance(Engg)": 13,
+        "veterinary": 7,
+        "Health Dept": 5,
+        "CORONA COVID19": 3,
+        "Forest": 3,
+        "Revenue Department": 2,
+        "Storm  Water Drain(SWD)": 2,
+        "Others": 2,
+        "Advertisement": 2,
+        "Sanitation": 1,
+        "Welfare Schemes": 1,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 42,
+        "Garbage dump": 12,
+        "Garbage vehicle not arrived": 10,
+        "Sweeping not done": 6,
+        "Animal birth control/neutering of stray dogs": 6,
+        "Others": 5,
+        "Debris Removal / Construction Material": 4,
+        "Road side drains": 3,
+        "Garbage transfer not as per norms & area not kept clean": 3,
+        "Burning of Garbage in Open Space": 3
+      }
+    },
+    "Rajagopala Nagar": {
+      "total": 48,
+      "status": {
+        "Closed": 42,
+        "Resolved": 3,
+        "Rejected": 3
+      },
+      "category": {
+        "Electrical": 19,
+        "Road Maintenance(Engg)": 11,
+        "Solid Waste (Garbage) Related": 10,
+        "Forest": 3,
+        "Others": 2,
+        "Sanitation": 1,
+        "veterinary": 1,
+        "Health Dept": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 19,
+        "Garbage vehicle not arrived": 4,
+        "obstructions Branches / Trees.": 3,
+        "Garbage dump": 3,
+        "Debris Removal / Construction Material": 3,
+        "Road side drains": 3,
+        "Others": 2,
+        "Dead animal(s)": 2,
+        "Potholes": 2,
+        "Footpath": 2
+      }
+    },
+    "Rajaji Nagar": {
+      "total": 59,
+      "status": {
+        "Closed": 54,
+        "Rejected": 4,
+        "Resolved": 1
+      },
+      "category": {
+        "Electrical": 25,
+        "Solid Waste (Garbage) Related": 14,
+        "Forest": 5,
+        "veterinary": 5,
+        "CORONA COVID19": 3,
+        "Health Dept": 2,
+        "Road Maintenance(Engg)": 2,
+        "Revenue Department": 2,
+        "Others": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 24,
+        "Garbage dump": 8,
+        "Animal birth control/neutering of stray dogs": 5,
+        "Removal of dead/fallen trees": 3,
+        "obstructions Branches / Trees.": 2,
+        "Others": 2,
+        "Garbage vehicle not arrived": 2,
+        "Government regulations not being followed": 2,
+        "Discrepancy In Khata Certificate and Khata Extract": 2,
+        "Spraying": 1
+      }
+    },
+    "Rajamahal": {
+      "total": 44,
+      "status": {
+        "Closed": 43,
+        "Rejected": 1
+      },
+      "category": {
+        "Electrical": 21,
+        "Solid Waste (Garbage) Related": 14,
+        "Forest": 3,
+        "Road Maintenance(Engg)": 3,
+        "Others": 2,
+        "Health Dept": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 21,
+        "Garbage dump": 6,
+        "Garbage vehicle not arrived": 5,
+        "obstructions Branches / Trees.": 3,
+        "Sweeping not done": 3,
+        "Others": 2,
+        "Debris Removal / Construction Material": 2,
+        "Potholes": 1,
+        "Unhygienic premises in Hotel etc": 1
+      }
+    },
+    "Rajarajeshwari Nagar": {
+      "total": 476,
+      "status": {
+        "Closed": 457,
+        "Rejected": 18,
+        "Resolved": 1
+      },
+      "category": {
+        "Electrical": 163,
+        "Solid Waste (Garbage) Related": 140,
+        "Road Maintenance(Engg)": 74,
+        "Forest": 29,
+        "Health Dept": 25,
+        "veterinary": 24,
+        "Revenue Department": 6,
+        "Others": 4,
+        "CORONA COVID19": 4,
+        "Sanitation": 2,
+        "Parks and Play grounds": 2,
+        "Lakes": 1,
+        "Storm  Water Drain(SWD)": 1,
+        "Advertisement": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 158,
+        "Potholes": 38,
+        "Garbage vehicle not arrived": 34,
+        "Sweeping not done": 29,
+        "Garbage dump": 24,
+        "Burning of Garbage in Open Space": 24,
+        "Animal birth control/neutering of stray dogs": 23,
+        "obstructions Branches / Trees.": 14,
+        "Garbage dumping in vacant sites": 12,
+        "Road side drains": 11
+      }
+    },
+    "Ramamurthy Nagar": {
+      "total": 439,
+      "status": {
+        "Closed": 410,
+        "Rejected": 23,
+        "Resolved": 6
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 174,
+        "Electrical": 117,
+        "Road Maintenance(Engg)": 79,
+        "veterinary": 30,
+        "Health Dept": 18,
+        "Others": 8,
+        "Forest": 6,
+        "Sanitation": 2,
+        "Lakes": 1,
+        "Estate": 1,
+        "Storm  Water Drain(SWD)": 1,
+        "Revenue Department": 1,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 103,
+        "Garbage vehicle not arrived": 73,
+        "Garbage dump": 35,
+        "Road side drains": 27,
+        "Animal birth control/neutering of stray dogs": 26,
+        "Potholes": 26,
+        "Dead animal(s)": 21,
+        "Sweeping not done": 15,
+        "Garbage dumping in vacant sites": 13,
+        "Burning of Garbage in Open Space": 11
+      }
+    },
+    "Ramaswamy Palya": {
+      "total": 30,
+      "status": {
+        "Closed": 28,
+        "Rejected": 2
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 11,
+        "Electrical": 6,
+        "Health Dept": 6,
+        "Forest": 2,
+        "Road Maintenance(Engg)": 2,
+        "Others": 1,
+        "veterinary": 1,
+        "Revenue Department": 1
+      },
+      "subcategory_top": {
+        "Garbage dump": 6,
+        "Street Light Not Working": 5,
+        "Garbage vehicle not arrived": 3,
+        "Fogging": 3,
+        "obstructions Branches / Trees.": 2,
+        "Dead animal(s)": 1,
+        "Spraying": 1,
+        "Burning of Garbage in Open Space": 1,
+        "Street Lights Switched On During Day Time": 1,
+        "Others": 1
+      }
+    },
+    "Rayapuram": {
+      "total": 27,
+      "status": {
+        "Closed": 23,
+        "Rejected": 4
+      },
+      "category": {
+        "Electrical": 11,
+        "Road Maintenance(Engg)": 6,
+        "Solid Waste (Garbage) Related": 5,
+        "Others": 3,
+        "Forest": 1,
+        "Health Dept": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 11,
+        "Road side drains": 3,
+        "Others": 3,
+        "Footpath": 2,
+        "Garbage vehicle not arrived": 2,
+        "Garbage dump": 2,
+        "Removal of dead/fallen trees": 1,
+        "Garbage nuisance while transporting": 1,
+        "Air/Noise pollution": 1,
+        "Potholes": 1
+      }
+    },
+    "S.K.Garden": {
+      "total": 27,
+      "status": {
+        "Closed": 24,
+        "Resolved": 1,
+        "Rejected": 2
+      },
+      "category": {
+        "Road Maintenance(Engg)": 10,
+        "Electrical": 7,
+        "Solid Waste (Garbage) Related": 6,
+        "Health Dept": 2,
+        "Revenue Department": 1,
+        "veterinary": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 6,
+        "Road side drains": 5,
+        "footpath encroachment": 2,
+        "Garbage dump": 2,
+        "Unable to generate the property tax challan": 1,
+        "Dead animal(s)": 1,
+        "Increase in mosquito density": 1,
+        "Spraying": 1,
+        "Burning of Garbage in Open Space": 1,
+        "Sweeping not done": 1
+      }
+    },
+    "Sagayapuram": {
+      "total": 51,
+      "status": {
+        "Closed": 39,
+        "Resolved": 2,
+        "Long Term Solution": 1,
+        "Rejected": 9
+      },
+      "category": {
+        "Electrical": 15,
+        "Road Maintenance(Engg)": 12,
+        "Solid Waste (Garbage) Related": 10,
+        "Health Dept": 5,
+        "Forest": 4,
+        "CORONA COVID19": 1,
+        "Sanitation": 1,
+        "veterinary": 1,
+        "Advertisement": 1,
+        "Others": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 14,
+        "Garbage dump": 6,
+        "footpath encroachment": 5,
+        "Footpath": 3,
+        "Debris Removal / Construction Material": 3,
+        "Air/Noise pollution": 2,
+        "Dead animal(s)": 2,
+        "Removal of dead/fallen trees": 2,
+        "Increase in mosquito density": 2,
+        "obstructions Branches / Trees.": 2
+      }
+    },
+    "Sampangiram Nagar": {
+      "total": 135,
+      "status": {
+        "Rejected": 25,
+        "Closed": 102,
+        "Resolved": 8
+      },
+      "category": {
+        "Electrical": 44,
+        "Solid Waste (Garbage) Related": 34,
+        "Road Maintenance(Engg)": 25,
+        "Health Dept": 10,
+        "Forest": 9,
+        "Others": 5,
+        "veterinary": 4,
+        "Revenue Department": 3,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 42,
+        "Garbage dump": 12,
+        "Garbage vehicle not arrived": 9,
+        "Potholes": 9,
+        "Road cutting": 7,
+        "Sweeping not done": 6,
+        "Others": 5,
+        "Removal of dead/fallen trees": 5,
+        "Footpath": 5,
+        "Animal birth control/neutering of stray dogs": 4
+      }
+    },
+    "Sanjay Nagar": {
+      "total": 137,
+      "status": {
+        "Closed": 116,
+        "Resolved": 12,
+        "Rejected": 9
+      },
+      "category": {
+        "Electrical": 57,
+        "Solid Waste (Garbage) Related": 31,
+        "Forest": 14,
+        "Road Maintenance(Engg)": 12,
+        "veterinary": 9,
+        "Parks and Play grounds": 4,
+        "CORONA COVID19": 3,
+        "Health Dept": 3,
+        "Revenue Department": 3,
+        "Others": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 54,
+        "Animal birth control/neutering of stray dogs": 9,
+        "Sweeping not done": 9,
+        "Removal of dead/fallen trees": 7,
+        "obstructions Branches / Trees.": 7,
+        "Dead animal(s)": 6,
+        "Garbage vehicle not arrived": 6,
+        "Potholes": 5,
+        "Play Grounds": 4,
+        "Garbage dumping in vacant sites": 4
+      }
+    },
+    "Sarakki": {
+      "total": 111,
+      "status": {
+        "Closed": 98,
+        "Resolved": 6,
+        "Rejected": 7
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 45,
+        "Electrical": 26,
+        "Road Maintenance(Engg)": 9,
+        "Health Dept": 7,
+        "Forest": 5,
+        "Parks and Play grounds": 4,
+        "veterinary": 4,
+        "Others": 4,
+        "Revenue Department": 3,
+        "Storm  Water Drain(SWD)": 2,
+        "CORONA COVID19": 2
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 22,
+        "Garbage dump": 17,
+        "Garbage vehicle not arrived": 14,
+        "Sweeping not done": 5,
+        "Garbage dumping in vacant sites": 4,
+        "Others": 4,
+        "footpath encroachment": 4,
+        "Spraying": 3,
+        "obstructions Branches / Trees.": 3,
+        "Issues Related to Parks/Medians/Circles/Island.": 3
+      }
+    },
+    "Sarvagna Nagar": {
+      "total": 52,
+      "status": {
+        "Closed": 32,
+        "Rejected": 19,
+        "Resolved": 1
+      },
+      "category": {
+        "Electrical": 16,
+        "Solid Waste (Garbage) Related": 12,
+        "Road Maintenance(Engg)": 10,
+        "Forest": 5,
+        "Health Dept": 4,
+        "veterinary": 4,
+        "Sanitation": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 14,
+        "Removal of dead/fallen trees": 5,
+        "Sweeping not done": 4,
+        "Garbage dump": 3,
+        "Animal birth control/neutering of stray dogs": 3,
+        "Potholes": 3,
+        "Road cutting": 2,
+        "Garbage vehicle not arrived": 2,
+        "Air/Noise pollution": 2,
+        "Road side drains": 2
+      }
+    },
+    "Shakambari Nagar": {
+      "total": 106,
+      "status": {
+        "Closed": 94,
+        "Resolved": 10,
+        "Rejected": 2
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 41,
+        "Electrical": 32,
+        "Road Maintenance(Engg)": 10,
+        "Forest": 9,
+        "veterinary": 8,
+        "Health Dept": 5,
+        "Revenue Department": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 30,
+        "Garbage dump": 12,
+        "Sweeping not done": 9,
+        "Animal birth control/neutering of stray dogs": 8,
+        "Garbage vehicle not arrived": 8,
+        "Dead animal(s)": 5,
+        "Removal of dead/fallen trees": 5,
+        "Potholes": 5,
+        "obstructions Branches / Trees.": 4,
+        "Increase in mosquito density": 3
+      }
+    },
+    "Shakthiganapathi Nagar": {
+      "total": 48,
+      "status": {
+        "Closed": 47,
+        "Rejected": 1
+      },
+      "category": {
+        "Electrical": 30,
+        "Solid Waste (Garbage) Related": 5,
+        "Road Maintenance(Engg)": 5,
+        "veterinary": 4,
+        "Forest": 2,
+        "Revenue Department": 1,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 28,
+        "Animal birth control/neutering of stray dogs": 3,
+        "Garbage vehicle not arrived": 2,
+        "Road side drains": 2,
+        "obstructions Branches / Trees.": 2,
+        "Potholes": 2,
+        "Unable to generate the property tax challan": 1,
+        "Garbage dump": 1,
+        "Sweeping not done": 1,
+        "Garbage nuisance while transporting": 1
+      }
+    },
+    "Shankaramata": {
+      "total": 58,
+      "status": {
+        "Closed": 54,
+        "Rejected": 4
+      },
+      "category": {
+        "Electrical": 19,
+        "Solid Waste (Garbage) Related": 13,
+        "veterinary": 10,
+        "Road Maintenance(Engg)": 8,
+        "Forest": 3,
+        "Health Dept": 2,
+        "CORONA COVID19": 2,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 19,
+        "Animal birth control/neutering of stray dogs": 10,
+        "Garbage dump": 4,
+        "Garbage vehicle not arrived": 3,
+        "Dead animal(s)": 3,
+        "Road cutting": 2,
+        "obstructions Branches / Trees.": 2,
+        "water stagnation": 2,
+        "Garbage nuisance while transporting": 1,
+        "Issues Related to Parks/Medians/Circles/Island.": 1
+      }
+    },
+    "Shanthala Nagar": {
+      "total": 361,
+      "status": {
+        "Closed": 148,
+        "Resolved": 2,
+        "Rejected": 210,
+        "Registered": 1
+      },
+      "category": {
+        "Road Maintenance(Engg)": 85,
+        "Solid Waste (Garbage) Related": 82,
+        "Electrical": 81,
+        "Health Dept": 28,
+        "veterinary": 25,
+        "Others": 22,
+        "Revenue Department": 15,
+        "Forest": 10,
+        "Storm  Water Drain(SWD)": 2,
+        "CORONA COVID19": 2,
+        "Parks and Play grounds": 2,
+        "Advertisement": 2,
+        "Welfare Schemes": 2,
+        "Sanitation": 1,
+        "Education": 1,
+        "Lakes": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 68,
+        "Potholes": 34,
+        "Garbage dump": 29,
+        "Garbage vehicle not arrived": 29,
+        "Others": 24,
+        "Animal birth control/neutering of stray dogs": 23,
+        "Footpath": 13,
+        "Requirement For New Street Lights": 9,
+        "Air/Noise pollution": 8,
+        "Road cutting": 8
+      }
+    },
+    "Shanthi Nagar": {
+      "total": 114,
+      "status": {
+        "Closed": 92,
+        "Rejected": 22
+      },
+      "category": {
+        "Road Maintenance(Engg)": 34,
+        "Solid Waste (Garbage) Related": 31,
+        "Electrical": 28,
+        "Health Dept": 12,
+        "Forest": 4,
+        "Others": 1,
+        "Revenue Department": 1,
+        "Welfare Schemes": 1,
+        "veterinary": 1,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 26,
+        "Garbage vehicle not arrived": 12,
+        "Garbage dump": 9,
+        "Debris Removal / Construction Material": 7,
+        "footpath encroachment": 7,
+        "Increase in mosquito density": 6,
+        "Overhanging cables": 6,
+        "Footpath": 6,
+        "Potholes": 4,
+        "Garbage dumping in vacant sites": 4
+      }
+    },
+    "Shettyhalli": {
+      "total": 170,
+      "status": {
+        "Closed": 130,
+        "Resolved": 35,
+        "Rejected": 4,
+        "ReOpen": 1
+      },
+      "category": {
+        "Electrical": 77,
+        "Road Maintenance(Engg)": 34,
+        "Solid Waste (Garbage) Related": 28,
+        "Storm  Water Drain(SWD)": 9,
+        "Health Dept": 8,
+        "Forest": 3,
+        "Sanitation": 3,
+        "veterinary": 3,
+        "Revenue Department": 2,
+        "Others": 2,
+        "CORONA COVID19": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 72,
+        "Road side drains": 18,
+        "Garbage vehicle not arrived": 12,
+        "Potholes": 8,
+        "Requirement For New Street Lights": 5,
+        "Garbage dump": 5,
+        "Sewerage water left in SWD": 5,
+        "Dead animal(s)": 4,
+        "Burning of Garbage in Open Space": 4,
+        "Removal of dead/fallen trees": 3
+      }
+    },
+    "Shiva Nagar": {
+      "total": 18,
+      "status": {
+        "Closed": 16,
+        "Rejected": 2
+      },
+      "category": {
+        "Electrical": 8,
+        "veterinary": 4,
+        "Health Dept": 3,
+        "Others": 2,
+        "Solid Waste (Garbage) Related": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 8,
+        "Animal birth control/neutering of stray dogs": 4,
+        "Others": 2,
+        "Increase in mosquito density": 1,
+        "Fogging": 1,
+        "Garbage dump": 1,
+        "Delay in issue of Trade licence": 1
+      }
+    },
+    "Shivaji Nagar": {
+      "total": 32,
+      "status": {
+        "Closed": 32
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 11,
+        "Health Dept": 10,
+        "Road Maintenance(Engg)": 5,
+        "Electrical": 4,
+        "Storm  Water Drain(SWD)": 1,
+        "Others": 1
+      },
+      "subcategory_top": {
+        "Air/Noise pollution": 5,
+        "Street Light Not Working": 4,
+        "Garbage dump": 4,
+        "Garbage vehicle not arrived": 3,
+        "Increase in mosquito density": 2,
+        "Unhygienic premises in Hotel etc": 2,
+        "Garbage dumping in vacant sites": 2,
+        "Sweeping not done": 2,
+        "Road side drains": 2,
+        "Footpath": 1
+      }
+    },
+    "Siddapura": {
+      "total": 10,
+      "status": {
+        "Closed": 7,
+        "Resolved": 1,
+        "Rejected": 2
+      },
+      "category": {
+        "Electrical": 3,
+        "Road Maintenance(Engg)": 3,
+        "Solid Waste (Garbage) Related": 3,
+        "Education": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 2,
+        "Garbage dump": 2,
+        "Street Lights Switched On During Day Time": 1,
+        "Debris Removal / Construction Material": 1,
+        "Academic Issues.": 1,
+        "Footpath": 1,
+        "Road side drains": 1,
+        "Sweeping not done": 1
+      }
+    },
+    "Singasandra": {
+      "total": 467,
+      "status": {
+        "Closed": 431,
+        "Rejected": 34,
+        "Registered": 2
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 168,
+        "Electrical": 144,
+        "Road Maintenance(Engg)": 85,
+        "veterinary": 27,
+        "Others": 11,
+        "Health Dept": 7,
+        "Revenue Department": 6,
+        "CORONA COVID19": 4,
+        "Lakes": 4,
+        "Sanitation": 4,
+        "Storm  Water Drain(SWD)": 3,
+        "Forest": 2,
+        "Town Planning": 1,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 130,
+        "Garbage vehicle not arrived": 77,
+        "Potholes": 39,
+        "Garbage dump": 31,
+        "Animal birth control/neutering of stray dogs": 27,
+        "Burning of Garbage in Open Space": 25,
+        "Road side drains": 24,
+        "Others": 13,
+        "Garbage dumping in vacant sites": 10,
+        "Road cutting": 9
+      }
+    },
+    "Someshwara": {
+      "total": 286,
+      "status": {
+        "Closed": 271,
+        "Resolved": 9,
+        "Rejected": 6
+      },
+      "category": {
+        "Electrical": 123,
+        "Solid Waste (Garbage) Related": 54,
+        "Road Maintenance(Engg)": 53,
+        "veterinary": 24,
+        "Health Dept": 11,
+        "Forest": 9,
+        "Revenue Department": 4,
+        "Sanitation": 3,
+        "Others": 2,
+        "Parks and Play grounds": 2,
+        "Estate": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 116,
+        "Animal birth control/neutering of stray dogs": 21,
+        "Potholes": 17,
+        "Garbage vehicle not arrived": 17,
+        "water leakage on road": 15,
+        "Garbage dump": 13,
+        "Garbage dumping in vacant sites": 8,
+        "Road side drains": 8,
+        "Removal of dead/fallen trees": 6,
+        "Burning of Garbage in Open Space": 6
+      }
+    },
+    "Sri Nagar": {
+      "total": 55,
+      "status": {
+        "Resolved": 4,
+        "Closed": 44,
+        "Rejected": 7
+      },
+      "category": {
+        "Electrical": 20,
+        "Solid Waste (Garbage) Related": 14,
+        "Road Maintenance(Engg)": 8,
+        "Health Dept": 6,
+        "Forest": 4,
+        "Revenue Department": 2,
+        "veterinary": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 20,
+        "Garbage dump": 6,
+        "Removal of dead/fallen trees": 4,
+        "Unhygienic premises in Hotel etc": 4,
+        "Dead animal(s)": 3,
+        "Potholes": 3,
+        "Increase in mosquito density": 2,
+        "Unable to generate the property tax challan": 2,
+        "Garbage dumping in vacant sites": 2,
+        "Footpath": 2
+      }
+    },
+    "Sri Rammandira": {
+      "total": 74,
+      "status": {
+        "Closed": 66,
+        "Rejected": 5,
+        "Resolved": 3
+      },
+      "category": {
+        "Electrical": 20,
+        "Road Maintenance(Engg)": 11,
+        "Forest": 11,
+        "Solid Waste (Garbage) Related": 10,
+        "veterinary": 8,
+        "Revenue Department": 4,
+        "Advertisement": 3,
+        "Health Dept": 2,
+        "Others": 2,
+        "CORONA COVID19": 1,
+        "Sanitation": 1,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 20,
+        "Animal birth control/neutering of stray dogs": 8,
+        "obstructions Branches / Trees.": 6,
+        "Potholes": 5,
+        "Removal of dead/fallen trees": 5,
+        "Others": 3,
+        "Garbage dump": 3,
+        "Flex and banners": 3,
+        "Unable to Generate the receipt after property tax payment.": 2,
+        "Increase in mosquito density": 2
+      }
+    },
+    "Subedarapalya": {
+      "total": 70,
+      "status": {
+        "Rejected": 16,
+        "Closed": 54
+      },
+      "category": {
+        "Electrical": 30,
+        "Solid Waste (Garbage) Related": 11,
+        "Road Maintenance(Engg)": 7,
+        "Forest": 6,
+        "Health Dept": 6,
+        "veterinary": 4,
+        "Revenue Department": 2,
+        "Others": 2,
+        "Sanitation": 2
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 25,
+        "Garbage dump": 7,
+        "Removal of dead/fallen trees": 6,
+        "Animal birth control/neutering of stray dogs": 4,
+        "Increase in mosquito density": 3,
+        "Street Lights Switched On During Day Time": 3,
+        "Unable to generate the property tax challan": 2,
+        "Footpath": 2,
+        "Dead animal(s)": 2,
+        "Others": 2
+      }
+    },
+    "Subhash Nagar": {
+      "total": 26,
+      "status": {
+        "Closed": 20,
+        "Rejected": 3,
+        "Resolved": 3
+      },
+      "category": {
+        "Road Maintenance(Engg)": 8,
+        "Solid Waste (Garbage) Related": 5,
+        "Others": 3,
+        "Electrical": 2,
+        "Advertisement": 2,
+        "veterinary": 2,
+        "CORONA COVID19": 1,
+        "Storm  Water Drain(SWD)": 1,
+        "Revenue Department": 1,
+        "Sanitation": 1
+      },
+      "subcategory_top": {
+        "Others": 3,
+        "Footpath": 3,
+        "Garbage dump": 2,
+        "Garbage vehicle not arrived": 2,
+        "Street Light Not Working": 2,
+        "footpath encroachment": 2,
+        "Potholes": 2,
+        "Flex and banners": 2,
+        "Animal birth control/neutering of stray dogs": 2,
+        "Government regulations not being followed": 1
+      }
+    },
+    "Subramanya Nagar": {
+      "total": 66,
+      "status": {
+        "Closed": 62,
+        "Rejected": 3,
+        "Resolved": 1
+      },
+      "category": {
+        "Electrical": 27,
+        "Solid Waste (Garbage) Related": 22,
+        "Health Dept": 6,
+        "Road Maintenance(Engg)": 5,
+        "veterinary": 3,
+        "Storm  Water Drain(SWD)": 1,
+        "Revenue Department": 1,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 26,
+        "Garbage dump": 9,
+        "Garbage vehicle not arrived": 9,
+        "Potholes": 3,
+        "Spraying": 3,
+        "Animal birth control/neutering of stray dogs": 3,
+        "Increase in mosquito density": 2,
+        "Sweeping not done": 2,
+        "Road cutting": 2,
+        "Fogging": 1
+      }
+    },
+    "Sudam Nagar": {
+      "total": 49,
+      "status": {
+        "Closed": 35,
+        "Resolved": 6,
+        "Registered": 2,
+        "Rejected": 6
+      },
+      "category": {
+        "Electrical": 16,
+        "Solid Waste (Garbage) Related": 9,
+        "Road Maintenance(Engg)": 8,
+        "Forest": 5,
+        "Health Dept": 5,
+        "Revenue Department": 3,
+        "Sanitation": 2,
+        "Others": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 13,
+        "Garbage dump": 4,
+        "Khata Services (Registration, Transfer, Bifurcation and Amalgamation)": 3,
+        "Garbage vehicle not arrived": 3,
+        "obstructions Branches / Trees.": 3,
+        "Street Lights Switched On During Day Time": 3,
+        "footpath encroachment": 3,
+        "Removal of dead/fallen trees": 2,
+        "Sweeping not done": 2,
+        "Increase in mosquito density": 2
+      }
+    },
+    "Sudduguntepalya": {
+      "total": 61,
+      "status": {
+        "Closed": 51,
+        "Rejected": 6,
+        "Resolved": 4
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 20,
+        "Electrical": 15,
+        "Road Maintenance(Engg)": 10,
+        "Health Dept": 6,
+        "Forest": 4,
+        "Others": 3,
+        "veterinary": 2,
+        "CORONA COVID19": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 13,
+        "Garbage vehicle not arrived": 12,
+        "Garbage dump": 6,
+        "Increase in mosquito density": 4,
+        "Footpath": 4,
+        "Potholes": 3,
+        "Others": 3,
+        "Animal birth control/neutering of stray dogs": 2,
+        "Removal of dead/fallen trees": 2,
+        "obstructions Branches / Trees.": 2
+      }
+    },
+    "Sunkenahalli": {
+      "total": 88,
+      "status": {
+        "Closed": 70,
+        "Rejected": 10,
+        "Resolved": 6,
+        "Registered": 2
+      },
+      "category": {
+        "Electrical": 38,
+        "Solid Waste (Garbage) Related": 25,
+        "Road Maintenance(Engg)": 14,
+        "Health Dept": 4,
+        "Forest": 2,
+        "Sanitation": 2,
+        "Education": 1,
+        "Advertisement": 1,
+        "Others": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 38,
+        "Garbage dump": 15,
+        "Potholes": 7,
+        "Sweeping not done": 4,
+        "Garbage vehicle not arrived": 4,
+        "Debris Removal / Construction Material": 3,
+        "Road cutting": 2,
+        "Increase in mosquito density": 1,
+        "Fogging": 1,
+        "footpath encroachment": 1
+      }
+    },
+    "T-Dasarahalli": {
+      "total": 27,
+      "status": {
+        "Registered": 2,
+        "Closed": 22,
+        "Rejected": 3
+      },
+      "category": {
+        "Electrical": 11,
+        "Solid Waste (Garbage) Related": 8,
+        "Road Maintenance(Engg)": 4,
+        "Revenue Department": 2,
+        "Health Dept": 1,
+        "Storm  Water Drain(SWD)": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 11,
+        "Garbage vehicle not arrived": 5,
+        "Garbage dump": 2,
+        "Road side drains": 2,
+        "Unable to generate the property tax challan": 1,
+        "Increase in mosquito density": 1,
+        "water leakage on road": 1,
+        "Sweeping not done": 1,
+        "Maintenance of SWD": 1,
+        "Footpath": 1
+      }
+    },
+    "Thanisandra": {
+      "total": 360,
+      "status": {
+        "Closed": 328,
+        "Rejected": 25,
+        "Resolved": 7
+      },
+      "category": {
+        "Road Maintenance(Engg)": 110,
+        "Electrical": 107,
+        "Solid Waste (Garbage) Related": 69,
+        "Health Dept": 24,
+        "veterinary": 15,
+        "CORONA COVID19": 8,
+        "Forest": 8,
+        "Storm  Water Drain(SWD)": 5,
+        "Others": 5,
+        "Revenue Department": 3,
+        "Parks and Play grounds": 3,
+        "Welfare Schemes": 2,
+        "Town Planning": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 98,
+        "Potholes": 53,
+        "Garbage vehicle not arrived": 36,
+        "Road side drains": 25,
+        "Animal birth control/neutering of stray dogs": 15,
+        "Garbage dump": 15,
+        "Increase in mosquito density": 12,
+        "Road cutting": 12,
+        "Others": 8,
+        "Requirement For New Street Lights": 8
+      }
+    },
+    "Ullalu": {
+      "total": 238,
+      "status": {
+        "Closed": 221,
+        "Rejected": 13,
+        "Resolved": 4
+      },
+      "category": {
+        "Electrical": 106,
+        "Solid Waste (Garbage) Related": 54,
+        "Road Maintenance(Engg)": 23,
+        "Forest": 14,
+        "Health Dept": 11,
+        "veterinary": 11,
+        "Lakes": 5,
+        "Revenue Department": 3,
+        "Others": 3,
+        "Parks and Play grounds": 3,
+        "Storm  Water Drain(SWD)": 2,
+        "Sanitation": 2,
+        "CORONA COVID19": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 103,
+        "Garbage dump": 20,
+        "Garbage vehicle not arrived": 17,
+        "Animal birth control/neutering of stray dogs": 10,
+        "Removal of dead/fallen trees": 9,
+        "Road side drains": 9,
+        "Potholes": 6,
+        "obstructions Branches / Trees.": 5,
+        "Sweeping not done": 5,
+        "Garbage dumping in vacant sites": 5
+      }
+    },
+    "Ulsoor": {
+      "total": 82,
+      "status": {
+        "Closed": 76,
+        "Rejected": 3,
+        "Resolved": 3
+      },
+      "category": {
+        "Health Dept": 24,
+        "Solid Waste (Garbage) Related": 19,
+        "Electrical": 18,
+        "Road Maintenance(Engg)": 9,
+        "veterinary": 4,
+        "Storm  Water Drain(SWD)": 2,
+        "Advertisement": 2,
+        "CORONA COVID19": 1,
+        "Others": 1,
+        "Forest": 1,
+        "Lakes": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 16,
+        "Increase in mosquito density": 15,
+        "Garbage dump": 10,
+        "Potholes": 5,
+        "Animal birth control/neutering of stray dogs": 4,
+        "Fogging": 4,
+        "Spraying": 2,
+        "Garbage dumping in vacant sites": 2,
+        "Public dustbins not cleaned": 2,
+        "Garbage vehicle not arrived": 2
+      }
+    },
+    "Uttarahalli": {
+      "total": 357,
+      "status": {
+        "Closed": 329,
+        "Rejected": 24,
+        "Registered": 4
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 125,
+        "Electrical": 125,
+        "Road Maintenance(Engg)": 56,
+        "Health Dept": 16,
+        "veterinary": 9,
+        "Lakes": 6,
+        "Revenue Department": 5,
+        "Others": 4,
+        "Forest": 4,
+        "Storm  Water Drain(SWD)": 2,
+        "Parks and Play grounds": 2,
+        "CORONA COVID19": 1,
+        "Sanitation": 1,
+        "Estate": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 121,
+        "Garbage vehicle not arrived": 39,
+        "Garbage dump": 36,
+        "Potholes": 26,
+        "Sweeping not done": 13,
+        "Garbage dumping in vacant sites": 13,
+        "Burning of Garbage in Open Space": 11,
+        "Road side drains": 10,
+        "Animal birth control/neutering of stray dogs": 9,
+        "Road cutting": 6
+      }
+    },
+    "Vannarpet": {
+      "total": 62,
+      "status": {
+        "Closed": 52,
+        "Rejected": 10
+      },
+      "category": {
+        "Electrical": 14,
+        "Road Maintenance(Engg)": 13,
+        "Solid Waste (Garbage) Related": 13,
+        "Health Dept": 10,
+        "Forest": 5,
+        "veterinary": 3,
+        "CORONA COVID19": 2,
+        "Sanitation": 1,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 12,
+        "Spraying": 4,
+        "Garbage dump": 4,
+        "Sweeping not done": 4,
+        "water leakage on road": 3,
+        "Animal birth control/neutering of stray dogs": 3,
+        "obstructions Branches / Trees.": 3,
+        "Road side drains": 3,
+        "Debris Removal / Construction Material": 3,
+        "Increase in mosquito density": 2
+      }
+    },
+    "Varthur": {
+      "total": 469,
+      "status": {
+        "Closed": 441,
+        "Rejected": 23,
+        "Resolved": 5
+      },
+      "category": {
+        "Revenue Department": 155,
+        "Solid Waste (Garbage) Related": 128,
+        "Road Maintenance(Engg)": 77,
+        "Electrical": 40,
+        "Health Dept": 19,
+        "Storm  Water Drain(SWD)": 13,
+        "CORONA COVID19": 13,
+        "veterinary": 8,
+        "Others": 6,
+        "Estate": 3,
+        "Parks and Play grounds": 2,
+        "Sanitation": 1,
+        "Advertisement": 1,
+        "Education": 1,
+        "Forest": 1,
+        "Lakes": 1
+      },
+      "subcategory_top": {
+        "Unable to generate the property tax challan": 101,
+        "Garbage vehicle not arrived": 46,
+        "Potholes": 38,
+        "Street Light Not Working": 36,
+        "Khata Services (Registration, Transfer, Bifurcation and Amalgamation)": 31,
+        "Garbage dump": 26,
+        "Road side drains": 21,
+        "Unable to Generate the receipt after property tax payment.": 20,
+        "Burning of Garbage in Open Space": 20,
+        "Garbage dumping in vacant sites": 12
+      }
+    },
+    "Vasanth Nagar": {
+      "total": 69,
+      "status": {
+        "Closed": 61,
+        "Rejected": 5,
+        "Resolved": 3
+      },
+      "category": {
+        "Electrical": 22,
+        "Solid Waste (Garbage) Related": 14,
+        "Health Dept": 11,
+        "Road Maintenance(Engg)": 10,
+        "veterinary": 4,
+        "Forest": 3,
+        "Sanitation": 2,
+        "Revenue Department": 1,
+        "Parks and Play grounds": 1,
+        "Advertisement": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 21,
+        "Garbage dump": 8,
+        "Air/Noise pollution": 6,
+        "Animal birth control/neutering of stray dogs": 4,
+        "Garbage vehicle not arrived": 3,
+        "Road side drains": 3,
+        "Sweeping not done": 2,
+        "obstructions Branches / Trees.": 2,
+        "Debris Removal / Construction Material": 2,
+        "Road cutting": 2
+      }
+    },
+    "Vasanthapura": {
+      "total": 418,
+      "status": {
+        "Closed": 385,
+        "Rejected": 24,
+        "Registered": 9
+      },
+      "category": {
+        "Electrical": 198,
+        "Solid Waste (Garbage) Related": 119,
+        "Road Maintenance(Engg)": 47,
+        "veterinary": 16,
+        "Health Dept": 9,
+        "Forest": 9,
+        "Revenue Department": 5,
+        "Others": 4,
+        "Lakes": 3,
+        "Storm  Water Drain(SWD)": 3,
+        "Parks and Play grounds": 3,
+        "CORONA COVID19": 2
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 182,
+        "Garbage vehicle not arrived": 46,
+        "Garbage dump": 26,
+        "Sweeping not done": 19,
+        "Animal birth control/neutering of stray dogs": 16,
+        "Potholes": 14,
+        "Road side drains": 13,
+        "Street Lights Switched On During Day Time": 8,
+        "Burning of Garbage in Open Space": 7,
+        "Garbage dumping in vacant sites": 7
+      }
+    },
+    "Vidyapeetha": {
+      "total": 61,
+      "status": {
+        "Closed": 53,
+        "Rejected": 7,
+        "Resolved": 1
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 22,
+        "Electrical": 12,
+        "Road Maintenance(Engg)": 7,
+        "veterinary": 7,
+        "Health Dept": 6,
+        "Forest": 3,
+        "Sanitation": 2,
+        "Others": 1,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 11,
+        "Garbage dump": 8,
+        "Animal birth control/neutering of stray dogs": 7,
+        "Garbage vehicle not arrived": 6,
+        "Sweeping not done": 3,
+        "Dead animal(s)": 3,
+        "Increase in mosquito density": 3,
+        "Potholes": 3,
+        "Removal of dead/fallen trees": 2,
+        "Urination in Public/Open Defecation": 2
+      }
+    },
+    "Vidyaranyapura": {
+      "total": 329,
+      "status": {
+        "Closed": 293,
+        "Resolved": 18,
+        "Rejected": 18
+      },
+      "category": {
+        "Electrical": 123,
+        "Solid Waste (Garbage) Related": 109,
+        "Road Maintenance(Engg)": 40,
+        "Forest": 19,
+        "Health Dept": 11,
+        "veterinary": 9,
+        "Others": 5,
+        "Revenue Department": 3,
+        "CORONA COVID19": 3,
+        "Parks and Play grounds": 2,
+        "Lakes": 2,
+        "Storm  Water Drain(SWD)": 1,
+        "Sanitation": 1,
+        "Optical Fiber Cables (OFC)": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 112,
+        "Garbage dump": 38,
+        "Garbage vehicle not arrived": 27,
+        "Potholes": 17,
+        "Sweeping not done": 16,
+        "Removal of dead/fallen trees": 12,
+        "Dead animal(s)": 11,
+        "Road side drains": 7,
+        "Burning of Garbage in Open Space": 6,
+        "Animal birth control/neutering of stray dogs": 6
+      }
+    },
+    "Vignana Nagar": {
+      "total": 273,
+      "status": {
+        "Closed": 248,
+        "Rejected": 21,
+        "Resolved": 4
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 95,
+        "Electrical": 64,
+        "Road Maintenance(Engg)": 43,
+        "veterinary": 17,
+        "Others": 9,
+        "Health Dept": 9,
+        "Lakes": 7,
+        "Revenue Department": 6,
+        "CORONA COVID19": 6,
+        "Storm  Water Drain(SWD)": 5,
+        "Forest": 5,
+        "Sanitation": 3,
+        "Parks and Play grounds": 3,
+        "Optical Fiber Cables (OFC)": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 62,
+        "Burning of Garbage in Open Space": 20,
+        "Garbage dump": 19,
+        "Garbage vehicle not arrived": 18,
+        "Animal birth control/neutering of stray dogs": 17,
+        "Garbage dumping in vacant sites": 13,
+        "Potholes": 13,
+        "Others": 11,
+        "Road side drains": 11,
+        "Sweeping not done": 9
+      }
+    },
+    "Vijanapura": {
+      "total": 100,
+      "status": {
+        "Closed": 94,
+        "Rejected": 6
+      },
+      "category": {
+        "Electrical": 31,
+        "Solid Waste (Garbage) Related": 26,
+        "Road Maintenance(Engg)": 20,
+        "Health Dept": 7,
+        "veterinary": 6,
+        "Revenue Department": 3,
+        "Others": 2,
+        "CORONA COVID19": 2,
+        "Lakes": 1,
+        "Forest": 1,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 30,
+        "Garbage vehicle not arrived": 10,
+        "Garbage dump": 7,
+        "Road side drains": 5,
+        "Dead animal(s)": 5,
+        "Potholes": 5,
+        "Animal birth control/neutering of stray dogs": 4,
+        "Debris Removal / Construction Material": 4,
+        "Burning of Garbage in Open Space": 3,
+        "Spraying": 3
+      }
+    },
+    "Vijay Nagar": {
+      "total": 49,
+      "status": {
+        "Closed": 44,
+        "Rejected": 3,
+        "Registered": 2
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 16,
+        "Electrical": 15,
+        "Road Maintenance(Engg)": 7,
+        "Health Dept": 5,
+        "veterinary": 2,
+        "Sanitation": 2,
+        "Revenue Department": 1,
+        "Others": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 15,
+        "Garbage dump": 5,
+        "Potholes": 4,
+        "Animal birth control/neutering of stray dogs": 2,
+        "Footpath": 2,
+        "Sweeping not done": 2,
+        "Garbage dumping in vacant sites": 2,
+        "Garbage vehicle not arrived": 2,
+        "Burning of Garbage in Open Space": 2,
+        "Unable to generate the property tax challan": 1
+      }
+    },
+    "Vishwanathnagenahalli": {
+      "total": 102,
+      "status": {
+        "Rejected": 8,
+        "Closed": 93,
+        "Resolved": 1
+      },
+      "category": {
+        "Electrical": 36,
+        "Solid Waste (Garbage) Related": 30,
+        "Road Maintenance(Engg)": 20,
+        "Others": 5,
+        "Health Dept": 4,
+        "veterinary": 2,
+        "Storm  Water Drain(SWD)": 2,
+        "Forest": 2,
+        "Revenue Department": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 36,
+        "Garbage vehicle not arrived": 11,
+        "Potholes": 8,
+        "Road side drains": 7,
+        "Garbage dump": 6,
+        "Others": 5,
+        "Complaint against SW collector/ SWM official for violation of SWM Rules": 4,
+        "Sweeping not done": 4,
+        "Increase in mosquito density": 2,
+        "Dead animal(s)": 2
+      }
+    },
+    "Visvesvarapuram": {
+      "total": 113,
+      "status": {
+        "Closed": 84,
+        "Resolved": 12,
+        "Rejected": 15,
+        "Registered": 2
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 33,
+        "Electrical": 21,
+        "Road Maintenance(Engg)": 20,
+        "Health Dept": 13,
+        "veterinary": 11,
+        "Forest": 6,
+        "Storm  Water Drain(SWD)": 3,
+        "Sanitation": 2,
+        "Others": 2,
+        "Parks and Play grounds": 1,
+        "Revenue Department": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 19,
+        "Garbage dump": 15,
+        "Animal birth control/neutering of stray dogs": 10,
+        "Sweeping not done": 7,
+        "Increase in mosquito density": 7,
+        "Potholes": 6,
+        "Dead animal(s)": 5,
+        "footpath encroachment": 4,
+        "Road side drains": 3,
+        "Removal of dead/fallen trees": 3
+      }
+    },
+    "Vrushabhavati Nagar": {
+      "total": 19,
+      "status": {
+        "Rejected": 2,
+        "Closed": 17
+      },
+      "category": {
+        "Electrical": 9,
+        "Road Maintenance(Engg)": 5,
+        "veterinary": 3,
+        "Health Dept": 1,
+        "Revenue Department": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 9,
+        "Potholes": 4,
+        "Animal birth control/neutering of stray dogs": 3,
+        "Delay in issue of Trade licence": 1,
+        "Debris Removal / Construction Material": 1,
+        "Khata Services (Registration, Transfer, Bifurcation and Amalgamation)": 1
+      }
+    },
+    "Yadiyuru": {
+      "total": 63,
+      "status": {
+        "Closed": 56,
+        "Rejected": 4,
+        "Resolved": 3
+      },
+      "category": {
+        "Electrical": 22,
+        "Solid Waste (Garbage) Related": 21,
+        "veterinary": 6,
+        "Road Maintenance(Engg)": 4,
+        "Forest": 3,
+        "Revenue Department": 2,
+        "CORONA COVID19": 1,
+        "Parks and Play grounds": 1,
+        "Health Dept": 1,
+        "Others": 1,
+        "Town Planning": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 21,
+        "Animal birth control/neutering of stray dogs": 6,
+        "Sweeping not done": 5,
+        "Garbage vehicle not arrived": 4,
+        "Garbage dump": 3,
+        "Garbage transfer not as per norms & area not kept clean": 3,
+        "Road cutting": 2,
+        "obstructions Branches / Trees.": 2,
+        "Unable to Generate the receipt after property tax payment.": 2,
+        "Potholes": 2
+      }
+    },
+    "Yelachenahalli": {
+      "total": 146,
+      "status": {
+        "Closed": 139,
+        "Rejected": 6,
+        "Registered": 1
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 64,
+        "Electrical": 44,
+        "Road Maintenance(Engg)": 23,
+        "veterinary": 8,
+        "Storm  Water Drain(SWD)": 2,
+        "Sanitation": 2,
+        "Forest": 1,
+        "Health Dept": 1,
+        "Parks and Play grounds": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 44,
+        "Garbage dump": 25,
+        "Garbage vehicle not arrived": 15,
+        "Potholes": 11,
+        "Animal birth control/neutering of stray dogs": 8,
+        "Sweeping not done": 7,
+        "Road side drains": 6,
+        "Burning of Garbage in Open Space": 6,
+        "Dead animal(s)": 4,
+        "Garbage transfer not as per norms & area not kept clean": 2
+      }
+    },
+    "Yelahanka old Satellite Town": {
+      "total": 197,
+      "status": {
+        "Closed": 182,
+        "Rejected": 9,
+        "Resolved": 6
+      },
+      "category": {
+        "Solid Waste (Garbage) Related": 78,
+        "Electrical": 63,
+        "Road Maintenance(Engg)": 22,
+        "Health Dept": 9,
+        "veterinary": 9,
+        "Forest": 7,
+        "Sanitation": 3,
+        "Storm  Water Drain(SWD)": 3,
+        "Revenue Department": 2,
+        "Advertisement": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 61,
+        "Garbage vehicle not arrived": 38,
+        "Garbage dump": 20,
+        "Potholes": 9,
+        "Animal birth control/neutering of stray dogs": 9,
+        "Garbage dumping in vacant sites": 6,
+        "Sweeping not done": 5,
+        "Increase in mosquito density": 4,
+        "Removal of dead/fallen trees": 4,
+        "Road cutting": 4
+      }
+    },
+    "Yeshwanthpur": {
+      "total": 31,
+      "status": {
+        "Closed": 29,
+        "Rejected": 2
+      },
+      "category": {
+        "Electrical": 10,
+        "Solid Waste (Garbage) Related": 9,
+        "veterinary": 6,
+        "Road Maintenance(Engg)": 2,
+        "Forest": 1,
+        "Health Dept": 1,
+        "Town Planning": 1,
+        "Others": 1
+      },
+      "subcategory_top": {
+        "Street Light Not Working": 10,
+        "Animal birth control/neutering of stray dogs": 6,
+        "Garbage vehicle not arrived": 4,
+        "Garbage dump": 2,
+        "footpath encroachment": 1,
+        "Dead animal(s)": 1,
+        "Removal of dead/fallen trees": 1,
+        "Increase in mosquito density": 1,
+        "Construction not done as per approved plan (Building Bye Law Violations)": 1,
+        "Burning of Garbage in Open Space": 1
+      }
+    }
+  }
+}

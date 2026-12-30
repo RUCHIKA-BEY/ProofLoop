@@ -1,6 +1,6 @@
 // Camera-first reporting: capture → review → category → confirm location → submit → receipt.
 import {api, categories, mediaDB, stampedKey, inspectGalleryFile, inServiceArea, MAX_VIDEO_BYTES, esc, StorageError} from '../services.js';
-import {icon, categoryIcon, coords, fmtDateTime, fmtTime, btn, toast, heading, notice, demoBadge, publicTopbar, openDialog} from '../ui.js';
+import {icon, categoryIcon, coords, fmtDateTime, fmtTime, btn, toast, heading, notice, demoBadge, publicTopbar, stepper, openDialog} from '../ui.js';
 import {locationSourceLabel} from '../presentation.js';
 import {state, viewer, addCleanup, MAX_RECORDING_SECONDS} from '../state.js';
 import {navigate, currentPath, previousRoute} from '../router.js';
@@ -142,6 +142,7 @@ export function renderCapture(root) {
     ${publicTopbar({back: hasPrevious, fallback: 'home', right: `${demoBadge()}<a class="close-button" href="#/home" aria-label="Close camera and choose where to go next">${icon('x')}</a>`})}
     <main id="main" class="capture-main" tabindex="-1">
       <h1 class="sr-only" id="page-title" tabindex="-1">Report an issue with the camera</h1>
+      ${stepper(1)}
       <div class="capture-grid">
         <section class="capture-stage" aria-label="Camera and capture controls">
           <div class="viewfinder" id="viewfinder">
@@ -266,8 +267,8 @@ export function renderCapture(root) {
     const note = $('storage-note');
     if (!note || mode === 'local') return;
     note.textContent = mode === 'backend'
-      ? 'No account is needed to report. Server mode: the report details and then the photo or video are sent to the CivicLens development server. Evidence is stored privately and never shown in public tracking.'
-      : 'Reporting is unavailable: the CivicLens API configuration (api-config.json) is invalid.';
+      ? 'No account is needed to report. Server mode: the report details and then the photo or video are sent to the ProofLoop development server. Evidence is stored privately and never shown in public tracking.'
+      : 'Reporting is unavailable: the ProofLoop API configuration (api-config.json) is invalid.';
     // Disclose external AI analysis before anything is uploaded, but only when the server says it is on.
     if (mode === 'backend') aiDisclosure().then(text => { if (text && note.isConnected) note.textContent += ' ' + text; });
   });
@@ -466,7 +467,7 @@ export const cameraActions = {
     const c = state.capture;
     if (!c) return;
     const ext = c.type === 'video' ? (c.mimeType?.includes('mp4') ? 'mp4' : 'webm') : 'jpg';
-    download(c.blob, `civiclens-original-${Date.now()}.${ext}`);
+    download(c.blob, `proofloop-original-${Date.now()}.${ext}`);
   }
 };
 
@@ -789,7 +790,8 @@ export function renderReview(root) {
   root.innerHTML = `<div class="page page-review">
     ${publicTopbar({fallback: 'camera', right: demoBadge()})}
     <main id="main" class="review-main" tabindex="-1">
-      ${heading({eyebrow: 'Step 2 of 3 · Review your evidence', title: 'Check the evidence, then describe the issue', lead: 'Your evidence stays on this device in this prototype. The original is kept unchanged; the saved copy carries the Namma CivicLens stamp with the complaint ID, time and, if you choose, the location.'})}
+      ${stepper(2)}
+      ${heading({eyebrow: 'Step 2 of 3 · Review your evidence', title: 'Check the evidence, then describe the issue', lead: 'Your evidence stays on this device in this prototype. The original is kept unchanged; the saved copy carries the ProofLoop stamp with the complaint ID, time and, if you choose, the location.'})}
       <div class="review-grid">
         <section class="review-evidence" aria-labelledby="evidence-title">
           <h2 class="sr-only" id="evidence-title">Captured evidence</h2>
@@ -802,7 +804,7 @@ export function renderReview(root) {
           <dl class="meta-list">
             <div><dt>Source</dt><dd>${esc(c.captureSource)}</dd></div>
             <div><dt>Captured</dt><dd>${c.capturedAt ? fmtDateTime(c.capturedAt) : 'Not recorded in the file'}</dd></div>
-            ${c.uploadedAt ? `<div><dt>Uploaded to CivicLens</dt><dd>${fmtDateTime(c.uploadedAt)}</dd></div>` : ''}
+            ${c.uploadedAt ? `<div><dt>Uploaded to ProofLoop</dt><dd>${fmtDateTime(c.uploadedAt)}</dd></div>` : ''}
             ${c.duration ? `<div><dt>Length</dt><dd>${c.duration} s (limit 30 s)</dd></div>` : ''}
           </dl>
           <div class="row-actions">
@@ -845,7 +847,7 @@ export function renderReview(root) {
             <legend>Saved photo</legend>
             <label class="check"><input type="checkbox" id="stamp-location" ${prefs.stampLocation && gps ? 'checked' : ''} ${gps ? '' : 'disabled'}> <span><strong>Show the address and GPS coordinates on the saved photo.</strong> Anyone you send the photo to will see where it was taken. Your choice is remembered on this device.</span></label>
             ${c.captureSource === 'Live camera' ? `<label class="check"><input type="checkbox" id="auto-save" ${prefs.autoSave ? 'checked' : ''}> <span>Save the stamped photo to this device when I submit.</span></label>` : ''}
-            <p class="micro">The stamp always shows the Namma CivicLens logo, the complaint ID, an evidence reference and the capture time in IST. Your private claim code is never printed on photos or used in file names.</p>
+            <p class="micro">The stamp always shows the ProofLoop logo, the complaint ID, an evidence reference and the capture time in IST. Your private claim code is never printed on photos or used in file names.</p>
           </fieldset>` : ''}
           <div class="field">
             <label class="check"><input type="checkbox" id="share-evidence" name="share"> <span><strong>Share this evidence and its location with signed-in community members.</strong> Off by default. You can change this later from your report.</span></label>
@@ -866,7 +868,7 @@ export function renderReview(root) {
   root.querySelector('#review-form').onsubmit = e => submitReport(e, () => chosen);
   reportMode().then(mode => {
     const note = $('submit-note');
-    if (note && mode === 'backend') note.textContent = 'Submission sends the report details, then the original photo or video, to the CivicLens development server. No government authority is contacted.';
+    if (note && mode === 'backend') note.textContent = 'Submission sends the report details, then the original photo or video, to the ProofLoop development server. No government authority is contacted.';
   });
 
   // Stamp preview: re-rendered (at preview size) when the address arrives or a toggle changes.
@@ -962,7 +964,7 @@ async function submitReport(e, getCategory) {
   const label = btn.querySelector('span');
   btn.disabled = true;
   const mode = await reportMode();
-  label.textContent = mode === 'backend' ? 'Sending to the CivicLens server…' : 'Saving evidence…';
+  label.textContent = mode === 'backend' ? 'Sending to the ProofLoop server…' : 'Saving evidence…';
   document.getElementById('submit-error').innerHTML = '';
   const isPhoto = c.type === 'photo';
   const includeLocation = !!document.getElementById('stamp-location')?.checked;
@@ -1101,6 +1103,7 @@ export async function renderReceipt(root, id) {
   root.innerHTML = `<div class="page">
     ${publicTopbar({fallback: 'home'})}
     <main id="main" class="receipt-main" tabindex="-1">
+      ${stepper(3)}
       <div class="receipt-hero">
         <span class="success-mark">${icon('check')}</span>
         <div>
@@ -1114,7 +1117,7 @@ export async function renderReceipt(root, id) {
           <p class="eyebrow">Public reference · share freely</p>
           <h2 id="ref-title">Complaint ID</h2>
           <p class="code-value">${esc(r.id)}</p>
-          <div class="row-actions">${btn(icon('copy') + '<span>Copy ID</span>', `data-copy="${esc(r.id)}"`, 'secondary')}<a class="btn btn-primary" href="#/track/${esc(r.id)}">${icon('search')}<span>Track this issue</span></a></div>
+          <div class="row-actions">${btn(icon('copy') + '<span>Copy ID</span>', `data-copy="${esc(r.id)}"`, 'secondary')}<a class="btn btn-primary" href="#/track/${esc(r.id)}">${icon('search')}<span>Track this issue</span></a><a class="btn btn-ghost" href="#/verify/${esc(r.id)}">${icon('shield')}<span>Resolution receipt</span></a></div>
         </section>
         <section class="card private-card" aria-labelledby="claim-title">
           <p class="eyebrow">Private claim code · keep secret</p>
@@ -1131,7 +1134,7 @@ export async function renderReceipt(root, id) {
             <div><dt>Category</dt><dd>${esc(r.category)}</dd></div>
             <div><dt>Neighbourhood</dt><dd>${esc(r.area)}</dd></div>
             <div><dt>Captured</dt><dd>${r.capturedAt ? fmtDateTime(r.capturedAt) : 'Not recorded in the file'}${r.captureSource ? ` · ${esc(r.captureSource)}` : ''}</dd></div>
-            <div><dt>Uploaded to CivicLens</dt><dd>${fmtDateTime(r.uploadedAt)}</dd></div>
+            <div><dt>Uploaded to ProofLoop</dt><dd>${fmtDateTime(r.uploadedAt)}</dd></div>
             <div><dt>Evidence location</dt><dd>${r.gps ? `${coords(r.gps)}${r.gps.accuracy ? ` · ±${Math.round(r.gps.accuracy)} m` : ''}<br><span class="micro">${esc(locationSourceLabel(r.gps))}${r.gps.timestamp ? ` · fix ${fmtDateTime(new Date(r.gps.timestamp).toISOString())}` : ''}${r.gps.address ? ` · ${esc(r.gps.address)}` : ''}</span>` : 'No coordinates recorded'}</dd></div>
             ${r.evidenceRef ? `<div><dt>Evidence ref</dt><dd><span class="code-inline">${esc(r.evidenceRef)}</span> <span class="micro">fingerprint of the original photo</span></dd></div>` : ''}
             <div><dt>Visibility</dt><dd>${sharing}</dd></div>
@@ -1140,14 +1143,14 @@ export async function renderReceipt(root, id) {
         <section class="card" aria-labelledby="evidence-preview-title">
           <h2 id="evidence-preview-title">${isPhoto ? 'Your stamped photo' : 'Your evidence'}</h2>
           ${url
-            ? (r.mediaType === 'video' ? `<video class="receipt-media" controls playsinline src="${url}" aria-label="Submitted video"></video>` : `<img class="receipt-media" src="${url}" alt="Evidence photo for ${esc(r.id)} with the Namma CivicLens stamp">`)
+            ? (r.mediaType === 'video' ? `<video class="receipt-media" controls playsinline src="${url}" aria-label="Submitted video"></video>` : `<img class="receipt-media" src="${url}" alt="Evidence photo for ${esc(r.id)} with the ProofLoop stamp">`)
             : notice('The original file is not available on this device. Summary and reference remain valid.', 'info', 'alert')}
           <div class="row-actions">
             ${url ? btn(icon('download') + `<span>${r.mediaType === 'video' ? 'Download video and metadata' : saveLabel(method)}</span>`, `data-evidence="${esc(r.id)}"`, 'primary') : ''}
             ${isPhoto && blob ? btn(icon('download') + '<span>Download evidence copy</span>', `data-evidence-copy="${esc(r.id)}"`, 'secondary') : ''}
             ${btn(icon('file') + '<span>Download private receipt</span>', `data-receipt="${esc(r.id)}"`, 'secondary')}
           </div>
-          ${isPhoto && blob ? '<p class="micro">The evidence copy is a JPEG with a navy strip showing the public ID, category, capture time and location. Your original file is kept unchanged.</p>' : ''}
+          ${isPhoto && blob ? '<p class="micro">The evidence copy is a JPEG with a dark strip showing the public ID, category, capture time and location. Your original file is kept unchanged.</p>' : ''}
           ${isPhoto && url ? `<p class="save-status" id="save-status" role="status" aria-live="polite"></p>` : ''}
           <p class="micro">${isPhoto
             ? `Saved as <span class="code-inline">${esc(stamped?.name || stampFileName(r.id, r.capturedAt || r.uploadedAt))}</span>. The stamp shows the logo, complaint ID, evidence reference, capture time and, if you chose it, the address and coordinates. Never the claim code. Your original file is kept unchanged.${method === 'share' ? ' On iPhone choose “Save Image”; on Android choose your gallery or Files.' : ''}`
@@ -1200,11 +1203,12 @@ async function renderServerReceipt(root, {receipt: r, evidenceKept, following = 
   root.innerHTML = `<div class="page">
     ${publicTopbar({fallback: 'home'})}
     <main id="main" class="receipt-main" tabindex="-1" data-receipt-source="server">
+      ${stepper(3)}
       <div class="receipt-hero">
         <span class="success-mark">${icon('check')}</span>
         <div>
           <p class="eyebrow">Step 3 of 3 · Receipt</p>
-          <h1 id="page-title" tabindex="-1">Report received by the CivicLens server</h1>
+          <h1 id="page-title" tabindex="-1">Report received by the ProofLoop server</h1>
           <p class="lead">The server stored the report details and issued the public ID below. Save the private claim code now: it is shown only once.</p>
         </div>
       </div>
@@ -1212,7 +1216,7 @@ async function renderServerReceipt(root, {receipt: r, evidenceKept, following = 
       <section class="card" aria-labelledby="status-title" id="submission-status">
         <h2 id="status-title">Submission status</h2>
         <dl class="meta-list">
-          <div><dt>Complaint details</dt><dd data-step="metadata">Saved on the CivicLens server</dd></div>
+          <div><dt>Complaint details</dt><dd data-step="metadata">Saved on the ProofLoop server</dd></div>
           <div><dt>Account</dt><dd data-step="account">${r.inAccount ? 'Linked to your resident account' : 'Sent without an account. Claim it later in a resident account with the ID and claim code.'}</dd></div>
           <div><dt>${what === 'video' ? 'Video' : 'Photo'}</dt><dd id="evidence-upload-status" role="status" aria-live="polite"></dd></div>
         </dl>
@@ -1222,7 +1226,7 @@ async function renderServerReceipt(root, {receipt: r, evidenceKept, following = 
         <h2 id="notify-title">Updates about this report</h2>
         <div id="notify-status" role="status" aria-live="polite">${following
           ? `<p>${icon('bell', 'mini-icon')} You will get a notification on this device when something happens to this report. <a class="inline-link" href="#/notifications">Notification history</a></p>`
-          : `<p>Get a system notification on this phone or computer when the evidence is stored and when staff review it, even after you close CivicLens.</p>
+          : `<p>Get a system notification on this phone or computer when the evidence is stored and when staff review it, even after you close ProofLoop.</p>
              <div class="row-actions">${btn(icon('bell') + '<span>Notify me about this report</span>', 'id="notify-me"', 'secondary')}</div>
              <div id="notify-feedback"></div>`}</div>
       </section>
@@ -1231,7 +1235,7 @@ async function renderServerReceipt(root, {receipt: r, evidenceKept, following = 
           <p class="eyebrow">Public reference · share freely</p>
           <h2 id="ref-title">Complaint ID</h2>
           <p class="code-value">${esc(r.id)}</p>
-          <div class="row-actions">${btn(icon('copy') + '<span>Copy ID</span>', `data-copy="${esc(r.id)}"`, 'secondary')}<a class="btn btn-primary" href="#/track/${esc(r.id)}">${icon('search')}<span>Track this issue</span></a></div>
+          <div class="row-actions">${btn(icon('copy') + '<span>Copy ID</span>', `data-copy="${esc(r.id)}"`, 'secondary')}<a class="btn btn-primary" href="#/track/${esc(r.id)}">${icon('search')}<span>Track this issue</span></a><a class="btn btn-ghost" href="#/verify/${esc(r.id)}">${icon('shield')}<span>Resolution receipt</span></a></div>
         </section>
         <section class="card private-card" aria-labelledby="claim-title">
           <p class="eyebrow">Private claim code · keep secret</p>
@@ -1258,14 +1262,14 @@ async function renderServerReceipt(root, {receipt: r, evidenceKept, following = 
         <section class="card" aria-labelledby="evidence-preview-title">
           <h2 id="evidence-preview-title">${isPhoto && stamped ? 'Your stamped photo · copy in this browser' : 'Your evidence · copy in this browser'}</h2>
           ${url
-            ? (r.mediaType === 'video' ? `<video class="receipt-media" controls playsinline src="${url}" aria-label="Captured video, kept on this device"></video>` : `<img class="receipt-media" src="${url}" alt="${stamped ? `Evidence photo for ${esc(r.id)} with the Namma CivicLens stamp` : `Captured evidence for ${esc(r.id)}, kept on this device`}">`)
+            ? (r.mediaType === 'video' ? `<video class="receipt-media" controls playsinline src="${url}" aria-label="Captured video, kept on this device"></video>` : `<img class="receipt-media" src="${url}" alt="${stamped ? `Evidence photo for ${esc(r.id)} with the ProofLoop stamp` : `Captured evidence for ${esc(r.id)}, kept on this device`}">`)
             : notice('The original file is not available in this browser. The server receipt and public ID remain valid.', 'info', 'alert')}
           <div class="row-actions">
             ${url ? btn(icon('download') + `<span>${r.mediaType === 'video' ? 'Download video and metadata' : saveLabel(method)}</span>`, `data-evidence="${esc(r.id)}"`, 'primary') : ''}
             ${isPhoto && blob ? btn(icon('download') + '<span>Download evidence copy</span>', `data-evidence-copy="${esc(r.id)}"`, 'secondary') : ''}
           </div>
           ${isPhoto && url ? `<p class="save-status" id="save-status" role="status" aria-live="polite"></p>` : ''}
-          ${isPhoto && blob ? '<p class="micro">The evidence copy is a JPEG with a navy strip showing the public ID, category, capture time and location. Your original file is kept unchanged.</p>' : ''}
+          ${isPhoto && blob ? '<p class="micro">The evidence copy is a JPEG with a dark strip showing the public ID, category, capture time and location. Your original file is kept unchanged.</p>' : ''}
           <p class="micro">This preview comes from this browser’s copy, which is kept even after the upload. ${isPhoto ? 'The server receives the original photo, not the stamped copy. The stamp shows the logo, complaint ID, evidence reference, capture time and, if you chose it, the address and coordinates; never the claim code. ' : ''}Uploaded evidence is private: it is not shown in public tracking, and it cannot yet be viewed from the server.</p>
         </section>
       </div>
@@ -1286,8 +1290,8 @@ async function renderServerReceipt(root, {receipt: r, evidenceKept, following = 
     job.then(result => { if (result && currentPath() === 'receipt/' + r.id) showSaveResult(result); });
   }
   root.querySelector('[data-receipt]')?.addEventListener('click', () => downloadReceipt(r, uploadState(r.id) === 'uploaded'
-    ? `The complaint details and the ${what} were stored privately by the CivicLens server. A copy of the ${what} also remains in the browser that captured it.`
-    : `The complaint details were stored by the CivicLens server. The ${what} was NOT confirmed as uploaded; a copy is kept in the browser that captured it.`));
+    ? `The complaint details and the ${what} were stored privately by the ProofLoop server. A copy of the ${what} also remains in the browser that captured it.`
+    : `The complaint details were stored by the ProofLoop server. The ${what} was NOT confirmed as uploaded; a copy is kept in the browser that captured it.`));
   $('notify-me')?.addEventListener('click', async e => {
     const button = e.currentTarget;
     button.disabled = true;
@@ -1320,14 +1324,14 @@ async function runEvidenceUpload(id, what) {
     return;
   }
   status.dataset.state = 'uploading';
-  status.textContent = `Uploading the ${what} to the CivicLens server…`;
+  status.textContent = `Uploading the ${what} to the ProofLoop server…`;
   actions.innerHTML = '';
   const result = await uploadEvidence(id);
   if (!status.isConnected) return; // the user left the page; the upload result is not shown anywhere else
   status.dataset.state = result.state;
   if (result.state === 'uploaded') {
     const e = result.evidence;
-    status.innerHTML = `<strong>Uploaded privately</strong> to the CivicLens server (${Math.max(1, Math.round(e.byteSize / 1024))} KB, checksum <span class="code-inline">${esc(e.sha256.slice(0, 12))}…</span>). It is not shown in public tracking.`;
+    status.innerHTML = `<strong>Uploaded privately</strong> to the ProofLoop server (${Math.max(1, Math.round(e.byteSize / 1024))} KB, checksum <span class="code-inline">${esc(e.sha256.slice(0, 12))}…</span>). It is not shown in public tracking.`;
     return;
   }
   status.innerHTML = `<strong>Upload ${result.state === 'unavailable' ? 'unavailable' : 'failed'}.</strong> ${esc(result.message)} Your complaint <span class="code-inline">${esc(id)}</span> is saved; only the ${what} upload is affected. A copy of the ${what} stays in this browser.`;
@@ -1339,7 +1343,7 @@ async function runEvidenceUpload(id, what) {
 
 function downloadReceipt(r, storageNote = 'This receipt is stored on this device only. It is not sent to any authority.') {
   const text = [
-    'NAMMA CIVICLENS — PRIVATE RECEIPT (KEEP SECRET)',
+    'PROOFLOOP — PRIVATE RECEIPT (KEEP SECRET)',
     '',
     `Public complaint ID: ${r.id}`,
     `Private claim code: ${r.claim}`,
@@ -1397,9 +1401,9 @@ export async function buildNavyEvidenceCopy(blob, r) {
   canvas.height = h + strip;
   const ctx = canvas.getContext('2d');
   ctx.drawImage(img, 0, 0, w, h);
-  ctx.fillStyle = '#18324A';
+  ctx.fillStyle = '#1E293B';
   ctx.fillRect(0, h, w, strip);
-  ctx.fillStyle = '#F07861';
+  ctx.fillStyle = '#F6B28A';
   ctx.fillRect(0, h, Math.max(8, w * 0.01), strip);
   const fs = Math.max(16, Math.round(w * 0.024));
   const pad = fs * 1.4;
@@ -1412,7 +1416,7 @@ export async function buildNavyEvidenceCopy(blob, r) {
   const maxW = w - pad * 2;
   ctx.fillStyle = '#FFFFFF';
   ctx.font = font(700, fs);
-  fitText(`NAMMA CIVICLENS  ·  ${r.id}`, pad, h + strip * 0.34, maxW);
+  fitText(`PROOFLOOP  ·  ${r.id}`, pad, h + strip * 0.34, maxW);
   ctx.font = font(500, Math.round(fs * 0.78));
   ctx.fillStyle = '#D9D9D2';
   const captured = r.capturedAt ? new Date(r.capturedAt).toLocaleString('en-IN', {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata'}) : 'capture time not recorded';

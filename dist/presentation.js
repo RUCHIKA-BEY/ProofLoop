@@ -3,7 +3,8 @@
 
 export const RESOLVED_COLOR = '#21835B';
 export const UNRESOLVED_COLOR = '#D34F48';
-export const NAVY = '#18324A';
+export const NAVY = '#1E293B';
+export const LIVE_PIN_COLOR = '#F6B28A';
 
 // One distinct line symbol per supported category (24×24 grid).
 const CATEGORY_PATHS = {
@@ -64,9 +65,14 @@ export function categoryIcon(category) {
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${CATEGORY_PATHS[category] || FALLBACK}</svg>`;
 }
 
-/** Standalone marker SVG used by the Leaflet fallback and by image rasterisation for MapLibre. */
+/**
+ * Standalone marker SVG used by the Leaflet fallback and by image rasterisation for MapLibre.
+ * Live issues are peach pins with a red ring; resolved ones are white with a green ring and a tick,
+ * so the two never differ by colour alone.
+ */
 export function markerSVG(category, solved) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="88" height="88" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" fill="white" stroke="${solved ? RESOLVED_COLOR : UNRESOLVED_COLOR}" stroke-width="4"/><g transform="translate(10 10)" fill="none" stroke="${NAVY}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${CATEGORY_PATHS[category] || FALLBACK}</g></svg>`;
+  const tick = `<circle cx="35" cy="9" r="7.5" fill="${RESOLVED_COLOR}" stroke="white" stroke-width="2"/><path d="M31.8 9.2l2.3 2.3 4-4.6" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="88" height="88" viewBox="0 0 44 44"><circle cx="22" cy="22" r="18.5" fill="${solved ? 'white' : LIVE_PIN_COLOR}" stroke="${solved ? RESOLVED_COLOR : UNRESOLVED_COLOR}" stroke-width="3.5"/><g transform="translate(11.2 11.2) scale(.9)" fill="none" stroke="${NAVY}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${CATEGORY_PATHS[category] || FALLBACK}</g>${solved ? tick : ''}</svg>`;
 }
 
 const I = {
@@ -101,9 +107,12 @@ const I = {
   maximize: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
   flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
-  wrench: '<path d="M14.5 6.5a4 4 0 005.4 5.4l-8 8a2.1 2.1 0 01-3-3z"/>',
+  wrench: '<path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.8-3.8a6 6 0 01-8 8l-6.9 6.9a2.1 2.1 0 01-3-3l6.9-6.9a6 6 0 018-8z"/>',
   file: '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/>',
   star: '<path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.3L12 16l-4.9 2.6 1.1-5.3-4-3.7 5.4-.6z"/>',
+  link: '<path d="M10 14a4.5 4.5 0 006.4 0l3-3A4.5 4.5 0 0013 4.6l-1 1M14 10a4.5 4.5 0 00-6.4 0l-3 3A4.5 4.5 0 0011 19.4l1-1"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h10"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.6 3.4-5.4 6.5-5.4s5.5 1.8 6.5 5.4M16 4.8a3.5 3.5 0 010 6.4M18 14.9c1.8.8 3 2.4 3.5 5.1"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   external: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/>',
   home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',

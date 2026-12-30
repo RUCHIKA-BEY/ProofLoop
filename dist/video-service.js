@@ -104,7 +104,7 @@ export const videoReviewService = {
     const clip = read().find(c => c.id === clipId);
     if (!clip) throw new Error('Video not found.');
     return {
-      application: 'Namma CivicLens',
+      application: 'ProofLoop',
       reviewType: REVIEW_TYPE,
       exportedAt: new Date().toISOString(),
       clip: {id: clip.id, name: clip.name, type: clip.type, size: clip.size, duration: clip.duration, created: clip.created, reviewer: clip.reviewer},

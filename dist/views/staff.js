@@ -53,7 +53,7 @@ async function client() {
 export async function renderStaff(root, id = '') {
   const http = await client();
   if (!http) {
-    page(root, `${heading({eyebrow: 'CivicLens staff', title: 'Staff console'})}
+    page(root, `${heading({eyebrow: 'ProofLoop staff', title: 'Staff console'})}
       ${notice('The staff console works only in <strong>server mode</strong> (set <code>"mode": "backend"</code> in <code>api-config.json</code>). In local mode, use the demonstration <a class="inline-link" href="#/login/official">admin workspace</a>.', 'info', 'alert')}`);
     return;
   }
@@ -73,7 +73,7 @@ export function dashboardRoute(id = '', role = '') {
 }
 
 function renderSignIn(root, http, message = '') {
-  page(root, `${heading({eyebrow: 'CivicLens staff · server', title: 'Staff sign-in', lead: 'Sign in with the staff account created for you on the CivicLens server.'})}
+  page(root, `${heading({eyebrow: 'ProofLoop staff · server', title: 'Staff sign-in', lead: 'Sign in with the staff account created for you on the ProofLoop server.'})}
     <form id="staff-sign-in" class="panel stack" autocomplete="on">
       <div class="field"><label for="staff-username">Username</label><input id="staff-username" name="username" autocomplete="username" required maxlength="64" spellcheck="false"></div>
       <div class="field"><label for="staff-password">Password</label><input id="staff-password" name="password" type="password" autocomplete="current-password" required maxlength="256"></div>

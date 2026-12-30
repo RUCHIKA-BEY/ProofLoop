@@ -1,17 +1,33 @@
 // Public screens: the three-choice entry, public tracking and demonstration sign-in.
-import {api, esc, DEMO_PASSWORD, disputeReasons} from '../services.js';
-import {icon, btn, statusPill, verificationPill, witnessSummaryPanel, resolutionState, heading, notice, publicTopbar, fmtDate, fmtDateTime, toast, panel, logo, categoryIcon, openLightbox} from '../ui.js';
-import {figure, objectURL} from './issue.js';
-import {setSession, viewer} from '../state.js';
-import {navigate, takeResidentDestination} from '../router.js';
-import {reportMode, trackPublic} from '../report-gateway.js';
-import {staffSession} from '../staff-session.js';
-import {residentSession} from '../resident-session.js';
-import {serverClient} from '../server-records.js';
+import { api, esc, DEMO_PASSWORD, disputeReasons } from '../services.js';
+import { brandText, icon, btn, statePills, witnessSummaryPanel, citizenIntegrityPanel, resolutionState, heading, notice, publicTopbar, publicFooter, skeleton, fmtDate, fmtDateTime, toast, panel, logo, categoryIcon, openLightbox } from '../ui.js';
+import { figure, objectURL } from './issue.js';
+import { setSession, viewer } from '../state.js';
+import { navigate, takeResidentDestination } from '../router.js';
+import { reportMode, trackPublic } from '../report-gateway.js';
+import { staffSession } from '../staff-session.js';
+import { residentSession } from '../resident-session.js';
+import { serverClient } from '../server-records.js';
 
 const SAMPLE_ID = /^NCL-2026-DEMO0[1-8]$/;
 
-const EVENT_LABEL = {state: 'Verification changed', response: 'Community response'};
+const EVENT_LABEL = { state: 'Verification changed', response: 'Community response' };
+
+// The accountability loop: a closure is a claim until evidence and the reporter back it, and it can reopen.
+const LOOP_ART = (() => {
+  const node = (x, y, iconName, label, fill) => `<circle cx="${x}" cy="${y}" r="36" fill="${fill}" stroke="#fff" stroke-width="5"/><g transform="translate(${x - 14} ${y - 14})">${icon(iconName).replace('class="icon "', 'width="28" height="28"')}</g><rect x="${x - label.length * 4.1 - 13}" y="${y + 45}" width="${label.length * 8.2 + 26}" height="30" rx="15" fill="#fff" stroke="#E4DDF0"/><text x="${x}" y="${y + 65}" text-anchor="middle" font-size="15" font-weight="600">${label}</text>`;
+  return `<svg class="loop-art" viewBox="-6 14 472 408" role="img" aria-label="The proof loop: an issue is reported, a repair is claimed, evidence and the reporter check it, and it is then verified or reopened.">
+    <circle cx="230" cy="200" r="138" fill="#fff"/>
+    <circle cx="230" cy="200" r="138" fill="none" stroke="#B0E0E6" stroke-width="16"/>
+    <path d="M230 62A138 138 0 0 1 368 200A138 138 0 0 1 230 338" fill="none" stroke="#F6B28A" stroke-width="16" stroke-linecap="round"/>
+    <text x="230" y="197" text-anchor="middle" font-size="29" font-weight="800" letter-spacing="-1">Resolved?</text>
+    <text x="230" y="224" text-anchor="middle" font-size="16" fill="#475569">Prove it.</text>
+    ${node(230, 62, 'camera', 'Issue reported', '#B0E0E6')}
+    ${node(368, 200, 'wrench', 'Repair claimed', '#F6B28A')}
+    ${node(230, 338, 'eye', 'Evidence and reporter check', '#F6B28A')}
+    ${node(92, 200, 'refresh', 'Verified or reopened', '#B0E0E6')}
+  </svg>`;
+})();
 
 export async function renderEntry(root) {
   // Server mode: the two cards lead to the real screens, not the demonstration workspaces.
@@ -19,7 +35,7 @@ export async function renderEntry(root) {
   const residentCard = server
     ? `<a class="entry-card entry-link" href="#/login/resident" data-entry="resident">
           <span class="entry-icon">${icon('user')}</span>
-          <div><p class="eyebrow">Resident · account sign-in</p><h2>Login as resident</h2><p>Your complaints, claimed reports, neighbourhood issues, notifications and preferences, from your resident account on the CivicLens server.</p></div>
+          <div><p class="eyebrow">Resident · account sign-in</p><h2>Login as resident</h2><p>Your complaints, claimed reports, neighbourhood issues, notifications and preferences, from your resident account on the ProofLoop server.</p></div>
           <span class="entry-go">${icon('forward')}</span>
         </a>`
     : `<a class="entry-card entry-link" href="#/login/resident">
@@ -39,31 +55,36 @@ export async function renderEntry(root) {
           <span class="entry-go">${icon('forward')}</span>
         </a>`;
   root.innerHTML = `<div class="page page-entry">
-    ${publicTopbar({fallback: 'camera', right: `<a class="btn btn-ghost" href="#/camera">${icon('camera')}<span>Report an issue</span></a>`})}
+    ${publicTopbar({ back: false })}
     <main id="main" class="entry-main" tabindex="-1">
-      <div class="entry-intro">
-        <p class="eyebrow">Namma Bengaluru · Namma responsibility</p>
-        <h1 id="page-title" tabindex="-1">Where would you like to go?</h1>
-        <p class="lead">Track a report with its public ID, or sign in to the workspace that fits your role. Each path has its own screen.</p>
+      <div class="entry-hero">
+        <div class="entry-intro">
+          <p class="eyebrow">Namma Bengaluru · Namma responsibility</p>
+          <h1 id="page-title" tabindex="-1">“Resolved” is a claim until it is proved.</h1>
+          <p class="lead">Photograph a civic issue, follow it in public, and confirm or dispute the repair. If the fix does not hold up, the case reopens.</p>
+          <div class="row-actions"><a class="btn btn-primary btn-lg" href="#/camera">${icon('plus')}<span>Report issue</span></a><a class="btn btn-secondary btn-lg" href="#/track">${icon('search')}<span>Track a report</span></a></div>
+        </div>
+        ${LOOP_ART}
       </div>
       <div class="entry-grid">
         <section class="entry-card entry-track" aria-labelledby="track-title">
           <span class="entry-icon">${icon('search')}</span>
           <p class="eyebrow">${server ? 'Passerby · public · no sign-in' : 'Public · no sign-in'}</p>
           <h2 id="track-title">Track by problem ID</h2>
-          <p>See the public status, responsible department and timeline. Claim codes, reporter details and private evidence never appear here.</p>
+          <p>See the public status, responsible department and timeline. With your private claim code you can also confirm or dispute a closure — no account needed.</p>
           <form class="inline-form" id="entry-track-form" role="search">
             <label for="entry-track-id" class="sr-only">Public complaint ID</label>
             <input id="entry-track-id" name="id" autocomplete="off" spellcheck="false" placeholder="${server ? 'NCL-2026-XXXXXX' : 'NCL-2026-DEMO01'}" required>
             <button class="btn btn-primary" type="submit">Track issue</button>
           </form>
-          ${server ? `<p class="row-actions entry-passerby"><a class="inline-link" href="#/camera" data-entry="report">${icon('camera')}<span>Report an issue, no account needed</span></a> <a class="inline-link" href="#/my-reports" data-entry="device-reports">${icon('list')}<span>Reports on This Device</span></a></p>` : ''}
+          ${server ? `<p class="row-actions entry-passerby"><a class="inline-link" href="#/camera" data-entry="report">${icon('camera')}<span>Report an issue, no account needed</span></a> <a class="inline-link" href="#/my-reports" data-entry="device-reports">${icon('list')}<span>Reports on This Device</span></a> <a class="inline-link" href="#/wards" data-entry="ward-works">${icon('layers')}<span>Ward works &amp; promises</span></a></p>` : `<p class="micro entry-sample">Public transparency: <a class="inline-link" href="#/wards">Ward works &amp; promises</a></p>`}
         </section>
         ${residentCard}
         ${adminCard}
       </div>
       ${server ? '' : '<p class="micro entry-sample">Sample public ID to try: <a class="inline-link" href="#/track/NCL-2026-DEMO01">NCL-2026-DEMO01</a>. Sample data is illustrative.</p>'}
     </main>
+    ${publicFooter()}
   </div>`;
   root.querySelector('#entry-track-form').onsubmit = e => {
     e.preventDefault();
@@ -79,10 +100,10 @@ export async function renderTrack(root, rawId = '') {
   const r = id ? await api.publicRecord(id) : null;
   const signedIn = viewer().role !== 'public';
   root.innerHTML = `<div class="page">
-    ${publicTopbar({fallback: 'home'})}
+    ${publicTopbar({ fallback: 'home' })}
     <main id="main" class="narrow" tabindex="-1">
-      ${heading({eyebrow: 'Public complaint tracking', title: 'Follow the change', lead: 'Enter the public complaint ID. You will see the same status and timeline the public can see, and nothing private.'})}
-      <form class="panel form-row" id="track-form" role="search">
+      ${heading({ eyebrow: 'Public complaint tracking', title: 'Follow the change', lead: 'Enter the public complaint ID. You will see the same status and timeline the public can see, and nothing private.' })}
+      <form class="panel track-search form-row" id="track-form" role="search">
         <label for="track-id" class="sr-only">Complaint ID</label>
         <input id="track-id" name="id" autocomplete="off" spellcheck="false" placeholder="e.g. NCL-2026-DEMO01" value="${esc(id)}" required>
         <button class="btn btn-primary" type="submit">${icon('search')}<span>Track</span></button>
@@ -90,6 +111,7 @@ export async function renderTrack(root, rawId = '') {
       ${id && !r ? notice(`No public record matches <strong>${esc(id)}</strong> on this device. Check the ID for typos. Reports saved on other devices are not visible here.`, 'warn', 'alert', 'mt') : ''}
       ${r ? trackResult(r, signedIn) : (!id ? `<p class="micro mt">Try <a class="inline-link" href="#/track/NCL-2026-DEMO01">NCL-2026-DEMO01</a>.</p>` : '')}
     </main>
+    ${publicFooter()}
   </div>`;
   root.querySelector('#track-form').onsubmit = e => {
     e.preventDefault();
@@ -101,44 +123,78 @@ export async function renderTrack(root, rawId = '') {
 // is reported as such; local records are never shown in its place.
 async function renderServerTrack(root, id) {
   root.innerHTML = `<div class="page">
-    ${publicTopbar({fallback: 'home'})}
+    ${publicTopbar({ fallback: 'home' })}
     <main id="main" class="narrow" tabindex="-1" data-track-source="server">
-      ${heading({eyebrow: 'Public complaint tracking · CivicLens server', title: 'Follow the change', lead: 'Enter the public complaint ID. You will see the status and timeline the CivicLens server shows the public, and nothing private.'})}
-      <form class="panel form-row" id="track-form" role="search">
+      ${heading({ eyebrow: 'Public complaint tracking · ProofLoop server', title: 'Follow the change', lead: 'Enter the public complaint ID. You will see the status and timeline the ProofLoop server shows the public, and nothing private.' })}
+      <form class="panel track-search form-row" id="track-form" role="search">
         <label for="track-id" class="sr-only">Complaint ID</label>
         <input id="track-id" name="id" autocomplete="off" spellcheck="false" placeholder="e.g. NCL-2026-K7Q2MX" value="${esc(id)}" required>
         <button class="btn btn-primary" type="submit">${icon('search')}<span>Track</span></button>
       </form>
-      <div id="track-outcome" role="status" aria-live="polite">${id ? `<p class="micro mt">Checking the CivicLens server for <strong>${esc(id)}</strong>…</p>` : ''}</div>
+      <div id="track-outcome" role="status" aria-live="polite">${id ? `${skeleton(`Checking the ProofLoop server for <strong>${esc(id)}</strong>…`)}` : ''}</div>
     </main>
+    ${publicFooter()}
   </div>`;
   root.querySelector('#track-form').onsubmit = e => {
     e.preventDefault();
     navigate('track/' + encodeURIComponent(new FormData(e.target).get('id').trim().toUpperCase()));
   };
   if (!id) return;
-  const {record, error} = await trackPublic(id);
+  const { record, error } = await trackPublic(id);
   const slot = root.querySelector('#track-outcome');
   if (!slot?.isConnected) return; // the user navigated away while the request was in flight
   if (error) {
     slot.innerHTML = notice(`<strong>Tracking is unavailable right now.</strong> ${esc(error)}`, 'error', 'alert', 'mt');
   } else if (!record) {
     slot.innerHTML = notice(SAMPLE_ID.test(id)
-      ? `<strong>${esc(id)}</strong> is a sample report. Samples exist only in local demo mode and are not stored on the CivicLens server, which starts empty.`
-      : `No complaint with the ID <strong>${esc(id)}</strong> was found on the CivicLens server. Check the ID for typos. Reports saved in local mode stay on the device that created them and are not on the server.`, 'warn', 'alert', 'mt');
+      ? `<strong>${esc(id)}</strong> is a sample report. Samples exist only in local demo mode and are not stored on the ProofLoop server, which starts empty.`
+      : `No complaint with the ID <strong>${esc(id)}</strong> was found on the ProofLoop server. Check the ID for typos. Reports saved in local mode stay on the device that created them and are not on the server.`, 'warn', 'alert', 'mt');
   } else {
     const canRespond = ['Marked Resolved', 'Verified Resolved', 'Provisionally Closed-Unverified'].includes(record.status) && !record.mergedInto;
     slot.innerHTML = (record.mergedInto ? notice(`This report was merged into <a class="inline-link code-inline" href="#/track/${esc(record.mergedInto)}">${esc(record.mergedInto)}</a>, another report of the same issue. Follow that complaint for updates; this record and its history are kept.`, 'info', 'alert', 'mt') : '')
-      + trackResult(record, false)
+      + trackResult(record, false, { canRespond })
       + witnessSummaryPanel(record.witnessSummary)
+      + citizenIntegrityPanel(record.evidenceIntegrity)
+      + '<div id="public-sla-slot" class="mt"></div>'
       + (canRespond ? verifyForm(record) : '')
-      + `<p class="mt"><a class="btn btn-secondary" href="#/notifications/follow/${esc(record.id)}" id="track-notify">${icon('bell')}<span>Get notified about this report</span></a> <span class="micro">Needs the private claim code from the receipt.</span></p>`
+      + `<div class="row-actions mt"><a class="btn btn-secondary" href="#/notifications/follow/${esc(record.id)}" id="track-notify">${icon('bell')}<span>Get notified about this report</span></a> <span class="micro">Needs the private claim code from the receipt.</span></div>`
       + publicEvidencePanel(record)
       + ownerEvidence(record);
+    slot.querySelector('[data-scroll-verify]')?.addEventListener('click', () => {
+      const form = root.querySelector('#verify-form');
+      form?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      form?.querySelector('#verify-claim')?.focus({ preventScroll: true });
+    });
     wireVerifyForm(root, record);
     wireOwnerEvidence(root, record);
     wirePublicEvidence(root, record);
+    loadPublicSlaCard(root.querySelector('#public-sla-slot'), record.id);
   }
+}
+
+async function loadPublicSlaCard(slot, id) {
+  if (!slot) return;
+  try {
+    const sla = await (await serverClient())?.getPublicSla(id);
+    if (!slot.isConnected || !sla) return;
+    const stateLabel = sla.slaState === 'breached' ? 'Target breached' : sla.slaState === 'approaching' ? 'Approaching target' : 'Within target';
+    const stateTone = sla.slaState === 'breached' ? 'pill-red' : sla.slaState === 'approaching' ? 'pill-coral' : 'pill-green';
+    const wardHtml = sla.wardLink?.available
+      ? `<a class="inline-link" href="#/wards/${esc(sla.wardLink.tenderWardNumber)}">View Ward ${esc(sla.wardLink.tenderWardNumber)} · ${esc(sla.wardLink.tenderWardName)} promise page ${icon('forward')}</a>`
+      : `<span class="micro">${esc(sla.wardLink?.reason || 'No verified ward link available for this complaint.')}</span>`;
+    slot.innerHTML = `<section class="panel" aria-label="Response target status" data-public-sla>
+      <div class="panel-head"><div><p class="eyebrow">SLA transparency · public</p><h2>Illustrative response target</h2></div>
+        <div class="panel-head-right"><span class="pill ${stateTone}">${icon(sla.slaState === 'breached' ? 'alert' : 'clock', 'pill-icon')}${esc(stateLabel)}</span></div></div>
+      <dl class="meta-list two-col">
+        <div><dt>Priority band</dt><dd>${esc(sla.priorityBand)}</dd></div>
+        <div><dt>Illustrative target</dt><dd>${esc(sla.targetLabel)}</dd></div>
+        <div><dt>Elapsed time</dt><dd>${esc(sla.elapsedLabel)}${sla.frozenAtClosure ? ' (stopped at closure)' : ''}</dd></div>
+        <div><dt>Ward works link</dt><dd>${wardHtml}</dd></div>
+      </dl>
+      <p class="micro mt">${esc(sla.note)}</p>
+      <p class="micro"><strong>${esc(sla.disclaimer)}</strong></p>
+    </section>`;
+  } catch { /* best-effort public transparency panel */ }
 }
 
 // The reporter's own photo or video (server mode). It is private: the server streams it through the same
@@ -152,7 +208,7 @@ function ownerEvidence(r) {
       <p class="micro">Private originals stay available to the reporter and staff.</p>
       <div class="evidence-pair"><figure class="evidence-figure" id="owner-figure"><figcaption><span>Reported issue</span><span class="pill">Private</span></figcaption>
         <div class="evidence-empty">${categoryIcon(r.category)}<p><strong>Private evidence</strong></p>
-          ${signedIn ? btn(icon('eye') + '<span>View from my account</span>', 'id="owner-evidence-account"', 'primary', 'btn-sm') : ''}
+          ${signedIn ? btn(icon('eye') + '<span>View from my account</span>', 'id="owner-evidence-account"', 'primary') : ''}
           <form id="owner-evidence-form" class="stack" autocomplete="off">
             <div class="field"><label for="owner-evidence-claim">${signedIn ? 'Or use the private claim code' : 'Private claim code from your receipt'}</label>
               <input id="owner-evidence-claim" name="claim" type="password" autocomplete="off" spellcheck="false" maxlength="100" required></div>
@@ -171,9 +227,11 @@ function wireOwnerEvidence(root, r) {
   const show = (blob, owned) => {
     const video = blob.type.startsWith('video/');
     const fig = section.querySelector('#owner-figure');
-    fig.outerHTML = figure({title: 'Reported issue', url: objectURL(blob), mediaType: video ? 'video' : 'photo', gps: owned?.gps ?? null,
+    fig.outerHTML = figure({
+      title: 'Reported issue', url: objectURL(blob), mediaType: video ? 'video' : 'photo', gps: owned?.gps ?? null,
       emptyGeo: 'Location not shown here', captured: owned?.created ?? null, uploaded: null, label: video ? 'Video' : 'Photo',
-      altText: `The ${video ? 'video' : 'photo'} you reported for ${r.id}`});
+      altText: `The ${video ? 'video' : 'photo'} you reported for ${r.id}`
+    });
     if (!owned?.gps) section.querySelector('.evidence-figure .geo-caption')?.remove();  // tracking carries no location
     section.querySelectorAll('[data-enlarge]').forEach(b => { b.onclick = () => openLightbox(b.dataset.enlarge, b.dataset.alt); });
     status.innerHTML = '';
@@ -212,27 +270,30 @@ function wireOwnerEvidence(root, r) {
 // Citizen verification (server mode): the reporter confirms or disputes a resolution with the
 // private claim code from the receipt. The code is sent once in the request body; it is never
 // stored in this browser or put in the address bar.
-function verifyForm(r) {
+export function verifyForm(r) {
   const canConfirm = ['Marked Resolved', 'Provisionally Closed-Unverified'].includes(r.status);
+  const title = r.status === 'Verified Resolved'
+    ? 'Challenge this closure (Right to Challenge)'
+    : 'Confirm or dispute this closure';
   const intro = r.status === 'Verified Resolved'
-    ? 'This closure was marked verified resolved (Level 1). If the issue returned or was not actually fixed, dispute it below to reopen the case.'
+    ? 'This closure was marked verified resolved (Level 1). If the issue returned or was not actually fixed, dispute it below with your claim code to reopen the case — no account required.'
     : r.status === 'Provisionally Closed-Unverified'
-      ? 'This case was provisionally closed without citizen confirmation (silence is not verification). Confirm or dispute it below.'
-      : 'The civic team marked this complaint resolved (claimed, awaiting verification). If you reported it, confirm or dispute the repair. Your answer is shown publicly as “Citizen”, without your name.';
+      ? 'This case was provisionally closed without citizen confirmation (silence is not verification). Confirm or dispute it below with your claim code — no account required.'
+      : 'The civic team marked this complaint resolved (claimed, awaiting verification). If you reported it, confirm or dispute the repair with your claim code — no account required. Your answer is shown publicly as “Citizen”, without your name.';
   const reasonOptions = disputeReasons.map(x => `<option value="${esc(x.code)}">${esc(x.label)}</option>`).join('');
   return `<form class="panel mt" id="verify-form" autocomplete="off">
-      <h2>Is the issue fixed?</h2>
-      <p class="micro">${intro}</p>
+      <h2>${title}</h2>
+      <p>${intro}</p>
       <div class="field"><label for="verify-claim">Private claim code from your receipt</label>
         <input id="verify-claim" name="claim" type="password" autocomplete="off" spellcheck="false" maxlength="100" required></div>
       <div class="field"><label for="verify-reason">Reason if disputing <span class="optional">Required when selecting “No, it is still there”</span></label>
         <select id="verify-reason" name="reasonCode"><option value="">Choose a dispute reason…</option>${reasonOptions}</select></div>
       <div class="field"><label for="verify-note">Details <span class="optional">Optional</span></label>
-        <textarea id="verify-note" name="note" rows="2" maxlength="500" placeholder="Optional details about what you see at the site"></textarea></div>
-      <div class="row-actions">
-        ${canConfirm ? '<button class="btn btn-primary" type="submit" value="Appears Resolved">Yes, it appears resolved</button>' : ''}
-        <button class="btn btn-secondary" type="submit" value="Still Present">No, it is still there (dispute &amp; reopen)</button>
-        <button class="btn btn-ghost" type="submit" value="Cannot Confirm">I cannot confirm</button>
+        <textarea id="verify-note" name="note" rows="2" maxlength="500" placeholder="Optional details about what you see at the site (photo attachment for disputes is not supported yet)"></textarea></div>
+      <div class="row-actions answer-actions">
+        ${canConfirm ? `<button class="btn btn-primary" type="submit" value="Appears Resolved">${icon('check')}<span>Yes, it appears resolved</span></button>` : ''}
+        <button class="btn btn-danger" type="submit" value="Still Present">${icon('flag')}<span>No, it is still there (dispute &amp; reopen)</span></button>
+        <button class="btn btn-secondary" type="submit" value="Cannot Confirm">I cannot confirm</button>
       </div>
       <div id="verify-outcome" role="status" aria-live="polite"></div>
     </form>`;
@@ -256,9 +317,8 @@ function wireVerifyForm(root, r) {
     }
     form.querySelectorAll('button').forEach(b => { b.disabled = true; });
     try {
-      const options = response === 'Still Present' ? {reasonCode, note} : (note ? {note} : {});
+      const options = response === 'Still Present' ? { reasonCode, note } : (note ? { note } : {});
       const result = await (await serverClient()).submitCitizenResponse(r.id, claim, response, options);
-      form.querySelector('#verify-claim').value = '';
       outcome.innerHTML = notice(result.changed
         ? `Thank you. Status is now <strong>${esc(result.status || r.status)}</strong> and verification is <strong>${esc(result.verification)}</strong>.`
         : 'Thank you. Your response was recorded without changing the closure state.', 'success', 'check', 'mt');
@@ -266,26 +326,32 @@ function wireVerifyForm(root, r) {
     } catch (err) {
       form.querySelectorAll('button').forEach(b => { b.disabled = false; });
       outcome.innerHTML = notice(esc(err?.message || 'Your response could not be sent.'), 'error', 'alert', 'mt');
+    } finally {
+      form.querySelector('#verify-claim').value = '';
     }
   };
 }
 
-function trackResult(r, signedIn) {
+export function trackResult(r, signedIn, { canRespond = false } = {}) {
   const state_ = resolutionState(r);
-  const timeline = [...r.timeline].reverse().map(t => `<li><div class="tl-head"><strong>${esc(t.status)}</strong><time datetime="${esc(t.date)}">${fmtDateTime(t.date)}</time></div><p>${esc(t.text)}</p></li>`).join('');
+  const timeline = [...r.timeline].reverse().map(t => `<li><div class="tl-head"><strong>${esc(t.status)}</strong><time datetime="${esc(t.date)}">${fmtDateTime(t.date)}</time></div><p>${esc(brandText(t.text))}</p></li>`).join('');
   const log = (r.verificationLog || []).slice().reverse().map(e => `<li><div class="tl-head"><strong>${EVENT_LABEL[e.type] || 'Verification'}${e.response ? `: ${esc(e.response)}` : ''}</strong><time datetime="${esc(e.date)}">${fmtDateTime(e.date)}</time></div><p>${e.to ? `Now: ${esc(e.to)}.` : ''} ${e.note ? esc(e.note) : ''}</p></li>`).join('');
   const rounds = (r.resolutionRounds || []).length
-    ? `<h3 class="mt">Resolution rounds</h3><ol class="history-list">${[...r.resolutionRounds].reverse().map(rd => `<li>
+    ? `<h3 class="mt">Resolution rounds</h3><ol class="round-list">${[...r.resolutionRounds].reverse().map(rd => `<li class="round"><span class="round-num" aria-hidden="true">${esc(rd.roundNumber)}</span><div>
         <div class="tl-head"><strong>Round ${esc(rd.roundNumber)} · ${esc(rd.outcome.replace(/_/g, ' '))}</strong><time datetime="${esc(rd.claimedAt || '')}">${fmtDateTime(rd.claimedAt)}</time></div>
         <p class="micro">Submitted repair evidence items: ${esc(rd.repairEvidenceCount)} (not forensically verified)${rd.citizenResponse ? ` · Citizen: ${esc(rd.citizenResponse)}` : ''}${rd.disputeReasonCode ? ` · Dispute reason: ${esc(rd.disputeReasonCode.replace(/_/g, ' '))}` : ''}</p>
-        ${rd.supervisorDecision ? `<p class="micro">Supervisor decision: ${esc(rd.supervisorDecision === 'uphold' ? 'Dispute upheld (reopened)' : 'Dispute rejected (returned to awaiting verification)')}${rd.supervisorReason ? ` — ${esc(rd.supervisorReason)}` : ''}</p>` : ''}
-      </li>`).join('')}</ol>` : '';
+        ${rd.supervisorDecision ? `<p class="micro">Supervisor decision: ${esc(rd.supervisorDecision === 'uphold' ? 'Dispute upheld (reopened)' : 'Dispute rejected (returned to awaiting verification)')}${rd.supervisorReason ? ` — ${esc(rd.supervisorReason)}` : ''}${rd.decidedAt ? ` (${fmtDateTime(rd.decidedAt)})` : ''}</p>` : ''}
+      </div></li>`).join('')}</ol>` : '';
+  const respondCallout = canRespond
+    ? notice(`<strong>Have the private claim code from your receipt?</strong> You can ${r.status === 'Verified Resolved' ? 'challenge this closure if the issue returned' : 'confirm or dispute this closure'} below — no account required.<div class="row-actions">${btn('Confirm or dispute', 'data-scroll-verify', 'primary', 'btn-sm')}</div>`, 'info', 'lock', 'mt')
+    : '';
   return `<article class="track-result panel" aria-labelledby="track-result-title">
     <header class="track-head">
       <div><p class="eyebrow">Public ID</p><h2 id="track-result-title" class="code-inline">${esc(r.id)}</h2></div>
-      <div class="pill-row">${statusPill(r.status)}${verificationPill(r.verification)}</div>
+      <div class="pill-row">${statePills(r.status, r.verification)}</div>
     </header>
-    <p class="micro"><strong>Closure state:</strong> ${esc(r.witnessSummary?.label || state_.label)}</p>
+    <p class="closure-state ${state_.className}"><span class="state-dot ${state_.className}" aria-hidden="true"></span><span>Closure state: ${esc(r.witnessSummary?.label || state_.label)}</span></p>
+    ${respondCallout}
     <dl class="meta-list two-col">
       <div><dt>Category</dt><dd>${esc(r.category)}</dd></div>
       <div><dt>Neighbourhood</dt><dd>${esc(r.area)}</dd></div>
@@ -299,6 +365,7 @@ function trackResult(r, signedIn) {
     ${log ? `<h3 class="mt">Verification history</h3><ol class="timeline">${log}</ol>` : ''}
     <footer class="track-foot">
       ${signedIn ? `<a class="btn btn-secondary" href="#/issue/${esc(r.id)}">Open in your workspace</a>` : ''}
+      <a class="btn btn-secondary" href="#/verify/${esc(r.id)}" id="track-verify-receipt">${icon('shield')}<span>Resolution receipt</span></a>
       <a class="btn btn-ghost" href="#/camera">${icon('camera')}<span>Report a new issue</span></a>
     </footer>
   </article>`;
@@ -308,10 +375,10 @@ export async function renderLogin(root, role = 'resident', register = false) {
   if (await reportMode() === 'backend') return role === 'official' ? renderServerAdminLogin(root) : renderServerResidentLogin(root, register);
   const official = role === 'official';
   root.innerHTML = `<div class="page">
-    ${publicTopbar({fallback: 'home'})}
+    ${publicTopbar({ fallback: 'home' })}
     <main id="main" class="narrow" tabindex="-1">
       <section class="panel auth-panel" aria-labelledby="login-title">
-        <p class="pill pill-coral">${icon(official ? 'shield' : 'user', 'pill-icon')}<span>${official ? 'Admin access' : 'Resident access'} · demonstration</span></p>
+        <p class="pill pill-navy">${icon(official ? 'shield' : 'user', 'pill-icon')}<span>${official ? 'Admin access' : 'Resident access'} · demonstration</span></p>
         <h1 id="login-title" tabindex="-1">${register ? 'Create a demo resident profile' : official ? 'Civic operations sign-in' : 'Sign in to your neighbourhood'}</h1>
         <p class="lead">${official ? 'Triage, assign and verify civic work from one workspace.' : 'Your reports, claims, neighbourhood issues and notifications.'}</p>
         <form id="login-form" class="stack">
@@ -328,6 +395,7 @@ export async function renderLogin(root, role = 'resident', register = false) {
         </div>
       </section>
     </main>
+    ${publicFooter()}
   </div>`;
   root.querySelector('#login-form').onsubmit = async e => {
     e.preventDefault();
@@ -355,10 +423,10 @@ function renderServerAdminLogin(root) {
     return navigate(staffRole === 'supervisor' ? 'official/supervisor' : 'official');
   }
   root.innerHTML = `<div class="page">
-    ${publicTopbar({fallback: 'home'})}
+    ${publicTopbar({ fallback: 'home' })}
     <main id="main" class="narrow" tabindex="-1">
       <section class="panel auth-panel" aria-labelledby="login-title">
-        <p class="pill pill-coral">${icon('shield', 'pill-icon')}<span>Civic operations · server account</span></p>
+        <p class="pill pill-navy">${icon('shield', 'pill-icon')}<span>Civic operations · server account</span></p>
         <h1 id="login-title" tabindex="-1">Civic operations sign-in</h1>
         <p class="lead">Sign in with your municipal staff account. Official staff, supervisors, and administrators access incident management, city map, and supervisor ward operations based on server-side permissions.</p>
         <form id="login-form" class="stack" data-server-login autocomplete="on">
@@ -371,6 +439,7 @@ function renderServerAdminLogin(root) {
         <div class="auth-foot"><a class="inline-link" href="#/login/resident">Resident? Use resident sign-in</a> <a class="inline-link" href="#/my-reports">Reported without an account? Open Reports on This Device</a></div>
       </section>
     </main>
+    ${publicFooter()}
   </div>`;
   root.querySelector('#login-form').onsubmit = async e => {
     e.preventDefault();
@@ -381,7 +450,7 @@ function renderServerAdminLogin(root) {
       const session = await (await serverClient()).staffSignIn(String(fd.get('username')), String(fd.get('password')));
       staffSession.set(session);
       residentSession.clear();  // one identity per tab: a staff sign-in ends any resident session held here
-      setSession({role: 'official', name: session.staff.displayName, email: session.staff.username, server: true});
+      setSession({ role: 'official', name: session.staff.displayName, email: session.staff.username, server: true });
       toast(`Signed in as ${session.staff.displayName}.`, 'success');
       if (session.staff?.role === 'supervisor') {
         navigate('official/supervisor');
@@ -396,16 +465,16 @@ function renderServerAdminLogin(root) {
   };
 }
 
-// Server mode: residents sign in with a resident account on the CivicLens server. The demonstration
+// Server mode: residents sign in with a resident account on the ProofLoop server. The demonstration
 // profiles in services.js are never used in server mode, so they cannot stand in for an account.
 // The session token stays in this tab's memory only (resident-session.js).
 function renderServerResidentLogin(root, register = false) {
   if (residentSession.get()) return navigate('resident');
   root.innerHTML = `<div class="page">
-    ${publicTopbar({fallback: 'home'})}
+    ${publicTopbar({ fallback: 'home' })}
     <main id="main" class="narrow" tabindex="-1">
       <section class="panel auth-panel" aria-labelledby="login-title">
-        <p class="pill pill-coral">${icon('user', 'pill-icon')}<span>Resident · server account</span></p>
+        <p class="pill pill-navy">${icon('user', 'pill-icon')}<span>Resident · server account</span></p>
         <h1 id="login-title" tabindex="-1">${register ? 'Create your resident account' : 'Resident sign-in'}</h1>
         <p class="lead">${register ? 'An account keeps your complaints together on any device. Reporting never needs one.' : 'Sign in to see the complaints in your resident account, claim reports you made without an account, and set your preferences.'}</p>
         <form id="login-form" class="stack" data-resident-login autocomplete="on">
@@ -423,6 +492,7 @@ function renderServerResidentLogin(root, register = false) {
         </div>
       </section>
     </main>
+    ${publicFooter()}
   </div>`;
   root.querySelector('#login-form').onsubmit = async e => {
     e.preventDefault();
@@ -437,7 +507,7 @@ function renderServerResidentLogin(root, register = false) {
         : await http.residentSignIn(email, String(fd.get('password')));
       residentSession.set(session);
       staffSession.clear();  // one identity per tab: a resident sign-in ends any staff session held here
-      setSession({role: 'resident', name: session.resident.displayName, email: session.resident.email, server: true});
+      setSession({ role: 'resident', name: session.resident.displayName, email: session.resident.email, server: true });
       toast(`Signed in as ${session.resident.displayName}.`, 'success');
       navigate(takeResidentDestination());  // back to the page that asked for sign-in
     } catch (err) {
@@ -448,7 +518,7 @@ function renderServerResidentLogin(root, register = false) {
   };
 }
 
-export {logo, panel, btn};
+export { logo, panel, btn };
 
 
 function publicEvidencePanel(r) {
@@ -457,9 +527,9 @@ function publicEvidencePanel(r) {
   const closedVisible = ['Marked Resolved', 'Verified Resolved', 'Provisionally Closed-Unverified'].includes(r.status);
   return `<section class="panel mt" id="public-evidence"><h2>Submitted repair evidence</h2><p class="micro">Original complaint photos, exact GPS coordinates, and personal data are never published in the public view. Repair photos shown here are submitted repair evidence (not forensically verified).</p>
     <div class="evidence-pair"><figure class="evidence-figure" data-public-phase="after"><figcaption>After · submitted repair evidence</figcaption>
-      <div class="evidence-empty">${icon('check')}
+      <div class="evidence-empty">${icon(latest ? 'image' : 'lock')}
         ${latest ? `<p>Latest submitted repair photo</p>${btn(icon('eye') + '<span>View evidence</span>', `data-public-evidence="${esc(latest.evidenceId)}"`, 'secondary', 'btn-sm')}`
-          : `<p>${closedVisible ? 'No repair photo is available.' : 'Repair evidence is visible publicly only while the case is marked resolved, verified, or provisionally closed.'}</p>`}
+      : `<p>${closedVisible ? 'No repair photo is available.' : 'Repair evidence is visible publicly only while the case is marked resolved, verified, or provisionally closed.'}</p>`}
       </div></figure></div>
     ${evidence.length > 1 ? `<details class="mt"><summary>Earlier repair photos</summary><div class="row-actions">${evidence.slice(0, -1).reverse().map(e => btn('Repair · ' + fmtDateTime(e.uploadedAt), `data-public-evidence="${esc(e.evidenceId)}"`, 'ghost', 'btn-sm')).join('')}</div></details>` : ''}
     <div data-public-evidence-error role="status" aria-live="polite"></div></section>`;
@@ -480,7 +550,7 @@ function wirePublicEvidence(root, r) {
       const fig = button.closest('figure');
       if (!fig) { openLightbox(url, 'Earlier repair evidence'); return; }
       const title = e.phase === 'before' ? 'Before · reported issue' : 'After · repair evidence';
-      fig.outerHTML = figure({title, url, mediaType: e.mediaType, uploaded: e.uploadedAt, captured: e.capturedAt, label: 'Shared evidence', altText: title});
+      fig.outerHTML = figure({ title, url, mediaType: e.mediaType, uploaded: e.uploadedAt, captured: e.capturedAt, label: 'Shared evidence', altText: title });
       section.querySelectorAll('.geo-caption').forEach(el => el.remove());
       section.querySelectorAll('[data-enlarge]').forEach(b => b.onclick = () => openLightbox(b.dataset.enlarge, b.dataset.alt));
     } catch (err) {

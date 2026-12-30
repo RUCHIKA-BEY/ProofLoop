@@ -143,3 +143,57 @@ test('API client supports reason-coded disputes, resident responses, supervisor 
   assert.equal(respFetch.calls[1].url, BASE + '/residents/me/complaints/NCL-2026-PRF001/citizen-responses');
   assert.equal(respFetch.calls[1].init.headers.Authorization, 'Bearer ' + RES_TOKEN);
 });
+
+test('respondToResolution forwards dispute reasonCode and note with claim token in body', async () => {
+  const {respondToResolution} = await import('../dist/report-gateway.js');
+  const fetchImpl = recorder(json(200, {verification: 'Disputed', status: 'Disputed', changed: true, roundNumber: 1, disputeReasonCode: 'wrong_location'}));
+  const out = await respondToResolution('NCL-2026-PRF001', 'secret-claim', 'Still Present', {
+    config: {mode: 'backend', baseUrl: BASE, problem: null},
+    fetchImpl,
+    reasonCode: 'wrong_location',
+    note: 'Different street'
+  });
+  assert.equal(out.status, 'Disputed');
+  assert.equal(out.disputeReasonCode, 'wrong_location');
+  const [call] = fetchImpl.calls;
+  assert.equal(call.url, BASE + '/complaints/NCL-2026-PRF001/citizen-responses');
+  assert.ok(!call.url.includes('secret-claim'));
+  assert.deepEqual(JSON.parse(call.init.body), {
+    claim: 'secret-claim',
+    response: 'Still Present',
+    reasonCode: 'wrong_location',
+    note: 'Different street'
+  });
+});
+
+test('claim-code public tracking view renders confirm/dispute, right-to-challenge, and supervisor decisions', async () => {
+  const {verifyForm, trackResult} = await import('../dist/views/public.js');
+  for (const status of ['Marked Resolved', 'Provisionally Closed-Unverified', 'Verified Resolved']) {
+    const html = verifyForm({id: 'NCL-2026-PRF001', status, verification: 'Pending Verification'});
+    assert.match(html, /id="verify-claim"/);
+    assert.match(html, /value="Still Present"/);
+    for (const reason of disputeReasons) {
+      assert.match(html, new RegExp(`value="${reason.code}"`));
+    }
+    if (status === 'Verified Resolved') {
+      assert.match(html, /Right to Challenge/);
+      assert.doesNotMatch(html, /value="Appears Resolved"/);
+    } else {
+      assert.match(html, /value="Appears Resolved"/);
+    }
+  }
+  const tracked = trackResult({
+    id: 'NCL-2026-PRF001', category: 'Potholes', area: 'Hebbal', status: 'Reopened', verification: 'Reinspection Required',
+    department: 'Road maintenance', updated: '2026-10-30T10:00:00.000Z', timeline: [], verificationLog: [],
+    witnessSummary: {closureState: 'reopened', label: 'Reopened — dispute upheld'},
+    resolutionRounds: [{
+      roundNumber: 1, outcome: 'dispute_upheld', claimedAt: '2026-10-30T08:00:00.000Z', repairEvidenceCount: 1,
+      citizenResponse: 'Still Present', disputeReasonCode: 'incorrect_repair',
+      supervisorDecision: 'uphold', supervisorReason: 'Pothole still open', decidedAt: '2026-10-30T09:00:00.000Z'
+    }]
+  }, false, {canRespond: true});
+  assert.match(tracked, /Dispute upheld \(reopened\)/);
+  assert.match(tracked, /Pothole still open/);
+  assert.match(tracked, /data-scroll-verify/);
+  assert.doesNotMatch(tracked, /href="#verify-form"/, 'hash anchor would trigger the SPA router');
+});

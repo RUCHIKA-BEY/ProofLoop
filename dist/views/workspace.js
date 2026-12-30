@@ -1,6 +1,6 @@
 // Resident and admin workspace screens. Administrative controls are rendered only for officials.
 import {api, categories, statuses, verificationStates, esc, assessPriority} from '../services.js';
-import {icon, categoryIcon, resolutionState, workspaceShell, heading, btn, link, statusPill, verificationPill, priorityPill, notice, empty, panel, panelHead, toast, fmtDate, fmtDateTime, confirmDialog} from '../ui.js';
+import {icon, categoryIcon, resolutionState, workspaceShell, heading, btn, link, statusPill, verificationPill, priorityPill, priorityLevel, skeleton, pill, notice, empty, panel, panelHead, toast, fmtDate, fmtDateTime, confirmDialog} from '../ui.js';
 import {state, viewer, setSession, readPrefs, writePrefs, readLastRead, writeLastRead, addCleanup} from '../state.js';
 import {navigate} from '../router.js';
 import {geographyFilters, syncWardOptions, wardForRecord} from '../ward-catalog.js';
@@ -44,7 +44,7 @@ export function wireWorkspace(root) {
     if (resident) await endResidentSession();  // revokes the resident session on the server
     else if (server) await endStaffSession();  // revokes the server session and staff push on this device
     setSession(null);
-    toast(resident ? 'Signed out of your resident account.' : server ? 'Signed out of CivicLens staff.' : 'You have signed out of this demonstration workspace.');
+    toast(resident ? 'Signed out of your resident account.' : server ? 'Signed out of ProofLoop staff.' : 'You have signed out of this demonstration workspace.');
     navigate('home');
   };
 }
@@ -73,7 +73,7 @@ export function issueRow(r, href = `#/issue/${r.id}`) {
 }
 
 function stat(label, value, hint, tone = '') {
-  return `<div class="stat ${tone}"><p class="stat-label">${esc(label)}</p><p class="stat-value">${String(value).padStart(2, '0')}</p><p class="stat-hint">${esc(hint)}</p></div>`;
+  return `<div class="stat ${tone}" role="listitem"><p class="stat-label">${esc(label)}</p><p class="stat-value">${String(value).padStart(2, '0')}</p><p class="stat-hint">${esc(hint)}</p></div>`;
 }
 
 function filterBar(id, {withStatus = true, withCategory = true, withVerification = false, withSort = true, extra = ''} = {}) {
@@ -97,12 +97,12 @@ export async function renderOverview(root) {
     const staffRole = staffSession.get()?.staff?.role;
     const isSupervisorOrAdmin = ['supervisor', 'admin'].includes(staffRole);
     const supervisorBanner = isSupervisorOrAdmin ? `
-      <div class="panel" style="margin-bottom: 20px;">
+      <div class="panel panel-callout">
         <div class="panel-head">
           <div>
-            <p class="eyebrow" style="margin: 0 0 4px;">${staffRole === 'supervisor' ? 'Supervisor operations' : 'City-wide supervisor operations'}</p>
-            <h2 style="margin: 0;">Supervisor Wards & Allocations</h2>
-            <p class="lead" style="margin: 6px 0 0;">Inspect complaint density across your authorised zones and wards, review overdue items, and bulk-allocate complaints to field staff.</p>
+            <p class="eyebrow">${staffRole === 'supervisor' ? 'Supervisor operations' : 'City-wide supervisor operations'}</p>
+            <h2>Supervisor Wards &amp; Allocations</h2>
+            <p class="lead">Inspect complaint density across your authorised zones and wards, review overdue items, and bulk-allocate complaints to field staff.</p>
           </div>
           <div class="panel-head-right">
             <a class="btn btn-primary" href="#/official/supervisor">${icon('layers')}<span>Supervisor wards</span></a>
@@ -119,7 +119,7 @@ export async function renderOverview(root) {
     mount(root, 'Overview', `
       ${heading({eyebrow: 'City operations', title: 'Operational overview', lead: 'Cases needing review, disputed repairs and the next actions for your teams.', actions: link(icon('pin') + '<span>Open city map</span>', '#/official/map', 'secondary')})}
       ${server
-        ? notice(`Showing <strong>${records.length}</strong> ${records.length === 1 ? 'complaint' : 'complaints'} stored on the CivicLens server. Open a case to view its evidence, change its status, assign it and manage work orders.`, 'info', 'alert')
+        ? notice(`Showing <strong>${records.length}</strong> ${records.length === 1 ? 'complaint' : 'complaints'} stored on the ProofLoop server. Open a case to view its evidence, change its status, assign it and manage work orders.`, 'info', 'alert')
         : notice('Sample incidents and the activity series are illustrative. Browser-local reports appear alongside them. No municipal system is connected.', 'info', 'alert')}
       ${supervisorBanner}
       <div class="stats" role="list">
@@ -145,7 +145,7 @@ export async function renderOverview(root) {
     const challenged = mine.filter(r => ['Disputed', 'Reopened'].includes(r.status) || ['Disputed', 'Reinspection Required'].includes(r.verification)).length;
     mount(root, 'Overview', `
       ${heading({eyebrow: 'Your neighbourhood', title: `Hello, ${esc(v.name || 'neighbour')}`, lead: 'Your reports, what has changed, and where your neighbours are reporting.', actions: link(icon('camera') + '<span>Report an issue</span>', '#/camera', 'primary')})}
-      ${account ? notice(`Signed in as <strong>${esc(v.email)}</strong>. Complaints you submitted while signed in, and anonymous reports you claimed with their claim code, come from your resident account on the CivicLens server.`, 'info', 'user') : ''}
+      ${account ? notice(`Signed in as <strong>${esc(v.email)}</strong>. Complaints you submitted while signed in, and anonymous reports you claimed with their claim code, come from your resident account on the ProofLoop server.`, 'info', 'user') : ''}
       <div class="stats" role="list">
         ${stat('My reports', mine.length, mine.length ? 'Claimed or submitted by you' : 'Claim a report to add it here')}
         ${stat('Open', open, 'Waiting for civic action', 'stat-navy')}
@@ -187,7 +187,7 @@ function activityChart(records) {
   const days = dailyActivity(records);
   const peak = Math.max(1, ...days.map(d => d.count));
   const total = days.reduce((a, d) => a + d.count, 0);
-  return `<figure class="chart" aria-label="Complaints received per day over the last 12 days: ${total} in total"><div class="chart-bars">${days.map(d => `<div class="chart-bar" style="height:${Math.max(4, Math.round(d.count / peak * 100))}%" title="${esc(d.day)}: ${d.count}"><span>${esc(d.day.slice(8))}</span></div>`).join('')}</div><figcaption class="micro">${total} ${total === 1 ? 'complaint' : 'complaints'} received in the last 12 days (UTC dates), from the CivicLens server.</figcaption></figure>`;
+  return `<figure class="chart" aria-label="Complaints received per day over the last 12 days: ${total} in total"><div class="chart-bars">${days.map(d => `<div class="chart-bar" style="height:${Math.max(4, Math.round(d.count / peak * 100))}%" title="${esc(d.day)}: ${d.count}"><span>${esc(d.day.slice(8))}</span></div>`).join('')}</div><figcaption class="micro">${total} ${total === 1 ? 'complaint' : 'complaints'} received in the last 12 days (UTC dates), from the ProofLoop server.</figcaption></figure>`;
 }
 
 function sampleChart() {
@@ -210,8 +210,10 @@ export async function renderComplaints(root, mode) {
       ? 'Neighbourhood reports you can read and review. Owner details, claim codes and private evidence are never shown here.'
       : 'Reports linked to your resident profile. Community issues are listed separately.';
   const actions = admin ? '' : mode === 'community' ? link('Claim a report', '#/resident/claim', 'secondary') : link(icon('camera') + '<span>Report an issue</span>', '#/camera', 'primary');
+  const serverPrioritySlot = admin && await usesServerRecords() ? '<div id="server-priority-queue-slot" class="mt"></div>' : '';
   mount(root, title, `
     ${heading({eyebrow: admin ? 'Operations' : 'Your workspace', title, lead, actions})}
+    ${serverPrioritySlot}
     <section class="panel panel-flush">
       ${filterBar('complaint-filter', {withVerification: admin, withCategory: true, extra: geographyFilters('complaint-filter') + (mode === 'community' ? '<div class="field"><label for="complaint-scope">Show</label><select id="complaint-scope" name="scope"><option value="">All community issues</option><option value="following">Issues I follow</option></select></div>' : '')})}
       <p class="micro filter-note">Ward and zone names follow the supplied e-Aasthi directory. Unmatched neighbourhoods remain unassigned; this directory contains no geographic boundaries.</p>
@@ -250,6 +252,40 @@ export async function renderComplaints(root, mode) {
   form.addEventListener('change', paint);
   form.addEventListener('submit', e => e.preventDefault());
   paint();
+  if (serverPrioritySlot) loadStaffPriorityQueue(root.querySelector('#server-priority-queue-slot'));
+}
+
+async function loadStaffPriorityQueue(slot) {
+  if (!slot) return;
+  const token = staffSession.get()?.token;
+  if (!token) return;
+  slot.innerHTML = `<section class="panel">${skeleton('Loading server SLA priority queue…')}</section>`;
+  try {
+    const data = await (await serverClient())?.getStaffPriorityQueue(token, { limit: 100 });
+    if (!slot.isConnected || !data) return;
+    const stateBadge = s => s === 'breached'
+      ? pill('Breached', 'red', 'alert')
+      : s === 'approaching'
+        ? pill('Approaching', 'coral', 'clock')
+        : pill('Within target', 'green', 'check');
+    const rows = data.items.map(item => `<tr class="${item.slaState === 'breached' ? 'is-urgent' : ''}">
+      <td><a href="#/issue/${esc(item.id)}">${esc(item.title)}</a><small class="code-inline">${esc(item.id)}</small><small>${esc(item.explanation)}</small></td>
+      <td>${esc(item.wardLabel)}<small>${esc(item.department)}</small></td>
+      <td>${priorityLevel(item.priorityBand)}<small>Score ${esc(item.priorityScore)}/100</small></td>
+      <td>${stateBadge(item.slaState)}<small>${esc(item.elapsedLabel)}${item.frozenAtClosure ? ' (frozen at closure)' : ''}</small>${item.assignmentBounceCount !== null ? `<small>Reassignments: ${esc(item.assignmentBounceCount)} (read-only)</small>` : ''}</td>
+      <td>${item.breached && item.escalationNotice
+        ? `<details class="escalation"><summary>Escalation notice</summary><pre class="escalation-text">${esc(item.escalationNotice)}</pre><button type="button" class="btn btn-secondary btn-sm" data-copy="${esc(item.escalationNotice)}">${icon('copy')}<span>Copy notice</span></button><p class="micro">${esc(item.escalationNoticeLabel || 'Generated escalation notice — not sent.')}</p></details>`
+        : '<span class="micro">—</span>'}</td>
+    </tr>`).join('');
+    slot.innerHTML = `<section class="panel panel-flush" aria-label="SLA priority queue" data-priority-queue>
+      ${panelHead('SLA priority queue (breached first)', pill(`${data.summary.breached} breached · ${data.summary.approaching} approaching`, data.summary.breached ? 'red' : 'green', data.summary.breached ? 'alert' : 'check'), 'Compute-on-read · deterministic')}
+      <p class="micro panel-pad">${esc(data.priorityDisclaimer)} ${esc(data.slaDisclaimer)} Notice templates are generated text only — nothing is sent.</p>
+      ${rows ? `<div class="table-wrap"><table class="data-table"><caption class="sr-only">SLA priority queue</caption><thead><tr><th scope="col">Complaint &amp; factors</th><th scope="col">Ward / department</th><th scope="col">Priority</th><th scope="col">SLA state &amp; age</th><th scope="col">Escalation notice</th></tr></thead><tbody>${rows}</tbody></table></div>` : empty('No complaints in queue', 'No canonical complaints are in your scope right now.')}
+    </section>`;
+  } catch (err) {
+    if (!slot.isConnected) return;
+    slot.innerHTML = notice(esc(err instanceof ApiError ? err.message : 'The SLA priority queue could not be loaded.'), 'warn', 'alert');
+  }
 }
 
 // ---------- Community issues across Bengaluru (server mode) ----------
@@ -258,13 +294,13 @@ const UNNAMED_AREA = 'Bengaluru · location on file';
 const placeLabel = area => (area === UNNAMED_AREA ? 'Neighbourhood not named' : area);
 
 /**
- * Every report on the CivicLens server inside the Bengaluru service area, newest first, filtered by issue
+ * Every report on the ProofLoop server inside the Bengaluru service area, newest first, filtered by issue
  * type and by the neighbourhood it was reported from. Public fields only (as in public tracking): no
  * coordinates, descriptions, photos or reporter details. Filtering happens on the server.
  */
 async function renderServerCommunity(root) {
   mount(root, 'Community issues', `
-    ${heading({eyebrow: 'Your workspace', title: 'Community issues', lead: 'Every report across Bengaluru on the CivicLens server. Filter by the type of issue and the place it was reported from. Reporter details, exact locations and photos are never shown here.',
+    ${heading({eyebrow: 'Your workspace', title: 'Community issues', lead: 'Every report across Bengaluru on the ProofLoop server. Filter by the type of issue and the place it was reported from. Reporter details, exact locations and photos are never shown here.',
       actions: link(icon('camera') + '<span>Report an issue</span>', '#/camera', 'primary')})}
     <section class="panel panel-flush">
       <form class="filter-bar" id="community-filter" role="search" aria-label="Filter community issues">
@@ -294,7 +330,7 @@ async function renderServerCommunity(root) {
   const load = async (append = false) => {
     const mine = ++seq;
     const f = Object.fromEntries(new FormData(form));
-    if (!append) { items = []; results.innerHTML = ''; }
+    if (!append) { items = []; results.innerHTML = `<div class="panel-pad">${skeleton('Loading community issues…')}</div>`; }
     more.innerHTML = '';
     count.textContent = 'Loading community issues…';
     try {
@@ -342,7 +378,7 @@ export async function renderClaim(root) {
           <button class="btn btn-primary btn-lg" type="submit">${icon('lock')}<span>Claim report</span></button>
         </form>
         ${account
-          ? notice('The CivicLens server checks the claim code. Only a report that is not already linked to another account can be claimed, and its history stays as it was.', 'info', 'lock', 'mt')
+          ? notice('The ProofLoop server checks the claim code. Only a report that is not already linked to another account can be claimed, and its history stays as it was.', 'info', 'lock', 'mt')
           : notice('Sample report: public ID <span class="code-inline">NCL-2026-DEMO01</span> with claim code <span class="code-inline">DEMO-CLAIM-01</span>. Demonstration data only.', 'info', 'alert', 'mt')}
       </section>
     </div>`);
@@ -411,7 +447,7 @@ export async function renderSettings(root) {
   }
   const v = viewer();
   mount(root, 'Preferences', `
-    ${heading({eyebrow: 'Your workspace', title: 'Preferences', lead: account ? 'Choose what your workspace shows you. Preferences are saved to your resident account on the CivicLens server.' : 'Choose what this browser shows you. Preferences are stored on this device for your account.'})}
+    ${heading({eyebrow: 'Your workspace', title: 'Preferences', lead: account ? 'Choose what your workspace shows you. Preferences are saved to your resident account on the ProofLoop server.' : 'Choose what this browser shows you. Preferences are stored on this device for your account.'})}
     <div class="split">
       <section class="panel">
         ${panelHead('Notifications')}
@@ -475,7 +511,7 @@ export async function renderWorkOrders(root) {
   const awaiting = records.filter(r => ['Submitted', 'Under Review'].includes(r.status));
   const rows = orders.sort((a, b) => (b.createdAt > a.createdAt ? 1 : -1)).map(w => {
     const overdue = w.due && w.due < today && w.status !== 'Closed';
-    return `<tr><td><a href="#/issue/${esc(w.caseId)}">${esc(w.title)}</a><small class="code-inline">${esc(w.caseId)}</small></td><td>${esc(w.team)}</td><td>${w.due ? fmtDate(w.due) : 'Not set'}${overdue ? ' <span class="pill pill-red">Overdue</span>' : ''}</td><td>${esc(w.instructions || '—')}</td><td>${fmtDate(w.createdAt)}</td></tr>`;
+    return `<tr><td><a href="#/issue/${esc(w.caseId)}">${esc(w.title)}</a><small class="code-inline">${esc(w.caseId)}</small></td><td>${esc(w.team)}</td><td>${w.due ? fmtDate(w.due) : 'Not set'}${overdue ? ' ' + pill('Overdue', 'red', 'clock') : ''}</td><td>${esc(w.instructions || '—')}</td><td>${fmtDate(w.createdAt)}</td></tr>`;
   }).join('');
   mount(root, 'Work orders', `
     ${heading({eyebrow: 'From insight to action', title: 'Work orders', lead: 'Assign a responsible team and a target date. The assignment is recorded in the public timeline.'})}
@@ -534,7 +570,7 @@ async function renderServerWorkOrders(root, records) {
     const c = byId.get(w.complaintId);
     return `<tr data-work-order="${esc(w.id)}" data-status="${esc(w.status)}"><td><a href="#/issue/${esc(w.complaintId)}">${esc(c?.title || w.complaintId)}</a><small class="code-inline">${esc(w.complaintId)}</small></td>
       <td>${esc(w.team)}<small>${esc(w.status)}</small></td>
-      <td>${w.dueAt ? fmtDate(w.dueAt) : 'Not set'}${w.overdue ? ' <span class="pill pill-red">Overdue</span>' : ''}</td>
+      <td>${w.dueAt ? fmtDate(w.dueAt) : 'Not set'}${w.overdue ? ' ' + pill('Overdue', 'red', 'clock') : ''}</td>
       <td>${esc(w.description || '—')}</td><td>${w.createdAt ? fmtDate(w.createdAt) : '—'}</td>
       <td class="row-actions">${w.status === 'Open' ? btn('Start', 'data-wo-to="In Progress"', 'secondary', 'btn-sm') : ''}${w.status === 'In Progress' ? btn('Complete', 'data-wo-to="Completed"', 'secondary', 'btn-sm') : ''}${['Open', 'In Progress'].includes(w.status) ? btn('Cancel', 'data-wo-to="Cancelled"', 'ghost', 'btn-sm') : ''}</td></tr>`;
   }).join('');
@@ -599,8 +635,8 @@ async function renderServerWorkOrders(root, records) {
 // component as before (views/notifications.js).
 async function renderStaffInbox(root) {
   mount(root, 'Notifications', `
-    ${heading({eyebrow: 'Stay in the loop', title: 'Notifications', lead: 'New complaints and new evidence on the CivicLens server. Turn notifications on to get them on this device, even when CivicLens is closed.'})}
-    <section class="panel"><div id="staff-notifications" role="status" aria-live="polite"><p class="micro">Loading…</p></div></section>`);
+    ${heading({eyebrow: 'Stay in the loop', title: 'Notifications', lead: 'New complaints and new evidence on the ProofLoop server. Turn notifications on to get them on this device, even when ProofLoop is closed.'})}
+    <div id="staff-notifications" role="status" aria-live="polite">${skeleton()}</div>`);
   return mountInbox(root.querySelector('#staff-notifications'), {http: await serverClient(), audience: 'staff', token: staffSession.get().token, onUnauthorized: () => {
     staffSession.clear();
     setSession(null);

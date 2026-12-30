@@ -1,4 +1,4 @@
-// Routes report submission and public tracking to local storage (default) or the CivicLens API,
+// Routes report submission and public tracking to local storage (default) or the ProofLoop API,
 // according to api-config.json. There is no fallback between the two: a failed server request is
 // reported as a failure, never quietly saved locally, and a missing server record is never
 // replaced by a local one.
@@ -252,8 +252,9 @@ export async function uploadEvidence(id, options = {}) {
  */
 export async function respondToResolution(id, claim, response, options = {}) {
   const config = await settings(options);
-  if (config.mode !== 'backend') throw new ApiError('Responses to a resolution are sent to the CivicLens server, which is not configured.', {code: 'not_configured'});
-  return client(config, options).submitCitizenResponse(id, claim, response);
+  if (config.mode !== 'backend') throw new ApiError('Responses to a resolution are sent to the ProofLoop server, which is not configured.', {code: 'not_configured'});
+  const {reasonCode = null, note = ''} = options;
+  return client(config, options).submitCitizenResponse(id, claim, response, {reasonCode, note});
 }
 
 export async function trackPublic(id, options = {}) {
@@ -263,6 +264,6 @@ export async function trackPublic(id, options = {}) {
   try {
     return {mode: 'backend', record: await client(config, options).getPublicComplaint(id), error: null};
   } catch (err) {
-    return {mode: 'backend', record: null, error: err instanceof ApiError ? err.message : 'The CivicLens server lookup failed.'};
+    return {mode: 'backend', record: null, error: err instanceof ApiError ? err.message : 'The ProofLoop server lookup failed.'};
   }
 }

@@ -1,6 +1,8 @@
 // Application bootstrap: route table, role guards, delegated actions and error recovery.
 import {renderCapture, renderReview, renderReceipt, cameraActions, setCameraMode, download} from './views/capture.js';
 import {renderEntry, renderTrack, renderLogin} from './views/public.js';
+import {renderVerifyReceipt} from './views/verify.js';
+import {renderWardWorks} from './views/ward-works.js';
 import {renderOverview, renderComplaints, renderClaim, renderNotifications, renderSettings, renderWorkOrders} from './views/workspace.js';
 import {renderIssue} from './views/issue.js';
 import {renderIntelligence} from './views/intelligence.js';
@@ -22,8 +24,10 @@ import {api} from './services.js';
 import {state, viewer, setSession, runCleanups, addCleanup} from './state.js';
 import {navigate, currentPath, recordRoute, goBack, setRenderer, serverModeRoute, serverWorkspaceAccess, rememberResidentDestination} from './router.js';
 import {toast, workspaceShell, notice, esc, btn} from './ui.js';
+import {beforeRoute, afterRoute, startMotion} from './motion.js';
 
 const app = document.querySelector('#app');
+startMotion(app);
 
 // An identity restored from sessionStorage is only a display hint. The old "this device" pseudo-resident
 // and a server resident whose in-memory token is gone (reload, new tab) are dropped here. A stale staff
@@ -31,6 +35,7 @@ const app = document.querySelector('#app');
 if (state.session?.device || (state.session?.server && state.session.role === 'resident' && !residentSession.get())) setSession(null);
 const TITLES = {
   camera: 'Report an issue', review: 'Review evidence', home: 'Choose an option', track: 'Track a problem',
+  verify: 'Resolution receipt', wards: 'Ward works',
   login: 'Sign in', register: 'Create a demo profile', receipt: 'Receipt', issue: 'Case', staff: 'Staff console',
   notifications: 'Notifications', 'my-reports': 'Reports on This Device'
 };
@@ -56,6 +61,8 @@ async function dispatch(path, parts, root) {
   if (head === 'receipt') return renderReceipt(root, parts[1]);
   if (head === 'home' || head === 'entry') return renderEntry(root);
   if (head === 'track') return renderTrack(root, parts.slice(1).join('/'));
+  if (head === 'verify') return renderVerifyReceipt(root, parts.slice(1).join('/'));
+  if (head === 'wards') return renderWardWorks(root, parts[1] || '');
   if (head === 'login') return renderLogin(root, second === 'official' ? 'official' : 'resident');
   if (head === 'register') return renderLogin(root, 'resident', true);
   if (head === 'issue') return renderIssue(root, parts[1]);
@@ -87,7 +94,7 @@ async function dispatch(path, parts, root) {
 }
 
 let renderSeq = 0;
-async function render({focus = true} = {}) {
+async function render({focus = true, enter = focus} = {}) {
   const seq = ++renderSeq;
   runCleanups();
   const path = currentPath();
@@ -120,13 +127,16 @@ async function render({focus = true} = {}) {
   if (head === 'receipt' && !parts[1]) return navigate('home');
 
   recordRoute(path);
-  document.title = `${TITLES[head] || 'Workspace'} · Namma CivicLens`;
+  document.title = `${TITLES[head] || 'Workspace'} · ProofLoop`;
+  beforeRoute(app, enter);
   try {
     await dispatch(path, parts, app);
     if (seq !== renderSeq) return;
+    afterRoute(app, enter);
   } catch (err) {
     if (seq !== renderSeq) return;
     console.error(err);
+    afterRoute(app, false);
     app.innerHTML = `<div class="page"><main id="main" class="narrow" tabindex="-1">${notice(`<strong>This screen could not load.</strong> ${esc(err?.message || 'An unexpected error occurred.')} Your saved reports are unaffected.`, 'error', 'alert')}<p class="row-actions">${btn('Try again', 'data-action="retry"', 'primary')}${btn('Go to the camera', 'data-action="go-camera"', 'secondary')}</p></main></div>`;
     return;
   }
@@ -232,4 +242,4 @@ navigator.serviceWorker?.addEventListener('message', e => {
   }
 });
 
-render({focus: false});
+render({focus: false, enter: true});

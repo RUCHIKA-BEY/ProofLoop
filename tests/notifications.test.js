@@ -259,7 +259,7 @@ test('malformed or hostile push payloads fall back to safe values', async () => 
   const sw = loadWorker();
   await sw.fire('push', pushEvent('not json'));
   await sw.fire('push', pushEvent({id: '<script>', title: '', url: 'https://evil.example', audience: 'staff'}));
-  assert.equal(sw.shown[0].title, 'Namma CivicLens');
+  assert.equal(sw.shown[0].title, 'ProofLoop');
   assert.equal(sw.shown[0].options.data.url, '#/notifications');
   assert.equal(sw.shown[1].options.data.id, null);
   assert.equal(sw.shown[1].options.data.url, '#/staff/notifications');

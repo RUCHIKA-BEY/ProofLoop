@@ -45,7 +45,7 @@ function triggerDownload(blob, name) {
  * Offer the photo for saving. Resolves to {outcome, method, message}:
  * shared | downloaded | opened | cancelled | blocked | failed. Never throws.
  */
-export function savePhoto(blob, name, {key = name, method = preferredMethod(), title = 'Namma CivicLens evidence photo'} = {}) {
+export function savePhoto(blob, name, {key = name, method = preferredMethod(), title = 'ProofLoop evidence photo'} = {}) {
   if (inFlight.has(key)) return inFlight.get(key);
   const job = (async () => {
     if (!blob) return {outcome: 'failed', method, message: 'The stamped photo is not ready yet.'};

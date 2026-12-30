@@ -340,6 +340,28 @@ async def upload_evidence(public_id: str, request: Request, response: Response, 
             await run_in_threadpool(storage.delete, key)
             return _same_or_conflict(row, meta["sha256"], response)
         reservation.commit(pending.size)
+        # Task 3: compute and store perceptual hash on original photos for reuse/scene checks (non-fatal).
+        if kind.media_type == "photo":
+            def _store_orig_phash():
+                from .evidence_access import open_evidence
+                from .evidence_integrity import compute_dhash, decode_image_safe
+                try:
+                    handle = open_evidence(request.app.state.evidence_storages, row)
+                    if handle is None:
+                        return
+                    try:
+                        data = handle.read()
+                    finally:
+                        handle.close()
+                    img, _ = decode_image_safe(data, row.get("contentType"))
+                    if img is not None:
+                        store.store_evidence_phash(row["evidenceId"], compute_dhash(img))
+                except Exception:
+                    pass
+            try:
+                await run_in_threadpool(_store_orig_phash)
+            except Exception:
+                pass
         background.add_task(request.app.state.notifier.evidence_uploaded, public_id, kind.media_type)
         # After the response: AI analysis reads the committed file from private storage (app/ai/service.py).
         background.add_task(request.app.state.ai.evidence_added, row["evidenceId"])

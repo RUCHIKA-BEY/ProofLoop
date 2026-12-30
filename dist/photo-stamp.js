@@ -196,7 +196,7 @@ export async function renderStampedPhoto(blob, meta, {logo = null, quality = 0.9
   ctx.save();
   roundRect(ctx, x, y, L.panelWidth, panelH, radius);
   ctx.clip();
-  ctx.fillStyle = '#F07861';
+  ctx.fillStyle = '#F6B28A';
   ctx.fillRect(x, y, Math.max(3, Math.round(L.fs * 0.2)), panelH);
   ctx.restore();
   ctx.lineWidth = Math.max(1, Math.round(L.fs * 0.05));
@@ -219,9 +219,9 @@ export async function renderStampedPhoto(blob, meta, {logo = null, quality = 0.9
   ctx.fillStyle = '#FFFFFF';
   ctx.font = FONT(700, Math.round(L.fs * 1.08));
   const nameRight = x + L.panelWidth - L.pad;
-  ctx.fillText(fit(ctx, 'NAMMA CIVICLENS', nameRight - cursorX), cursorX, headY + headerH * 0.28);
+  ctx.fillText(fit(ctx, 'PROOFLOOP', nameRight - cursorX), cursorX, headY + headerH * 0.28);
   ctx.font = FONT(500, Math.round(L.fs * 0.74));
-  ctx.fillStyle = '#F7B3A5';
+  ctx.fillStyle = '#FAD4BC';
   ctx.fillText(fit(ctx, 'Geo-tagged civic evidence', nameRight - cursorX), cursorX, headY + headerH * 0.8);
 
   const divY = headY + headerH + gap;
