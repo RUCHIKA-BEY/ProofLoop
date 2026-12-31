@@ -14,6 +14,7 @@ assigned to them, or not yet assigned to any department (the triage queue).
 """
 
 from dataclasses import dataclass
+from datetime import datetime, timezone
 
 OPERATIONAL_STATUSES = (
     "Submitted", "Under Review", "Assigned", "In Progress", "Under Construction",
@@ -264,7 +265,9 @@ def check_dispute_decision(case: dict, staff: dict, decision: str, reason: str, 
         raise RuleViolation(422, "reason_required", "Give a reason for this dispute decision.")
 
 
-def check_provisional_close(case: dict, staff: dict, reason: str) -> None:
+def check_provisional_close(case: dict, staff: dict, reason: str, *,
+                            confirmation_window_ends_at: str | None = None,
+                            now: datetime | None = None) -> None:
     """Supervisor+ marks an unanswered closure as provisionally closed-unverified (silence ≠ confirmation)."""
     require_role(staff, "supervisor", "provisionally close an unconfirmed complaint")
     require_not_merged(case)
@@ -274,6 +277,34 @@ def check_provisional_close(case: dict, staff: dict, reason: str) -> None:
         raise RuleViolation(409, "invalid_transition", "Silence-based provisional closure applies only when no confirmation or dispute has been received.")
     if not reason.strip():
         raise RuleViolation(422, "reason_required", "Explain why this complaint is being provisionally closed as unverified.")
+    if not confirmation_window_ends_at:
+        raise RuleViolation(
+            409, "confirmation_window_not_elapsed",
+            "Cannot provisionally close because no seven-day citizen response window is recorded for the current resolution round.",
+        )
+    window_text = confirmation_window_ends_at.replace("Z", "+00:00")
+    try:
+        window_end = datetime.fromisoformat(window_text)
+    except ValueError:
+        raise RuleViolation(
+            409, "confirmation_window_not_elapsed",
+            "Cannot provisionally close because the citizen response window timestamp is invalid.",
+        )
+    if window_end.tzinfo is None:
+        window_end = window_end.replace(tzinfo=timezone.utc)
+    else:
+        window_end = window_end.astimezone(timezone.utc)
+    now_dt = now if now is not None else datetime.now(timezone.utc)
+    if now_dt.tzinfo is None:
+        now_dt = now_dt.replace(tzinfo=timezone.utc)
+    else:
+        now_dt = now_dt.astimezone(timezone.utc)
+    if now_dt < window_end:
+        window_iso = window_end.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+        raise RuleViolation(
+            409, "confirmation_window_not_elapsed",
+            f"Cannot provisionally close before the seven-day citizen response window ends at {window_iso}.",
+        )
 
 
 def citizen_verification(case: dict, response: str, *, reason_code: str | None = None,

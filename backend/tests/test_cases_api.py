@@ -347,6 +347,9 @@ def test_citizen_verification_dispute_reinspection_and_new_round(api, staff):
     case = act(api, staff["ravi"], f"/complaints/{cid}/dispute-decision",
                {"decision": "uphold", "reason": "Pothole reopened after rain", "expectedStatus": "Disputed"})
     assert case["status"] == "Reopened" and case["verification"] == "Reinspection Required"
+    up2 = api.post(f"{API}/staff/complaints/{cid}/repair-evidence",
+                   files={"file": ("repair2.jpg", JPEG + b"\x01\x02", "image/jpeg")}, headers=staff["asha"])
+    assert up2.status_code == 201, up2.text
     case = move(api, staff["asha"], cid, "Marked Resolved", "Reopened", "Re-laid the patch.")
     assert case["verification"] == "Pending Verification", "resolving again opens a new verification round"
     assert len(case["resolutionRounds"]) == 2

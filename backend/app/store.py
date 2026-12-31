@@ -2706,12 +2706,63 @@ class ComplaintStore:
 
     @staticmethod
     def _repair_evidence_rows(conn, complaint_pk: int) -> list:
-        """Only repair photos (never original complaint photos) qualify for the closure gate."""
-        return conn.execute(
-            "SELECT pk, evidence_id, sha256 FROM evidence "
+        """Only repair photos eligible for the active resolution round qualify for the closure gate.
+
+        After any reopening (`dispute_upheld` or `reopened` event), evidence pinned to an earlier
+        resolution round or recorded at or before the latest reopening event is excluded. Eligibility
+        uses server-assigned event sequence (`resolution_events.pk`) and server upload timestamps,
+        never client-supplied capture timestamps or round identifiers. Historical evidence and prior
+        resolution_round_evidence rows are preserved untouched.
+        """
+        rows = conn.execute(
+            "SELECT pk, evidence_id, sha256, uploaded_at FROM evidence "
             "WHERE complaint_pk = ? AND role = 'repair' AND media_type = 'photo' ORDER BY uploaded_at, pk",
             (complaint_pk,),
         ).fetchall()
+        if not rows:
+            return []
+        reopen = conn.execute(
+            "SELECT pk, created_at FROM resolution_events "
+            "WHERE complaint_pk = ? AND event_type IN ('dispute_upheld', 'reopened') "
+            "ORDER BY pk DESC LIMIT 1",
+            (complaint_pk,),
+        ).fetchone()
+        if reopen is None:
+            return rows
+        prior_pinned_pks = {
+            int(r[0]) for r in conn.execute(
+                "SELECT re.evidence_pk FROM resolution_round_evidence re "
+                "JOIN resolution_rounds rr ON rr.pk = re.round_pk "
+                "WHERE rr.complaint_pk = ?",
+                (complaint_pk,),
+            ).fetchall()
+        }
+        cutoff_pk = int(reopen["pk"])
+        cutoff_at = reopen["created_at"]
+        added_event_pk: dict[str, int] = {}
+        for ev in conn.execute(
+            "SELECT pk, details FROM resolution_events "
+            "WHERE complaint_pk = ? AND event_type = 'evidence_added' ORDER BY pk",
+            (complaint_pk,),
+        ).fetchall():
+            try:
+                eid = json.loads(ev["details"]).get("evidenceId")
+            except (TypeError, ValueError):
+                eid = None
+            if isinstance(eid, str) and eid not in added_event_pk:
+                added_event_pk[eid] = int(ev["pk"])
+        eligible = []
+        for r in rows:
+            if int(r["pk"]) in prior_pinned_pks:
+                continue
+            ev_pk = added_event_pk.get(r["evidence_id"])
+            if ev_pk is not None:
+                if ev_pk <= cutoff_pk:
+                    continue
+            elif cutoff_at and r["uploaded_at"] <= cutoff_at:
+                continue
+            eligible.append(r)
+        return eligible
 
     @staticmethod
     def _current_round(conn, complaint_pk: int):
@@ -3448,14 +3499,18 @@ class ComplaintStore:
             case = self._locked_case(conn, public_id)
             actor = self._actor(conn, staff_pk)
             lc.require_expected(case["status"], expected_status)
-            lc.check_provisional_close(case, actor, reason)
+            rnd = self._current_round(conn, case["pk"])
+            window_end = rnd["confirmation_window_ends_at"] if rnd is not None else None
+            if window_end is None and rnd is not None and rnd["claimed_at"]:
+                window_end = iso(datetime.fromisoformat(rnd["claimed_at"].replace("Z", "+00:00")) + CONFIRMATION_WINDOW)
+            now_dt = datetime.fromisoformat(now.replace("Z", "+00:00"))
+            lc.check_provisional_close(case, actor, reason, confirmation_window_ends_at=window_end, now=now_dt)
             unacked = self._unacknowledged_flags(conn, case["pk"])
             if unacked:
                 raise RuleViolation(
                     409, "integrity_acknowledgement_required",
                     "Acknowledge all flagged repair evidence assessments before provisionally closing this complaint.",
                 )
-            rnd = self._current_round(conn, case["pk"])
             clean_reason = reason.strip()
             new_status, new_verification = "Provisionally Closed-Unverified", "Unconfirmed"
             self._touch(conn, case["pk"], now, status=new_status, verification=new_verification)
@@ -3491,13 +3546,26 @@ class ComplaintStore:
             rnd = self._current_round(conn, case["pk"])
             level = int(rnd["verification_level"]) if rnd is not None else 1
             if rnd is not None:
-                has_repair = conn.execute("SELECT COUNT(*) FROM resolution_round_evidence WHERE round_pk = ? AND role = 'repair'",
-                                          (rnd["pk"],)).fetchone()[0] > 0
+                pinned_ev_ids = {
+                    r[0] for r in conn.execute(
+                        "SELECT evidence_id FROM resolution_round_evidence WHERE round_pk = ? AND role = 'repair'",
+                        (rnd["pk"],),
+                    ).fetchall()
+                }
+                has_repair = len(pinned_ev_ids) > 0
             else:
-                has_repair = len(self._repair_evidence_rows(conn, case["pk"])) > 0
+                pinned_ev_ids = {ev["evidence_id"] for ev in self._repair_evidence_rows(conn, case["pk"])}
+                has_repair = len(pinned_ev_ids) > 0
             new_status, new_verification, effective_reason = lc.citizen_verification(
                 case, response, reason_code=reason_code, verification_level=level, has_repair_evidence=has_repair
             )
+            if response == "Appears Resolved" and (new_status == "Verified Resolved" or new_verification == "Citizen Confirmed"):
+                unacked = self._unacknowledged_flags(conn, case["pk"], evidence_ids=pinned_ev_ids)
+                if unacked:
+                    raise RuleViolation(
+                        409, "integrity_acknowledgement_required",
+                        "Supervisor review and acknowledgement of flagged repair evidence is required before this confirmation can verify the closure.",
+                    )
             changed = (new_status is not None) or (new_verification is not None)
             target_status = new_status or case["status"]
             target_verification = new_verification or case["verification"]
@@ -4098,13 +4166,16 @@ class ComplaintStore:
             "unacknowledgedFlags": unacked,
         }
 
-    def _unacknowledged_flags(self, conn, complaint_pk: int) -> list[dict]:
+    def _unacknowledged_flags(self, conn, complaint_pk: int, evidence_ids: set[str] | None = None) -> list[dict]:
         if not self._integrity_enabled(conn):
             return []
         row = conn.execute("SELECT public_id FROM complaints WHERE pk = ?", (complaint_pk,)).fetchone()
         if row is None:
             return []
-        return self._integrity_report(conn, complaint_pk, row["public_id"])["unacknowledgedFlags"]
+        flags = self._integrity_report(conn, complaint_pk, row["public_id"])["unacknowledgedFlags"]
+        if evidence_ids is None:
+            return flags
+        return [f for f in flags if f["evidenceId"] in evidence_ids]
 
     def get_integrity_report(self, public_id: str, staff_pk: int) -> dict | None:
         try:

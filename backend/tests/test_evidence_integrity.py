@@ -298,7 +298,8 @@ def test_9_integrity_assessment_recorded_in_valid_hash_chain(api, staff):
 
 # ---------- TEST 10: Supervisor acknowledgement ----------
 
-def test_10_supervisor_must_acknowledge_flag_before_rejecting_dispute_or_provisional_close(api, staff):
+def test_10_supervisor_must_acknowledge_flag_before_rejecting_dispute_or_provisional_close(api, staff, monkeypatch):
+    from app import store as store_mod
     same = _make_scene_jpeg("before")
     rec = _create_with_photo(api, staff, same)
     cid, claim = rec["id"], rec["claim"]
@@ -317,7 +318,13 @@ def test_10_supervisor_must_acknowledge_flag_before_rejecting_dispute_or_provisi
     act(api, staff["asha"], f"/complaints/{cid}/integrity/acknowledge",
         {"assessmentId": assessment_id, "note": "Official try"}, expect=403)
 
-    # Provisional close blocked server-side until flag acknowledged.
+    # Provisional close blocked server-side until flag acknowledged (even after the 7-day window elapses).
+    import sqlite3
+    with sqlite3.connect(api.app.state.store.db.path) as conn:
+        conn.execute("UPDATE staff_sessions SET expires_at = '2099-01-01T00:00:00.000Z'")
+        conn.commit()
+    window_end = api.get(f"{API}/staff/complaints/{cid}", headers=staff["ravi"]).json()["resolutionRounds"][0]["confirmationWindowEndsAt"]
+    monkeypatch.setattr(store_mod, "utc_now", lambda: window_end)
     blocked_prov = act(api, staff["ravi"], f"/complaints/{cid}/provisional-close",
                        {"reason": "7 days silence", "expectedStatus": "Marked Resolved"}, expect=409)
     assert blocked_prov["error"]["code"] == "integrity_acknowledgement_required"

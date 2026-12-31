@@ -102,7 +102,7 @@ def test_1_normal_lifecycle_hash_chain_verifies(api, staff):
     assert claims[0]["roundNumber"] == 1
     assert claims[0]["metadata"]["evidenceIds"] == [info["repair_ev"]]
     assert claims[1]["roundNumber"] == 2
-    assert claims[1]["metadata"]["evidenceIds"] == [info["repair_ev"], info["repair_ev2"]]
+    assert claims[1]["metadata"]["evidenceIds"] == [info["repair_ev2"]]
 
 
 # ---------- Test 2: Historical event content tampering ----------

@@ -161,7 +161,8 @@ def test_round2_closure_preserves_round1_dispute_and_evidence(api, staff):
     assert r1["supervisorDecision"] == "uphold"
     assert r1["supervisorDecidedBy"]["username"] == "ravi"
     assert r2["roundNumber"] == 2
-    assert r2["evidenceIds"] == [ev1, ev2]
+    assert r2["evidenceIds"] == [ev2]
+    assert ev1 not in r2["evidenceIds"]
     assert r2["outcome"] == "awaiting_verification"
 
 
@@ -219,11 +220,13 @@ def test_disputed_case_visible_in_supervisor_contested_queue_and_dashboard(api, 
 
 # ---------- Task 1C: Distinct states, silence = UNCONFIRMED, privacy ----------
 
-def test_silence_provisional_closure_stays_unconfirmed_and_challengeable(api, staff):
+def test_silence_provisional_closure_stays_unconfirmed_and_challengeable(api, staff, monkeypatch):
+    from app import store as store_mod
     receipt = report(api)
     cid, claim = receipt["id"], receipt["claim"]
     start_in_progress(api, staff, cid)
-    close_round(api, staff, cid)
+    closed_case = close_round(api, staff, cid)
+    window_end = api.get(f"{API}/staff/complaints/{cid}", headers=staff["ravi"]).json()["resolutionRounds"][0]["confirmationWindowEndsAt"]
 
     # Cannot Confirm never resolves or rejects.
     cc = respond(api, cid, claim, "Cannot Confirm")
@@ -233,7 +236,12 @@ def test_silence_provisional_closure_stays_unconfirmed_and_challengeable(api, st
     act(api, staff["asha"], f"/complaints/{cid}/provisional-close",
         {"reason": "7 days elapsed", "expectedStatus": "Marked Resolved"}, expect=403)
 
-    # Supervisor triggers provisional closure on silence.
+    # Supervisor triggers provisional closure on silence after the 7-day window elapses.
+    import sqlite3
+    with sqlite3.connect(api.app.state.store.db.path) as conn:
+        conn.execute("UPDATE staff_sessions SET expires_at = '2099-01-01T00:00:00.000Z'")
+        conn.commit()
+    monkeypatch.setattr(store_mod, "utc_now", lambda: window_end)
     prov = act(api, staff["ravi"], f"/complaints/{cid}/provisional-close",
                {"reason": "No citizen response after 7-day window", "expectedStatus": "Marked Resolved"})
     assert prov["status"] == "Provisionally Closed-Unverified"
@@ -265,6 +273,11 @@ def test_cannot_provisionally_close_disputed_or_confirmed_case(api, staff):
     r2 = report(api)
     start_in_progress(api, staff, r2["id"])
     close_round(api, staff, r2["id"])
+    # r2 reuses the same JPEG fixture bytes as r1, so Task 3 flags it for image reuse;
+    # supervisor acknowledges the flag before citizen confirmation can verify closure.
+    for flag in api.get(f"{API}/staff/complaints/{r2['id']}/integrity", headers=staff["ravi"]).json()["unacknowledgedFlags"]:
+        act(api, staff["ravi"], f"/complaints/{r2['id']}/integrity/acknowledge",
+            {"assessmentId": flag["assessmentId"], "note": "Reviewed reused fixture image"})
     respond(api, r2["id"], r2["claim"], "Appears Resolved")
     act(api, staff["ravi"], f"/complaints/{r2['id']}/provisional-close",
         {"reason": "Try anyway", "expectedStatus": "Verified Resolved"}, expect=409)
