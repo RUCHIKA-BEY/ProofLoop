@@ -344,9 +344,9 @@ The 27 skipped backend tests require PostgreSQL. These results do not cover late
 **Round 2 ProofLoop development**
 
 - Team Ctrl+Chaos
-  RUCHIKA AMOL PATIL
-  HEMANTHA RAJ MG
-  RAHUL YADAV
+- RUCHIKA AMOL PATIL
+- HEMANTHA RAJ MG
+- RAHUL YADAV
 
 **Competition**
 
