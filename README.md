@@ -49,12 +49,26 @@ Judge demo guide (5 minutes)
 Live app: https://proofloop-orcin.vercel.app — first load may take ~40 seconds while the free backend wakes. Refresh once if a page looks empty.
 
 1.Report (citizen, no login): Report issue → upload a geo-tagged JPEG (photos without GPS metadata are rejected by design) → choose category → describe → confirm location → Submit. Save the private claim code shown on the receipt — it is shown once and is needed to confirm/dispute closure. The public complaint ID is for tracking.
+
+
 2.Track: Track → enter complaint ID → see status, department, timeline and Resolution Receipt link.
+
+
 3.Staff login: Sign in → Staff demo login credentials are provided in the submission form(Project description). Dashboard shows totals, flagged evidence and SLA overview.
+
+
 4.Close with evidence: Incident management → open a case → try closing without repair photo (rejected) → upload repaired photo → Marked Resolved / Pending Verification.
+
+
 5.Integrity flag: Upload the same repair photo to another case → exact-match flag → supervisor acknowledgement required before verification.
+
+
 6.Citizen decision: Track the case → enter claim code → confirm or dispute with a reason. Disputes go to the supervisor contested queue.
+
+
 7.Receipt: Open Resolution Receipt → hash chain verification + QR. It verifies recorded history, not physical repair.
+
+
 8.Ward promises: Ward works → Ward 61 Radhakrishna Temple → ₹250 lakh tender works + labelled historical baseline.
 
 
