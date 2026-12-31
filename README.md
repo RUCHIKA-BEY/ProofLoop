@@ -41,7 +41,7 @@ ProofLoop separates a staff claim of closure from confirmation by the person who
 ## Demo
 
 - **Live demo:** https://proofloop-orcin.vercel.app
-- **Demo video:** `https://drive.google.com/file/d/1zuTnh6Oox704RnaVWwNOBSx4uixFtXj3/view?usp=sharing`
+- **Demo video:** https://drive.google.com/file/d/1zuTnh6Oox704RnaVWwNOBSx4uixFtXj3/view?usp=sharing
 
 
 Judge demo guide (5 minutes)
